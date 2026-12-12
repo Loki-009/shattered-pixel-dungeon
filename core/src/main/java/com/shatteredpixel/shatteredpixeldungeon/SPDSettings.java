@@ -428,7 +428,7 @@ public class SPDSettings extends GameSettings {
 
 	public static final String KEY_MP_RELAY = "mp_relay";
 	public static final String KEY_MP_NAME  = "mp_name";
-	public static final String DEFAULT_RELAY = "wss://spd-relay.CHANGE-ME.workers.dev";
+	public static final String DEFAULT_RELAY = "wss://spd-relay.230405006.workers.dev";
 
 	public static String mpRelay() {
 		return getString( KEY_MP_RELAY, DEFAULT_RELAY, 200 );
