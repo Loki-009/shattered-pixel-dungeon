@@ -46,6 +46,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -347,12 +348,17 @@ public class Dungeon {
 		Blacksmith.Quest.reset();
 		Imp.Quest.reset();
 
-		hero = new Hero();
-		hero.live();
-		
-		Badges.reset();
-		
-		GamesInProgress.selectedClass.initHero( hero );
+		if (Multiplayer.pendingParty != null) {
+			//a multiplayer run: every player's hero is created, in player order
+			Multiplayer.setupParty();
+		} else {
+			hero = new Hero();
+			hero.live();
+
+			Badges.reset();
+
+			GamesInProgress.selectedClass.initHero( hero );
+		}
 	}
 
 	public static boolean isChallenged( int mask ) {
@@ -364,6 +370,21 @@ public class Dungeon {
 	}
 	
 	public static Level newLevel() {
+		if (heroes.isEmpty()) return newLevelInner();
+		//every phone must generate the same level, whichever hero it controls
+		Thread prevThread = simThread;
+		Hero prevHero = simHero;
+		simThread = Thread.currentThread();
+		simHero = heroes.get( 0 );
+		try {
+			return newLevelInner();
+		} finally {
+			simHero = prevHero;
+			simThread = prevThread;
+		}
+	}
+
+	private static Level newLevelInner() {
 		
 		Dungeon.level = null;
 		Actor.clear();
@@ -549,26 +570,31 @@ public class Dungeon {
 		Dungeon.level = level;
 		hero.pos = pos;
 
-		//heroes of other players arrive next to us
+		//every hero arrives together, in player order (the same on every phone)
 		{
 			ArrayList<Integer> taken = new ArrayList<>();
-			taken.add( pos );
-			for (Hero other : allHeroes()) {
-				if (other == hero) continue;
-				int spot = -1;
-				for (int i : PathFinder.NEIGHBOURS8) {
-					int c = pos + i;
-					if (c >= 0 && c < level.length() && level.passable[c] && !taken.contains(c)) {
-						spot = c;
-						break;
+			boolean first = true;
+			for (Hero h : allHeroes()) {
+				int spot = pos;
+				if (!first) {
+					spot = -1;
+					for (int i : PathFinder.NEIGHBOURS8) {
+						int c = pos + i;
+						if (c >= 0 && c < level.length() && level.passable[c] && !taken.contains( c )) {
+							spot = c;
+							break;
+						}
 					}
+					if (spot == -1) spot = pos;
 				}
-				if (spot == -1) spot = pos;
+				first = false;
 				taken.add( spot );
-				other.pos = spot;
-				other.curAction = other.lastAction = null;
-				Light otherLight = other.buff( Light.class );
-				other.viewDistance = otherLight == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
+				h.pos = spot;
+				if (h != hero) {
+					h.curAction = h.lastAction = null;
+					Light otherLight = h.buff( Light.class );
+					h.viewDistance = otherLight == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
+				}
 			}
 		}
 
@@ -796,6 +822,11 @@ public class Dungeon {
 	}
 	
 	public static void saveAll() throws IOException {
+		if (Multiplayer.active) {
+			//multiplayer runs are not saved
+			Actor.fixTime();
+			return;
+		}
 		if (hero != null && (hero.isAlive() || WndResurrect.instance != null)) {
 			
 			Actor.fixTime();

@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
+
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -1423,6 +1425,7 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static void show( Window wnd ) {
+		if (Multiplayer.interceptWindow( wnd )) return;
 		if (scene != null) {
 			cancel();
 
@@ -1623,6 +1626,7 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static void selectCell( CellSelector.Listener listener ) {
+		if (Multiplayer.interceptCell( listener )) return;
 		if (cellSelector.listener != null && cellSelector.listener != defaultCellListener){
 			cellSelector.listener.onSelect(null);
 		}
@@ -1644,6 +1648,7 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static WndBag selectItem( WndBag.ItemSelector listener ) {
+		if (Multiplayer.interceptItem( listener )) return null;
 		cancel();
 
 		if (scene != null) {
@@ -1827,7 +1832,7 @@ public class GameScene extends PixelScene {
 	private static final CellSelector.Listener defaultCellListener = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer cell ) {
-			if (Dungeon.hero.handle( cell )) {
+			if (Multiplayer.handle( cell )) {
 				Dungeon.hero.next();
 			}
 		}

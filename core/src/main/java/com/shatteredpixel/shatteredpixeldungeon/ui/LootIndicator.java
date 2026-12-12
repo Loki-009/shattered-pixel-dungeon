@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
+
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -60,7 +62,7 @@ public class LootIndicator extends Tag {
 
 			protected void onClick() {
 				LootIndicator.this.onClick();
-				if (Dungeon.hero.ready && Dungeon.hero.handle(Dungeon.hero.pos)){
+				if (Dungeon.hero.ready && Multiplayer.handle(Dungeon.hero.pos)){
 					Dungeon.hero.next();
 				}
 

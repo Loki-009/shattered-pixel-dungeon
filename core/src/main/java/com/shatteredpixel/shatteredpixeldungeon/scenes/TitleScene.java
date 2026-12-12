@@ -193,7 +193,12 @@ public class TitleScene extends PixelScene {
 		btnJournal.icon(Icons.get(Icons.JOURNAL));
 		add(btnJournal);
 
-		btnNews = new NewsButton(GREY_TR, Messages.get(this, "news"));
+		btnNews = new StyledButton(GREY_TR, "Multiplayer"){
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.switchNoFade( MultiplayerScene.class );
+			}
+		};
 		btnNews.icon(Icons.get(Icons.NEWS));
 		add(btnNews);
 

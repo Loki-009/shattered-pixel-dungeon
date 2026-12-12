@@ -26,7 +26,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Command;
 import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -892,9 +894,22 @@ public class Hero extends Char {
 			return false;
 		}
 		
-		//in multiplayer a hero takes its next command from its queue
-		if (curAction == null && Multiplayer.takesQueuedActions(this)) {
-			curAction = queuedActions.poll();
+		//In multiplayer a hero takes its next command from its queue, but only while it is waiting for input
+		//(never while resting or travelling: when a command happens to arrive must not change the game).
+		boolean pollQueue = curAction == null && !resting && Multiplayer.takesQueuedActions(this);
+		if (pollQueue) {
+			Command command = queuedCommands.poll();
+			Session session = Session.current;
+			if (command != null) {
+				if (session != null) session.noteCommandConsumed(this);
+				Multiplayer.apply(this, command);
+				if (curAction == null) {
+					//the command already used up this hero's time (rest, item use...)
+					return false;
+				}
+			} else if (session != null) {
+				session.noteWaitingForCommand(this);
+			}
 		}
 
 		boolean actResult;
@@ -904,9 +919,15 @@ public class Hero extends Char {
 				spendConstant( TIME_TO_REST );
 				next();
 			} else if (local) {
-				ready();
+				//(in multiplayer this branch runs again and again while waiting, only tell the screen once)
+				if (!Multiplayer.active || !ready) ready();
 			} else {
 				readyRemote();
+			}
+
+			//keep looking for the next command instead of going to sleep until the screen wakes us
+			if (pollQueue) {
+				next();
 			}
 
 			//if we just loaded into a level and have a search buff, make sure to process them
@@ -972,7 +993,9 @@ public class Hero extends Char {
 	public QuickSlot remoteQuickslot = null;
 
 	//commands for this hero, in the order they must be carried out. Filled from the network.
-	public final java.util.concurrent.ConcurrentLinkedQueue<HeroAction> queuedActions = new java.util.concurrent.ConcurrentLinkedQueue<>();
+	public final java.util.concurrent.ConcurrentLinkedQueue<Command> queuedCommands = new java.util.concurrent.ConcurrentLinkedQueue<>();
+	//answers to questions asked while a command is carried out (target cell, item, option...)
+	public final java.util.concurrent.LinkedBlockingQueue<Integer> promptAnswers = new java.util.concurrent.LinkedBlockingQueue<>();
 
 	//true for the hero this phone controls (and always true in a solo game)
 	public boolean isLocalHero() {

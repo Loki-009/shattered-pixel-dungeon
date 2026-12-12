@@ -424,6 +424,28 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_MUSIC_BG, true);
 	}
 	
+	//Multiplayer
+
+	public static final String KEY_MP_RELAY = "mp_relay";
+	public static final String KEY_MP_NAME  = "mp_name";
+	public static final String DEFAULT_RELAY = "wss://spd-relay.CHANGE-ME.workers.dev";
+
+	public static String mpRelay() {
+		return getString( KEY_MP_RELAY, DEFAULT_RELAY, 200 );
+	}
+
+	public static void mpRelay( String value ) {
+		put( KEY_MP_RELAY, value );
+	}
+
+	public static String mpName() {
+		return getString( KEY_MP_NAME, "Hero", 16 );
+	}
+
+	public static void mpName( String value ) {
+		put( KEY_MP_NAME, value );
+	}
+
 	//Languages
 	
 	public static final String KEY_LANG         = "language";

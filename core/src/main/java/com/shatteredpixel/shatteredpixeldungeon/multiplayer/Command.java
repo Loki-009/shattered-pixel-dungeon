@@ -1,0 +1,75 @@
+/*
+ * Shattered Pixel Dungeon multiplayer fork
+ * Copyright (C) 2026 contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.multiplayer;
+
+import com.watabou.utils.Bundle;
+
+/** One thing a player asked their hero to do. Every phone carries it out in the same order. */
+public class Command {
+
+	public static final int HANDLE = 1; //tap on a cell: move, attack, pick up, take stairs...
+	public static final int REST   = 2; //wait (flag = keep resting)
+	public static final int SEARCH = 3; //search (flag = on purpose)
+	public static final int EXEC   = 4; //use an item (itemIndex + action)
+
+	public int type;
+	public int cell = -1;
+	public int itemIndex = -1;
+	public boolean flag = false;
+	public String action = "";
+
+	public static Command handle( int cell ) {
+		Command c = new Command();
+		c.type = HANDLE;
+		c.cell = cell;
+		return c;
+	}
+
+	public static Command rest( boolean flag ) {
+		Command c = new Command();
+		c.type = REST;
+		c.flag = flag;
+		return c;
+	}
+
+	public static Command search( boolean flag ) {
+		Command c = new Command();
+		c.type = SEARCH;
+		c.flag = flag;
+		return c;
+	}
+
+	public static Command exec( int itemIndex, String action ) {
+		Command c = new Command();
+		c.type = EXEC;
+		c.itemIndex = itemIndex;
+		c.action = action == null ? "" : action;
+		return c;
+	}
+
+	public void writeTo( Bundle b ) {
+		b.put( "type", type );
+		b.put( "cell", cell );
+		b.put( "item", itemIndex );
+		b.put( "flag", flag );
+		b.put( "action", action == null ? "" : action );
+	}
+
+	public static Command readFrom( Bundle b ) {
+		Command c = new Command();
+		c.type = b.getInt( "type" );
+		c.cell = b.getInt( "cell" );
+		c.itemIndex = b.getInt( "item" );
+		c.flag = b.getBoolean( "flag" );
+		c.action = b.getString( "action" );
+		return c;
+	}
+}

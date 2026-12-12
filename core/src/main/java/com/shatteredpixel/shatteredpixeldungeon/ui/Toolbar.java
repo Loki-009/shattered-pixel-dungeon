@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
+
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
@@ -177,7 +179,7 @@ public class Toolbar extends Component {
 								});
 							} else {
 
-								item.execute(Dungeon.hero);
+								Multiplayer.useItem(item, null);
 								if (item.usesTargeting) {
 									QuickSlotButton.useTargeting(idx);
 								}
@@ -200,7 +202,7 @@ public class Toolbar extends Component {
 			protected void onClick() {
 				if (Dungeon.hero != null &&  Dungeon.hero.ready && !GameScene.cancel()) {
 					examining = false;
-					Dungeon.hero.rest(false);
+					Multiplayer.rest(false);
 				}
 			}
 			
@@ -222,7 +224,7 @@ public class Toolbar extends Component {
 			protected boolean onLongClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
 					examining = false;
-					Dungeon.hero.rest(true);
+					Multiplayer.rest(true);
 				}
 				return true;
 			}
@@ -235,7 +237,7 @@ public class Toolbar extends Component {
 			protected void onClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
 					examining = false;
-					Dungeon.hero.rest(true);
+					Multiplayer.rest(true);
 				}
 			}
 
@@ -253,7 +255,7 @@ public class Toolbar extends Component {
 				if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
 					Dungeon.hero.waitOrPickup = true;
 					if ((Dungeon.level.heaps.get(Dungeon.hero.pos) != null || Dungeon.hero.canSelfTrample())
-						&& Dungeon.hero.handle(Dungeon.hero.pos)){
+						&& Multiplayer.handle(Dungeon.hero.pos)){
 						//trigger hold fast and patient strike here, even if the hero didn't specifically wait
 						if (Dungeon.hero.hasTalent(Talent.HOLD_FAST)){
 							Buff.affect(Dungeon.hero, HoldFast.class).pos = Dungeon.hero.pos;
@@ -264,7 +266,7 @@ public class Toolbar extends Component {
 						Dungeon.hero.next();
 					} else {
 						examining = false;
-						Dungeon.hero.rest(false);
+						Multiplayer.rest(false);
 					}
 				}
 			}
@@ -272,7 +274,7 @@ public class Toolbar extends Component {
 			protected boolean onLongClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
 					examining = false;
-					Dungeon.hero.rest(true);
+					Multiplayer.rest(true);
 				}
 				return true;
 			}
@@ -293,7 +295,7 @@ public class Toolbar extends Component {
 						examining = true;
 					} else if (examining) {
 						informer.onSelect(null);
-						Dungeon.hero.search(true);
+						Multiplayer.search(true);
 					}
 				}
 			}
@@ -310,7 +312,7 @@ public class Toolbar extends Component {
 			
 			@Override
 			protected boolean onLongClick() {
-				Dungeon.hero.search(true);
+				Multiplayer.search(true);
 				return true;
 			}
 		});
@@ -462,7 +464,7 @@ public class Toolbar extends Component {
 									super.onSelect(idx, alt);
 									Item item = items.get(idx);
 									if (alt && item.defaultAction() != null) {
-										item.execute(Dungeon.hero);
+										Multiplayer.useItem(item, null);
 									} else {
 										InventoryPane.clearTargetingSlot();
 										Game.scene().addToFront(new WndUseItem(null, item));

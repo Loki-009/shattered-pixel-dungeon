@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
+
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
@@ -73,6 +75,21 @@ public class WndOptions extends Window {
 		layoutBody(pos, message, options);
 	}
 
+	//multiplayer: when true, the choice is sent over the network instead of acting right away
+	public boolean mpPending = false;
+
+	public void mpSelect( int index ) {
+		onSelect( index );
+	}
+
+	@Override
+	public void onBackPressed() {
+		if (mpPending) {
+			Multiplayer.routeOption( this, Multiplayer.NO_ANSWER );
+		}
+		super.onBackPressed();
+	}
+
 	protected void layoutBody(float pos, String message, String... options){
 		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
 
@@ -89,7 +106,9 @@ public class WndOptions extends Window {
 				@Override
 				protected void onClick() {
 					hide();
-					onSelect( index );
+					if (!Multiplayer.routeOption( WndOptions.this, index )) {
+						onSelect( index );
+					}
 				}
 			};
 			if (hasIcon(i)) btn.icon(getIcon(i));

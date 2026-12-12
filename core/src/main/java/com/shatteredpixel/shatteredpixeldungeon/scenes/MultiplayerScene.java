@@ -1,0 +1,261 @@
+/*
+ * Shattered Pixel Dungeon multiplayer fork
+ * Copyright (C) 2026 contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.scenes;
+
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndTextInput;
+import com.watabou.noosa.Camera;
+
+import java.util.ArrayList;
+
+/** Create or join a room, wait for friends, start the game. */
+public class MultiplayerScene extends PixelScene {
+
+	private RenderedTextBlock title;
+	private RenderedTextBlock info;
+	private RenderedTextBlock playerList;
+	private RedButton btnHost, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave;
+
+	private int shownVersion = -1;
+	private boolean inRoom = false;
+	private int myClass = 0;
+
+	@Override
+	public void create() {
+		super.create();
+
+		uiCamera.visible = false;
+		int w = Camera.main.width;
+		int h = Camera.main.height;
+
+		add( new TitleBackground( w, h ) );
+
+		title = renderTextBlock( "Multiplayer", 12 );
+		add( title );
+
+		info = renderTextBlock( "", 7 );
+		add( info );
+
+		playerList = renderTextBlock( "", 7 );
+		add( playerList );
+
+		btnHost = new RedButton( "Create room" ) {
+			@Override
+			protected void onClick() {
+				Session s = new Session( true, SPDSettings.mpRelay(), Session.randomCode(), SPDSettings.mpName() );
+				s.setMyClass( myClass );
+				s.open();
+				inRoom = true;
+				shownVersion = -1;
+				layoutAll();
+			}
+		};
+		add( btnHost );
+
+		btnJoin = new RedButton( "Join room" ) {
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.scene().addToFront( new WndTextInput( "Join room", "Enter the 4 letter room code", "", 8, false, "Join", "Cancel" ) {
+					@Override
+					public void onSelect( boolean positive, String text ) {
+						if (positive && text.trim().length() > 0) {
+							Session s = new Session( false, SPDSettings.mpRelay(), text.trim(), SPDSettings.mpName() );
+							s.setMyClass( myClass );
+							s.open();
+							inRoom = true;
+							shownVersion = -1;
+							layoutAll();
+						}
+					}
+				} );
+			}
+		};
+		add( btnJoin );
+
+		btnName = new RedButton( "Name: " + SPDSettings.mpName(), 6 ) {
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.scene().addToFront( new WndTextInput( "Your name", "", SPDSettings.mpName(), 16, false, "OK", "Cancel" ) {
+					@Override
+					public void onSelect( boolean positive, String text ) {
+						if (positive && text.trim().length() > 0) {
+							SPDSettings.mpName( text.trim() );
+							btnName.text( "Name: " + SPDSettings.mpName() );
+						}
+					}
+				} );
+			}
+		};
+		add( btnName );
+
+		btnRelay = new RedButton( "Server: " + SPDSettings.mpRelay(), 6 ) {
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.scene().addToFront( new WndTextInput( "Relay server", "Address of the relay, starting with wss://", SPDSettings.mpRelay(), 200, false, "OK", "Cancel" ) {
+					@Override
+					public void onSelect( boolean positive, String text ) {
+						if (positive && text.trim().length() > 0) {
+							SPDSettings.mpRelay( text.trim() );
+							btnRelay.text( "Server: " + SPDSettings.mpRelay() );
+						}
+					}
+				} );
+			}
+		};
+		add( btnRelay );
+
+		btnClass = new RedButton( "Class", 7 ) {
+			@Override
+			protected void onClick() {
+				HeroClass[] all = HeroClass.values();
+				myClass = (myClass + 1) % all.length;
+				Session s = Session.current;
+				if (s != null) s.setMyClass( myClass );
+				updateClassLabel();
+			}
+		};
+		add( btnClass );
+		updateClassLabel();
+
+		btnStart = new RedButton( "Start game" ) {
+			@Override
+			protected void onClick() {
+				Session s = Session.current;
+				if (s != null && s.host) s.requestStart( 0 );
+			}
+		};
+		add( btnStart );
+
+		btnLeave = new RedButton( "Leave room" ) {
+			@Override
+			protected void onClick() {
+				Session s = Session.current;
+				if (s != null) s.close();
+				inRoom = false;
+				shownVersion = -1;
+				layoutAll();
+			}
+		};
+		add( btnLeave );
+
+		ExitButton exit = new ExitButton() {
+			@Override
+			protected void onClick() {
+				Session s = Session.current;
+				if (s != null && !s.started) s.close();
+				ShatteredPixelDungeon.switchNoFade( TitleScene.class );
+			}
+		};
+		exit.setPos( w - exit.width(), 0 );
+		add( exit );
+
+		Session existing = Session.current;
+		inRoom = existing != null && !existing.closed;
+		layoutAll();
+		fadeIn();
+	}
+
+	private void updateClassLabel() {
+		HeroClass[] all = HeroClass.values();
+		btnClass.text( "Class: " + all[myClass].title() + " (tap to change)" );
+	}
+
+	private void layoutAll() {
+		int w = Camera.main.width;
+		float y = 6;
+		float bw = Math.min( 140, w - 20 );
+		float x = (w - bw) / 2f;
+
+		title.setPos( (w - title.width()) / 2f, y );
+		y += title.height() + 6;
+
+		info.maxWidth( (int) bw );
+		info.setPos( x, y );
+		float infoY = y;
+
+		boolean hostSession = Session.current != null && Session.current.host;
+
+		btnHost.visible = btnHost.active = !inRoom;
+		btnJoin.visible = btnJoin.active = !inRoom;
+		btnName.visible = btnName.active = !inRoom;
+		btnRelay.visible = btnRelay.active = !inRoom;
+		btnClass.visible = btnClass.active = true;
+		btnStart.visible = btnStart.active = inRoom && hostSession;
+		btnLeave.visible = btnLeave.active = inRoom;
+		playerList.visible = playerList.active = inRoom;
+
+		if (!inRoom) {
+			info.text( "Play with friends over the internet. One player creates a room, the others join with its code. Pick your class below." );
+			info.maxWidth( (int) bw );
+			y = infoY + info.height() + 6;
+			btnHost.setRect( x, y, bw, 18 );  y += 20;
+			btnJoin.setRect( x, y, bw, 18 );  y += 20;
+			btnClass.setRect( x, y, bw, 16 ); y += 18;
+			btnName.setRect( x, y, bw, 14 );  y += 16;
+			btnRelay.setRect( x, y, bw, 14 );
+		} else {
+			y = infoY + 28;
+			playerList.maxWidth( (int) bw );
+			playerList.setPos( x, y );
+			float bottom = Camera.main.height - 8;
+			btnLeave.setRect( x, bottom - 16, bw, 16 );
+			float by = bottom - 18;
+			if (hostSession) {
+				btnStart.setRect( x, by - 18, bw, 18 );
+				by -= 20;
+			}
+			btnClass.setRect( x, by - 16, bw, 16 );
+		}
+	}
+
+	@Override
+	public void update() {
+		super.update();
+		Session s = Session.current;
+		if (inRoom && (s == null || s.closed)) {
+			String msg = s == null ? "Disconnected." : s.status;
+			inRoom = false;
+			layoutAll();
+			info.text( msg );
+			shownVersion = -1;
+			return;
+		}
+		if (inRoom && s != null && s.version != shownVersion) {
+			shownVersion = s.version;
+			info.text( s.status + (s.host ? "\nRoom code: " + s.code : "") );
+			StringBuilder sb = new StringBuilder();
+			ArrayList<Session.Player> ps = s.playersSnapshot();
+			HeroClass[] all = HeroClass.values();
+			for (Session.Player p : ps) {
+				sb.append( p.name );
+				if (p.id == s.myId) sb.append( " (you)" );
+				sb.append( " - " ).append( all[Math.max( 0, Math.min( p.cls, all.length - 1 ) )].title() ).append( "\n" );
+			}
+			playerList.text( sb.toString() );
+			layoutAll();
+			info.text( s.status + (s.host ? "\nRoom code: " + s.code : "") );
+		}
+	}
+
+	@Override
+	protected void onBackPressed() {
+		Session s = Session.current;
+		if (s != null && !s.started) s.close();
+		ShatteredPixelDungeon.switchNoFade( TitleScene.class );
+	}
+}
