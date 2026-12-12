@@ -19,6 +19,8 @@ public class Command {
 	public static final int REST   = 2; //wait (flag = keep resting)
 	public static final int SEARCH = 3; //search (flag = on purpose)
 	public static final int EXEC   = 4; //use an item (itemIndex + action)
+	public static final int OFFER  = 5; //offer an item to a teammate (cell = party index of the teammate, itemIndex)
+	public static final int REPLY  = 6; //answer an offer (cell = offer id, flag = accepted)
 
 	public int type;
 	public int cell = -1;
@@ -52,6 +54,22 @@ public class Command {
 		c.type = EXEC;
 		c.itemIndex = itemIndex;
 		c.action = action == null ? "" : action;
+		return c;
+	}
+
+	public static Command offer( int toIndex, int itemIndex ) {
+		Command c = new Command();
+		c.type = OFFER;
+		c.cell = toIndex;
+		c.itemIndex = itemIndex;
+		return c;
+	}
+
+	public static Command reply( int offerId, boolean accepted ) {
+		Command c = new Command();
+		c.type = REPLY;
+		c.cell = offerId;
+		c.flag = accepted;
 		return c;
 	}
 

@@ -15,15 +15,25 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 
+import com.badlogic.gdx.utils.Base64Coder;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.FileUtils;
+import com.watabou.utils.Random;
+
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.HashMap;
+import java.util.TreeMap;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -50,6 +60,7 @@ public class Session implements NetSocket.Listener {
 		public String name = "";
 		public int cls = 0;
 		public boolean connected = true;
+		public int team = 0;
 	}
 
 	public final boolean host;
@@ -64,6 +75,27 @@ public class Session implements NetSocket.Listener {
 	//goes up whenever something changes, so the screen knows to redraw
 	public volatile int version = 0;
 	public int myClass = 0;
+	public volatile int gameMode = 0;
+	public volatile int deathMode = 0;
+
+	private final Object lock = new Object();
+	//host: number of the last decision handed out. guest: number of the last one applied
+	private int seq = 0;
+	private int lastApplied = 0;
+	private final TreeMap<Integer, Bundle> decideLog = new TreeMap<>();
+	private boolean syncing = false;
+
+	private final HashMap<Integer, Long> myHashes = new HashMap<>();
+	private final HashMap<Integer, Long> hostHashes = new HashMap<>();
+	private long lastDesyncReport = 0;
+
+	private volatile boolean snapshotPending = false;
+	private final ArrayList<Integer> snapshotTargets = new ArrayList<>();
+	private int snapshotCounter = 0;
+	private final StringBuilder[] incoming = new StringBuilder[1];
+	private int incomingId = -1;
+	private int incomingGot = 0;
+	private Bundle pendingSnapshot;
 
 	private final ArrayList<Player> players = new ArrayList<>();
 	private NetSocket socket;
@@ -194,15 +226,44 @@ public class Session implements NetSocket.Listener {
 		}
 		Bundle b = new Bundle();
 		b.put( "t", "lobby" );
+		b.put( "gm", gameMode );
+		b.put( "dm", deathMode );
 		b.put( "ids", ids );
 		b.put( "cls", cls );
 		b.put( "names", names );
 		send( b );
 	}
 
-	/** Host only: starts the game for everyone. */
-	public void requestStart( int mode ) {
+	public void cycleGameMode() {
 		if (!host || started) return;
+		gameMode = (gameMode + 1) % Multiplayer.MODE_NAMES.length;
+		broadcastLobby();
+		bump();
+	}
+
+	public void cycleDeathMode() {
+		if (!host || started) return;
+		deathMode = (deathMode + 1) % Multiplayer.DEATH_NAMES.length;
+		broadcastLobby();
+		bump();
+	}
+
+	/** Team of the player in seat i: co-op everyone together, team modes two sides, otherwise alone. */
+	public static int teamFor( int mode, int seat ) {
+		if (mode == Multiplayer.MODE_COOP) return 0;
+		if (mode == Multiplayer.MODE_TEAM_ARENA || mode == Multiplayer.MODE_TEAM_RACE) return seat % 2;
+		return seat;
+	}
+
+	/** Host only: starts the game for everyone. */
+	public void requestStart() {
+		if (!host || started) return;
+		int mode = gameMode;
+		if (mode != Multiplayer.MODE_COOP && playersSnapshot().size() < 2) {
+			status = "PvP needs at least two players.";
+			bump();
+			return;
+		}
 		ArrayList<Player> snap = playersSnapshot();
 		Multiplayer.Party party = new Multiplayer.Party();
 		int n = snap.size();
@@ -221,11 +282,17 @@ public class Session implements NetSocket.Listener {
 		}
 		party.seed = DungeonSeed.randomSeed();
 		party.mode = mode;
+		party.deathMode = deathMode;
+		int[] teams = new int[n];
+		for (int i = 0; i < n; i++) teams[i] = teamFor( mode, i );
+		party.teams = teams;
 
 		Bundle b = new Bundle();
 		b.put( "t", "start" );
 		b.put( "seed", party.seed );
 		b.put( "mode", mode );
+		b.put( "dm", deathMode );
+		b.put( "teams", teams );
 		b.put( "ids", ids );
 		b.put( "cls", cls );
 		b.put( "names", party.names );
@@ -241,6 +308,8 @@ public class Session implements NetSocket.Listener {
 		Multiplayer.Party party = new Multiplayer.Party();
 		party.seed = b.getLong( "seed" );
 		party.mode = b.getInt( "mode" );
+		party.deathMode = b.getInt( "dm" );
+		party.teams = b.getIntArray( "teams" );
 		party.playerIds = ids;
 		party.names = names;
 		party.classes = new HeroClass[ids.length];
@@ -321,24 +390,51 @@ public class Session implements NetSocket.Listener {
 	//host only: put a command in order and tell everybody
 	private void decideCommand( int idx, Command c ) {
 		if (idx < 0) return;
-		Bundle b = new Bundle();
-		b.put( "t", "decide" );
-		b.put( "kind", "cmd" );
-		b.put( "p", idx );
-		c.writeTo( b );
-		send( b );
-		deliverCommand( idx, c );
+		synchronized (lock) {
+			Bundle b = new Bundle();
+			b.put( "t", "decide" );
+			b.put( "kind", "cmd" );
+			b.put( "p", idx );
+			b.put( "q", ++seq );
+			c.writeTo( b );
+			send( b );
+			deliverCommand( idx, c );
+		}
 	}
 
 	private void decideAnswer( int idx, int value ) {
 		if (idx < 0) return;
-		Bundle b = new Bundle();
-		b.put( "t", "decide" );
-		b.put( "kind", "ans" );
-		b.put( "p", idx );
-		b.put( "v", value );
-		send( b );
-		deliverAnswer( idx, value );
+		synchronized (lock) {
+			Bundle b = new Bundle();
+			b.put( "t", "decide" );
+			b.put( "kind", "ans" );
+			b.put( "p", idx );
+			b.put( "q", ++seq );
+			b.put( "v", value );
+			send( b );
+			deliverAnswer( idx, value );
+		}
+	}
+
+	//guest: put a decision from the host into the game (or remember it while a snapshot is loading)
+	private void receiveDecision( Bundle b ) {
+		synchronized (lock) {
+			int q = b.getInt( "q" );
+			decideLog.put( q, b );
+			while (decideLog.size() > 3000) decideLog.pollFirstEntry();
+			if (syncing || q <= lastApplied) return;
+			lastApplied = q;
+			applyDecision( b );
+		}
+	}
+
+	private void applyDecision( Bundle b ) {
+		int idx = b.getInt( "p" );
+		if ("cmd".equals( b.getString( "kind" ) )) {
+			deliverCommand( idx, Command.readFrom( b ) );
+		} else {
+			deliverAnswer( idx, b.getInt( "v" ) );
+		}
 	}
 
 	private void deliverCommand( final int idx, final Command c ) {
@@ -404,6 +500,240 @@ public class Session implements NetSocket.Listener {
 			waitingForAnswerSince[idx] = 0;
 			decideAnswer( idx, Multiplayer.NO_ANSWER );
 		}
+	}
+
+	// ------------------------------------------------------------------ checking that phones agree
+
+	private static void trim( HashMap<Integer, Long> map ) {
+		if (map.size() > 60) {
+			int smallest = Integer.MAX_VALUE;
+			for (int k : map.keySet()) smallest = Math.min( smallest, k );
+			map.remove( smallest );
+		}
+	}
+
+	/** Called on the actor thread every few commands with a fingerprint of the game. */
+	public void noteHash( int n, long hash ) {
+		if (host) {
+			Bundle b = new Bundle();
+			b.put( "t", "hash" );
+			b.put( "n", n );
+			b.put( "h", hash );
+			send( b );
+		} else {
+			synchronized (lock) {
+				myHashes.put( n, hash );
+				trim( myHashes );
+				compareHash( n );
+			}
+		}
+	}
+
+	//guest only, called with the lock held
+	private void compareHash( int n ) {
+		Long mine = myHashes.get( n );
+		Long theirs = hostHashes.get( n );
+		if (mine == null || theirs == null || syncing) return;
+		myHashes.remove( n );
+		hostHashes.remove( n );
+		if (!mine.equals( theirs )) {
+			long now = System.currentTimeMillis();
+			if (now - lastDesyncReport > 15000) {
+				lastDesyncReport = now;
+				Bundle b = new Bundle();
+				b.put( "t", "desync" );
+				send( b );
+				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+					@Override
+					public void call() {
+						GLog.w( "This phone fell out of step with the host. Repairing..." );
+					}
+				} );
+			}
+		}
+	}
+
+	/**
+	 * Host only, called on the actor thread when a hero is waiting for input and nothing else is going on.
+	 * If a phone asked for it, the whole game is sent to it.
+	 */
+	public void snapshotPoint() {
+		if (!host || !snapshotPending) return;
+		snapshotPending = false;
+		try {
+			sendSnapshot();
+		} catch (Exception e) {
+			ShatteredPixelDungeon.reportException( e );
+		}
+	}
+
+	private void sendSnapshot() throws Exception {
+		ArrayList<Integer> targets;
+		synchronized (lock) {
+			targets = new ArrayList<>( snapshotTargets );
+			snapshotTargets.clear();
+		}
+		if (targets.isEmpty()) return;
+
+		int slot = GamesInProgress.curSlot;
+		Dungeon.saveGame( slot );
+		Dungeon.saveLevel( slot );
+		Bundle env = new Bundle();
+		env.put( "game", FileUtils.bundleFromFile( GamesInProgress.gameFile( slot ) ) );
+		env.put( "level", FileUtils.bundleFromFile( GamesInProgress.depthFile( slot, Dungeon.depth, Dungeon.branch ) ) );
+		env.put( "rng", Random.baseState() );
+		env.put( "n", Multiplayer.cmdCounter );
+
+		//what is still waiting in the queues of every hero
+		synchronized (lock) {
+			env.put( "q", seq );
+			for (int i = 0; i < Dungeon.heroes.size(); i++) {
+				Hero h = Dungeon.heroes.get( i );
+				ArrayList<String> cmds = new ArrayList<>();
+				for (Command c : h.queuedCommands) {
+					Bundle cb = new Bundle();
+					c.writeTo( cb );
+					cmds.add( cb.toString() );
+				}
+				env.put( "c" + i, cmds.toArray( new String[0] ) );
+				int[] answers = new int[h.promptAnswers.size()];
+				int k = 0;
+				for (Integer a : h.promptAnswers) answers[k++] = a;
+				env.put( "a" + i, answers );
+			}
+		}
+
+		byte[] raw = env.toString().getBytes( StandardCharsets.UTF_8 );
+		ByteArrayOutputStream bos = new ByteArrayOutputStream();
+		GZIPOutputStream gz = new GZIPOutputStream( bos );
+		gz.write( raw );
+		gz.close();
+		String text = new String( Base64Coder.encode( bos.toByteArray() ) );
+
+		final int CHUNK = 100000;
+		int total = (text.length() + CHUNK - 1) / CHUNK;
+		int id = ++snapshotCounter;
+		for (int target : targets) {
+			for (int i = 0; i < total; i++) {
+				Bundle m = new Bundle();
+				m.put( "t", "snap" );
+				m.put( "to", target );
+				m.put( "id", id );
+				m.put( "i", i );
+				m.put( "n", total );
+				m.put( "d", text.substring( i * CHUNK, Math.min( text.length(), (i + 1) * CHUNK ) ) );
+				send( m );
+			}
+		}
+	}
+
+	private void receiveSnapshotChunk( Bundle b ) {
+		int id = b.getInt( "id" );
+		int total = b.getInt( "n" );
+		if (id != incomingId) {
+			incomingId = id;
+			incomingGot = 0;
+			incoming[0] = new StringBuilder();
+		}
+		//chunks arrive in order over one connection
+		incoming[0].append( b.getString( "d" ) );
+		incomingGot++;
+		if (incomingGot == total) {
+			final String all = incoming[0].toString();
+			incoming[0] = null;
+			incomingId = -1;
+			new Thread( new Runnable() {
+				@Override
+				public void run() {
+					try {
+						loadSnapshot( all );
+					} catch (Exception e) {
+						ShatteredPixelDungeon.reportException( e );
+						synchronized (lock) {
+							syncing = false;
+						}
+						Multiplayer.restoring = false;
+						Multiplayer.frozen = false;
+					}
+				}
+			} ).start();
+		}
+	}
+
+	private void loadSnapshot( String all ) throws Exception {
+		byte[] gz = Base64Coder.decode( all );
+		GZIPInputStream in = new GZIPInputStream( new ByteArrayInputStream( gz ) );
+		ByteArrayOutputStream bos = new ByteArrayOutputStream();
+		byte[] buf = new byte[8192];
+		int r;
+		while ((r = in.read( buf )) > 0) bos.write( buf, 0, r );
+		Bundle env = Bundle.read( new ByteArrayInputStream( bos.toByteArray() ) );
+
+		synchronized (lock) {
+			syncing = true;
+		}
+		Multiplayer.restoring = true;
+		Multiplayer.frozen = true;
+		//let the actor thread come to a stop
+		Thread.sleep( 400 );
+
+		int slot = GamesInProgress.curSlot;
+		Bundle game = env.getBundle( "game" );
+		FileUtils.bundleToFile( GamesInProgress.gameFile( slot ), game );
+		FileUtils.bundleToFile( GamesInProgress.depthFile( slot, game.getInt( "depth" ), game.getInt( "branch" ) ), env.getBundle( "level" ) );
+		pendingSnapshot = env;
+
+		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				InterlevelScene.mode = InterlevelScene.Mode.MP_RESYNC;
+				Game.switchScene( InterlevelScene.class );
+			}
+		} );
+	}
+
+	/** Called when the snapshot is in place (on the loading thread, before the game continues). */
+	public void afterRestore() {
+		Bundle env = pendingSnapshot;
+		pendingSnapshot = null;
+		if (env == null) return;
+		Random.setBaseState( env.getLong( "rng" ) );
+		Multiplayer.cmdCounter = env.getInt( "n" );
+		Multiplayer.offers.clear();
+		synchronized (lock) {
+			myHashes.clear();
+			hostHashes.clear();
+			for (int i = 0; i < Dungeon.heroes.size(); i++) {
+				Hero h = Dungeon.heroes.get( i );
+				String[] cmds = env.getStringArray( "c" + i );
+				if (cmds != null) {
+					for (String s : cmds) {
+						try {
+							h.queuedCommands.add( Command.readFrom( Bundle.read( new ByteArrayInputStream( s.getBytes( StandardCharsets.UTF_8 ) ) ) ) );
+						} catch (Exception ignored) {
+						}
+					}
+				}
+				int[] answers = env.getIntArray( "a" + i );
+				if (answers != null) {
+					for (int a : answers) h.promptAnswers.add( a );
+				}
+			}
+			int q = env.getInt( "q" );
+			lastApplied = q;
+			//decisions that were already on their way when the host took the snapshot
+			for (java.util.Map.Entry<Integer, Bundle> e : decideLog.tailMap( q, false ).entrySet()) {
+				lastApplied = e.getKey();
+				applyDecision( e.getValue() );
+			}
+			syncing = false;
+		}
+		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				GLog.p( "Back in step with the host." );
+			}
+		} );
 	}
 
 	// ------------------------------------------------------------------ network events
@@ -518,6 +848,8 @@ public class Session implements NetSocket.Listener {
 
 			case "lobby":
 				if (!host) {
+					gameMode = b.getInt( "gm" );
+					deathMode = b.getInt( "dm" );
 					int[] ids = b.getIntArray( "ids" );
 					int[] cls = b.getIntArray( "cls" );
 					String[] names = b.getStringArray( "names" );
@@ -548,14 +880,30 @@ public class Session implements NetSocket.Listener {
 				break;
 
 			case "decide":
+				if (!host) receiveDecision( b );
+				break;
+
+			case "hash":
 				if (!host) {
-					int idx = b.getInt( "p" );
-					if ("cmd".equals( b.getString( "kind" ) )) {
-						deliverCommand( idx, Command.readFrom( b ) );
-					} else {
-						deliverAnswer( idx, b.getInt( "v" ) );
+					synchronized (lock) {
+						hostHashes.put( b.getInt( "n" ), b.getLong( "h" ) );
+						compareHash( b.getInt( "n" ) );
+						trim( hostHashes );
 					}
 				}
+				break;
+
+			case "desync":
+				if (host) {
+					synchronized (lock) {
+						if (!snapshotTargets.contains( from )) snapshotTargets.add( from );
+					}
+					snapshotPending = true;
+				}
+				break;
+
+			case "snap":
+				if (!host) receiveSnapshotChunk( b );
 				break;
 		}
 	}

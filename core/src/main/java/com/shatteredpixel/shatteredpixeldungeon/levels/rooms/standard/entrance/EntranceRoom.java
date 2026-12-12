@@ -100,6 +100,8 @@ public class EntranceRoom extends StandardRoom {
 	}
 
 	public static void placeEarlyGuidePages(Level level, Room r){
+		//guide pages depend on what this phone's player has read, so they would differ between phones
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) return;
 		//use a separate generator here so meta progression doesn't affect levelgen
 		Random.pushGenerator();
 

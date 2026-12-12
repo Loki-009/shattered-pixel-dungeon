@@ -47,6 +47,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -390,7 +391,9 @@ public class Dungeon {
 		Actor.clear();
 		
 		Level level;
-		if (branch == 0) {
+		if (Multiplayer.isArena()) {
+			level = new com.shatteredpixel.shatteredpixeldungeon.levels.ArenaLevel();
+		} else if (branch == 0) {
 			switch (depth) {
 				case 1:
 				case 2:
@@ -570,13 +573,20 @@ public class Dungeon {
 		Dungeon.level = level;
 		hero.pos = pos;
 
+		if (Multiplayer.active && !Multiplayer.restoring) Multiplayer.reviveAll();
+
 		//every hero arrives together, in player order (the same on every phone)
 		{
 			ArrayList<Integer> taken = new ArrayList<>();
 			boolean first = true;
+			int index = 0;
 			for (Hero h : allHeroes()) {
+				if (Multiplayer.restoring) break;
 				int spot = pos;
-				if (!first) {
+				if (level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ArenaLevel) {
+					spot = ((com.shatteredpixel.shatteredpixeldungeon.levels.ArenaLevel) level).spawnCell( index, heroes.size() );
+					first = true;
+				} else if (!first) {
 					spot = -1;
 					for (int i : PathFinder.NEIGHBOURS8) {
 						int c = pos + i;
@@ -588,6 +598,7 @@ public class Dungeon {
 					if (spot == -1) spot = pos;
 				}
 				first = false;
+				index++;
 				taken.add( spot );
 				h.pos = spot;
 				if (h != hero) {
@@ -632,6 +643,13 @@ public class Dungeon {
 			ShatteredPixelDungeon.reportException(e);
 			/*This only catches IO errors. Yes, this means things can go wrong, and they can go wrong catastrophically.
 			But when they do the user will get a nice 'report this issue' dialogue, and I can fix the bug.*/
+		}
+
+		if (Multiplayer.restoring) {
+			Session s = Session.current;
+			if (s != null) s.afterRestore();
+			Multiplayer.restoring = false;
+			Multiplayer.frozen = false;
 		}
 	}
 
@@ -752,7 +770,11 @@ public class Dungeon {
 			bundle.put( LAST_PLAYED, lastPlayed = Game.realTime);
 			bundle.put( CHALLENGES, challenges );
 			bundle.put( MOBS_TO_CHAMPION, mobsToChampion );
-			bundle.put( HERO, hero );
+			if (Multiplayer.active) {
+				bundle.put( "mp_heroes", heroes );
+			} else {
+				bundle.put( HERO, hero );
+			}
 			bundle.put( DEPTH, depth );
 			bundle.put( BRANCH, branch );
 
@@ -823,8 +845,12 @@ public class Dungeon {
 	
 	public static void saveAll() throws IOException {
 		if (Multiplayer.active) {
-			//multiplayer runs are not saved
-			Actor.fixTime();
+			//multiplayer runs are never saved as games, but floors are kept so that stairs work
+			if (level != null) {
+				Actor.fixTime();
+				updateLevelExplored();
+				saveLevel( GamesInProgress.curSlot );
+			}
 			return;
 		}
 		if (hero != null && (hero.isAlive() || WndResurrect.instance != null)) {
@@ -872,7 +898,7 @@ public class Dungeon {
 		Potion.restore( bundle );
 		Ring.restore( bundle );
 
-		quickslot.restorePlaceholders( bundle );
+		if (!Multiplayer.restoring) quickslot.restorePlaceholders( bundle );
 		
 		if (fullLoad) {
 			
@@ -933,7 +959,21 @@ public class Dungeon {
 		Notes.restoreFromBundle( bundle );
 		
 		hero = null;
-		hero = (Hero)bundle.get( HERO );
+		if (Multiplayer.restoring && bundle.contains( "mp_heroes" )) {
+			//a snapshot of a multiplayer game: every hero, and we keep playing our own
+			ArrayList<Hero> list = new ArrayList<>();
+			for (Bundlable b : bundle.getCollection( "mp_heroes" )) {
+				list.add( (Hero) b );
+			}
+			heroes = list;
+			int mine = Multiplayer.party.myIndex;
+			hero = list.get( mine );
+			for (int i = 0; i < list.size(); i++) {
+				if (i != mine) list.get( i ).remoteQuickslot = new com.shatteredpixel.shatteredpixeldungeon.QuickSlot();
+			}
+		} else {
+			hero = (Hero)bundle.get( HERO );
+		}
 		
 		depth = bundle.getInt( DEPTH );
 		branch = bundle.getInt( BRANCH );

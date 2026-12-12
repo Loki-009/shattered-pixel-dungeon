@@ -329,6 +329,9 @@ public class Hero extends Char {
 		
 		bundle.put( HTBOOST, HTBoost );
 
+		bundle.put( "mp_dead", mpDead );
+		bundle.put( "mp_team", mpTeam );
+
 		belongings.storeInBundle( bundle );
 	}
 	
@@ -351,6 +354,9 @@ public class Hero extends Char {
 		defenseSkill = bundle.getInt( DEFENSE );
 		
 		STR = bundle.getInt( STRENGTH );
+
+		mpDead = bundle.getBoolean( "mp_dead" );
+		mpTeam = bundle.getInt( "mp_team" );
 
 		belongings.restoreFromBundle( bundle );
 	}
@@ -897,18 +903,24 @@ public class Hero extends Char {
 		//In multiplayer a hero takes its next command from its queue, but only while it is waiting for input
 		//(never while resting or travelling: when a command happens to arrive must not change the game).
 		boolean pollQueue = curAction == null && !resting && Multiplayer.takesQueuedActions(this);
+		if (pollQueue && (Multiplayer.finished || Multiplayer.frozen)) {
+			return false;
+		}
 		if (pollQueue) {
 			Command command = queuedCommands.poll();
 			Session session = Session.current;
 			if (command != null) {
 				if (session != null) session.noteCommandConsumed(this);
 				Multiplayer.apply(this, command);
+				Multiplayer.afterCommand(this);
 				if (curAction == null) {
 					//the command already used up this hero's time (rest, item use...)
 					return false;
 				}
 			} else if (session != null) {
 				session.noteWaitingForCommand(this);
+				//a good moment to send the whole game to a phone that fell out of step
+				session.snapshotPoint();
 			}
 		}
 
@@ -991,6 +1003,10 @@ public class Hero extends Char {
 
 	//quickslots of a hero controlled by another player (our own hero uses Dungeon.quickslot())
 	public QuickSlot remoteQuickslot = null;
+
+	//multiplayer: this hero has died and is watching, and the team it plays for
+	public boolean mpDead = false;
+	public int mpTeam = 0;
 
 	//commands for this hero, in the order they must be carried out. Filled from the network.
 	public final java.util.concurrent.ConcurrentLinkedQueue<Command> queuedCommands = new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -2041,6 +2057,10 @@ public class Hero extends Char {
 			
 			curAction = new HeroAction.Alchemy( cell );
 			
+		} else if (Multiplayer.hostile( this, ch ) && fieldOfView[cell]) {
+
+			curAction = new HeroAction.Attack( ch );
+
 		} else if (ch instanceof Mob && (fieldOfView[cell] || Char.hasProp(ch, Property.OBJECT))) {
 
 			if (((Mob) ch).heroShouldInteract()) {
@@ -2332,6 +2352,11 @@ public class Hero extends Char {
 		
 		Actor.fixTime();
 		super.die( cause );
+		if (Multiplayer.active) {
+			//other players may still be alive: only this hero is out
+			Multiplayer.onHeroDied( this, cause );
+			return;
+		}
 		reallyDie( cause );
 	}
 	

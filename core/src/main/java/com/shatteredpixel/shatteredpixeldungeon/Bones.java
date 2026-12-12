@@ -153,7 +153,7 @@ public class Bones {
 
 	public static ArrayList<Item> get() {
 		//daily runs do not interact with remains
-		if (Dungeon.daily){
+		if (Dungeon.daily || com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active){
 			return null;
 		}
 

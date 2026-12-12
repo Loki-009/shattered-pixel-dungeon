@@ -79,7 +79,7 @@ public class InterlevelScene extends PixelScene {
 	private static float fadeTime;
 	
 	public enum Mode {
-		DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, NONE
+		DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, NONE, MP_RESYNC
 	}
 	public static Mode mode;
 
@@ -427,6 +427,7 @@ public class InterlevelScene extends PixelScene {
 								ascend();
 								break;
 							case CONTINUE:
+							case MP_RESYNC:
 								restore();
 								break;
 							case RESURRECT:

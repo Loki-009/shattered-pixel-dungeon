@@ -29,7 +29,7 @@ public class MultiplayerScene extends PixelScene {
 	private RenderedTextBlock title;
 	private RenderedTextBlock info;
 	private RenderedTextBlock playerList;
-	private RedButton btnHost, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave;
+	private RedButton btnHost, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath;
 
 	private int shownVersion = -1;
 	private boolean inRoom = false;
@@ -132,11 +132,29 @@ public class MultiplayerScene extends PixelScene {
 		add( btnClass );
 		updateClassLabel();
 
+		btnMode = new RedButton( "Mode", 6 ) {
+			@Override
+			protected void onClick() {
+				Session s = Session.current;
+				if (s != null && s.host) s.cycleGameMode();
+			}
+		};
+		add( btnMode );
+
+		btnDeath = new RedButton( "Death", 6 ) {
+			@Override
+			protected void onClick() {
+				Session s = Session.current;
+				if (s != null && s.host) s.cycleDeathMode();
+			}
+		};
+		add( btnDeath );
+
 		btnStart = new RedButton( "Start game" ) {
 			@Override
 			protected void onClick() {
 				Session s = Session.current;
-				if (s != null && s.host) s.requestStart( 0 );
+				if (s != null && s.host) s.requestStart();
 			}
 		};
 		add( btnStart );
@@ -196,6 +214,8 @@ public class MultiplayerScene extends PixelScene {
 		btnRelay.visible = btnRelay.active = !inRoom;
 		btnClass.visible = btnClass.active = true;
 		btnStart.visible = btnStart.active = inRoom && hostSession;
+		btnMode.visible = btnMode.active = inRoom && hostSession;
+		btnDeath.visible = btnDeath.active = inRoom && hostSession;
 		btnLeave.visible = btnLeave.active = inRoom;
 		playerList.visible = playerList.active = inRoom;
 
@@ -218,6 +238,10 @@ public class MultiplayerScene extends PixelScene {
 			if (hostSession) {
 				btnStart.setRect( x, by - 18, bw, 18 );
 				by -= 20;
+				btnDeath.setRect( x, by - 14, bw, 14 );
+				by -= 16;
+				btnMode.setRect( x, by - 14, bw, 14 );
+				by -= 16;
 			}
 			btnClass.setRect( x, by - 16, bw, 16 );
 		}
@@ -238,6 +262,8 @@ public class MultiplayerScene extends PixelScene {
 		if (inRoom && s != null && s.version != shownVersion) {
 			shownVersion = s.version;
 			info.text( s.status + (s.host ? "\nRoom code: " + s.code : "") );
+			btnMode.text( "Mode: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
+			btnDeath.text( "Death: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
 			StringBuilder sb = new StringBuilder();
 			ArrayList<Session.Player> ps = s.playersSnapshot();
 			HeroClass[] all = HeroClass.values();
@@ -246,6 +272,8 @@ public class MultiplayerScene extends PixelScene {
 				if (p.id == s.myId) sb.append( " (you)" );
 				sb.append( " - " ).append( all[Math.max( 0, Math.min( p.cls, all.length - 1 ) )].title() ).append( "\n" );
 			}
+			sb.append( "\nMode: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
+			sb.append( "\nDeath: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
 			playerList.text( sb.toString() );
 			layoutAll();
 			info.text( s.status + (s.host ? "\nRoom code: " + s.code : "") );

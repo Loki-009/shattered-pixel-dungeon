@@ -44,6 +44,54 @@ public class Random {
 		generators.push(new java.util.Random());
 	}
 
+	/**
+	 * A generator whose whole state is one number, so that it can be set to the same value on every phone
+	 * of a multiplayer game. (SplitMix64 on top of java.util.Random's own helper methods.)
+	 */
+	public static class StatefulRandom extends java.util.Random {
+		public long state;
+		private boolean ready = false;
+
+		public StatefulRandom( long seed ) {
+			super( 0 );
+			state = seed;
+			ready = true;
+		}
+
+		@Override
+		public void setSeed( long seed ) {
+			//java.util.Random's constructor calls this once, before our own state exists
+			if (ready) state = seed;
+		}
+
+		@Override
+		protected int next( int bits ) {
+			state += 0x9E3779B97F4A7C15L;
+			long z = state;
+			z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+			z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+			z = z ^ (z >>> 31);
+			return (int) (z >>> (64 - bits));
+		}
+	}
+
+	/** Multiplayer: replaces the base generator (the one gameplay uses) by one that starts from a known seed. */
+	public static synchronized void seedBase( long seed ){
+		java.util.ArrayList<java.util.Random> list = new java.util.ArrayList<>( generators );
+		list.set( list.size() - 1, new StatefulRandom( scrambleSeed( seed ) ) );
+		generators = new ArrayDeque<>( list );
+	}
+
+	public static synchronized long baseState(){
+		java.util.Random r = generators.peekLast();
+		return r instanceof StatefulRandom ? ((StatefulRandom) r).state : 0L;
+	}
+
+	public static synchronized void setBaseState( long state ){
+		java.util.Random r = generators.peekLast();
+		if (r instanceof StatefulRandom) ((StatefulRandom) r).state = state;
+	}
+
 	public static synchronized void pushGenerator(){
 		generators.push( new java.util.Random() );
 	}

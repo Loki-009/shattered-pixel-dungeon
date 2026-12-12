@@ -106,6 +106,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.MenuPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ResumeIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RightClickMenu;
+import com.shatteredpixel.shatteredpixeldungeon.ui.PartyStrip;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StatusPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Tag;
@@ -307,10 +308,11 @@ public class GameScene extends PixelScene {
 		hero.place( Dungeon.hero.pos );
 		hero.updateArmor();
 		mobs.add( hero );
+		if (Dungeon.hero.mpDead) hero.alpha( 0f );
 
 		//heroes controlled by other players
 		for (Hero other : Dungeon.allHeroes()) {
-			if (other != Dungeon.hero) {
+			if (other != Dungeon.hero && !other.mpDead) {
 				HeroSprite otherSprite = new HeroSprite( other );
 				otherSprite.place( other.pos );
 				mobs.add( otherSprite );
@@ -480,6 +482,13 @@ public class GameScene extends PixelScene {
 		StatusPane.buffBarRowAdjusts = buffBarRowAdjusts;
 		status.setRect(insets.left, uiSize > 0 ? uiCamera.height-39-insets.bottom : screentop, uiCamera.width - insets.left - insets.right, 0 );
 		add(status);
+
+		if (Multiplayer.active && Dungeon.heroes.size() > 1) {
+			PartyStrip party = new PartyStrip();
+			party.camera = uiCamera;
+			party.setPos( insets.left + 2, uiSize > 0 ? screentop + 2 : screentop + 40 );
+			add( party );
+		}
 
 		if (uiSize < 2 && largeInsetTop != 0) {
 			SkinnedBlock bar = new SkinnedBlock(uiCamera.width, largeInsetTop, TextureCache.createSolid(0x88000000));

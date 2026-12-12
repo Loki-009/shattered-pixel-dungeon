@@ -55,7 +55,37 @@ public class Multiplayer {
 		public int myIndex;
 		public long seed;
 		public int mode;
+		public int deathMode;
+		public int[] teams;
 	}
+
+	public static final int MODE_COOP = 0;
+	public static final int MODE_ARENA = 1;      //everyone for themselves, small arena
+	public static final int MODE_RACE = 2;       //everyone for themselves, in the dungeon
+	public static final int MODE_TEAM_ARENA = 3;
+	public static final int MODE_TEAM_RACE = 4;
+	public static final String[] MODE_NAMES = {
+			"Co-op", "PvP arena (free for all)", "PvP dungeon race", "Team arena", "Team dungeon race" };
+
+	public static final int DEATH_REVIVE = 0;    //dead heroes watch and come back on the next floor
+	public static final int DEATH_SPECTATE = 1;  //dead heroes watch until the run ends
+	public static final int DEATH_ENDS = 2;      //the run ends when anyone dies
+	public static final String[] DEATH_NAMES = {
+			"Revive on next floor", "Spectate until the end", "Run ends if anyone dies" };
+
+	//a dungeon race is won by taking the stairs down on this floor
+	public static final int RACE_DEPTH = 4;
+
+	/** true once the run is over (somebody won, or everybody lost) */
+	public static volatile boolean finished = false;
+	/** true while a snapshot from the host is being loaded */
+	public static volatile boolean restoring = false;
+	/** true while the actor thread must stand still (a snapshot is being loaded) */
+	public static volatile boolean frozen = false;
+
+	/** counts commands carried out, the same on every phone */
+	public static int cmdCounter = 0;
+	private static final int HASH_EVERY = 20;
 
 	//set when the host presses start; consumed when the new run is created
 	public static volatile Party pendingParty = null;
@@ -85,6 +115,11 @@ public class Multiplayer {
 		Dungeon.quickslot.reset();
 		Dungeon.heroes = new ArrayList<>();
 
+		//everything that is random during play must come out the same on every phone
+		com.watabou.utils.Random.seedBase( p.seed + 7919L );
+		//challenges are a setting of this phone, not of the room
+		Dungeon.challenges = 0;
+
 		Thread prevThread = Dungeon.simThread;
 		Hero prevHero = Dungeon.simHero;
 		try {
@@ -108,6 +143,15 @@ public class Multiplayer {
 		}
 
 		myPlayerId = p.myIndex;
+		finished = false;
+		restoring = false;
+		frozen = false;
+		cmdCounter = 0;
+		offers.clear();
+		nextOfferId = 1;
+		for (int i = 0; i < Dungeon.heroes.size(); i++) {
+			Dungeon.heroes.get( i ).mpTeam = p.teams != null && i < p.teams.length ? p.teams[i] : 0;
+		}
 		active = true;
 
 		Session s = Session.current;
@@ -116,6 +160,9 @@ public class Multiplayer {
 
 	public static void end() {
 		active = false;
+		finished = false;
+		restoring = false;
+		frozen = false;
 		party = null;
 		pendingParty = null;
 		Dungeon.heroes = new ArrayList<>();
@@ -131,6 +178,7 @@ public class Multiplayer {
 	// ------------------------------------------------------------------ screen -> commands
 
 	private static void submit( Command c ) {
+		if (finished || (Dungeon.hero != null && Dungeon.hero.mpDead)) return;
 		Session s = Session.current;
 		if (s != null) s.sendCommand( c );
 	}
@@ -212,6 +260,12 @@ public class Multiplayer {
 					if (item != null && c.action != null && !c.action.isEmpty()) {
 						item.execute( hero, c.action );
 					}
+					break;
+				case Command.OFFER:
+					makeOffer( hero, c );
+					break;
+				case Command.REPLY:
+					answerOffer( hero, c );
 					break;
 			}
 		} finally {
@@ -374,5 +428,259 @@ public class Multiplayer {
 				GameScene.cancel();
 			}
 		} );
+	}
+
+	// ------------------------------------------------------------------ game modes
+
+	public static boolean pvp() {
+		Party p = party;
+		return active && p != null && p.mode != MODE_COOP;
+	}
+
+	public static boolean isArena() {
+		Party p = party;
+		return active && p != null && (p.mode == MODE_ARENA || p.mode == MODE_TEAM_ARENA);
+	}
+
+	public static boolean isRace() {
+		Party p = party;
+		return active && p != null && (p.mode == MODE_RACE || p.mode == MODE_TEAM_RACE);
+	}
+
+	/** Heroes of different teams fight each other in the PvP modes. */
+	public static boolean hostile( com.shatteredpixel.shatteredpixeldungeon.actors.Char a,
+								   com.shatteredpixel.shatteredpixeldungeon.actors.Char b ) {
+		if (!pvp() || a == b || !(a instanceof Hero) || !(b instanceof Hero)) return false;
+		Hero x = (Hero) a;
+		Hero y = (Hero) b;
+		return x.mpTeam != y.mpTeam && x.isAlive() && y.isAlive();
+	}
+
+	public static String nameOf( Hero h ) {
+		Party p = party;
+		int i = partyIndexOf( h );
+		if (p == null || p.names == null || i < 0 || i >= p.names.length) return "Hero";
+		return p.names[i];
+	}
+
+	// ------------------------------------------------------------------ death, revival, the end
+
+	/** Called when a hero dies in a multiplayer game. */
+	public static void onHeroDied( Hero h, Object cause ) {
+		h.mpDead = true;
+		h.curAction = null;
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.n( nameOf( h ) + " has fallen." );
+		if (finished) return;
+
+		if (pvp()) {
+			checkPvpEnd();
+			return;
+		}
+		if (party.deathMode == DEATH_ENDS) {
+			finish( nameOf( h ) + " has fallen. The run is over." );
+			return;
+		}
+		if (!Dungeon.anyHeroAlive()) {
+			finish( "Your party has fallen." );
+		}
+	}
+
+	private static void checkPvpEnd() {
+		java.util.LinkedHashSet<Integer> teams = new java.util.LinkedHashSet<>();
+		Hero last = null;
+		for (Hero h : Dungeon.heroes) {
+			if (h.isAlive()) {
+				teams.add( h.mpTeam );
+				last = h;
+			}
+		}
+		if (teams.size() > 1) return;
+		if (teams.isEmpty() || last == null) {
+			finish( "Nobody is left standing." );
+		} else if (party.mode == MODE_TEAM_ARENA || party.mode == MODE_TEAM_RACE) {
+			finish( "Team " + (last.mpTeam + 1) + " wins!" );
+		} else {
+			finish( nameOf( last ) + " wins!" );
+		}
+	}
+
+	/** Called when a hero tries to take the stairs. Returns true if that must not happen. */
+	public static boolean onTransition( Hero hero, com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition ) {
+		//nobody leaves the arena
+		if (isArena()) return true;
+		if (!isRace() || finished) return false;
+		boolean down = transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_EXIT;
+		if (down && Dungeon.depth >= RACE_DEPTH) {
+			if (party.mode == MODE_TEAM_RACE) {
+				finish( "Team " + (hero.mpTeam + 1) + " wins the race! (" + nameOf( hero ) + " reached the stairs first)" );
+			} else {
+				finish( nameOf( hero ) + " wins the race!" );
+			}
+			return true;
+		}
+		return false;
+	}
+
+	/** Dead heroes come back when the party reaches another floor (co-op, "revive" setting). */
+	public static void reviveAll() {
+		if (!active || restoring || pvp() || party == null || party.deathMode != DEATH_REVIVE) return;
+		for (Hero h : Dungeon.heroes) {
+			if (h.mpDead) {
+				h.mpDead = false;
+				h.HP = Math.max( 1, h.HT / 2 );
+				h.live();
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( nameOf( h ) + " is back on their feet." );
+			}
+		}
+	}
+
+	/** Ends the run for everybody and shows who won. */
+	public static void finish( final String message ) {
+		if (finished) return;
+		finished = true;
+		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				if (!(com.watabou.noosa.Game.scene() instanceof GameScene)) return;
+				GameScene.show( new WndOptions( "Game over", message, "Back to the menu" ) {
+					@Override
+					protected void onSelect( int index ) {
+						end();
+						ShatteredPixelDungeon.switchNoFade( com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene.class );
+					}
+				} );
+			}
+		} );
+	}
+
+	// ------------------------------------------------------------------ checking that all phones agree
+
+	private static long mix( long h, long v ) {
+		h ^= v;
+		h *= 1099511628211L;
+		h ^= (h >>> 29);
+		return h;
+	}
+
+	/** A fingerprint of the game. It is the same on every phone as long as they agree. */
+	public static long stateHash() {
+		long h = 1469598103934665603L;
+		h = mix( h, Dungeon.depth );
+		h = mix( h, Dungeon.gold );
+		h = mix( h, com.watabou.utils.Random.baseState() );
+		ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.Char> chars =
+				new ArrayList<>( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars() );
+		java.util.Collections.sort( chars, new java.util.Comparator<com.shatteredpixel.shatteredpixeldungeon.actors.Char>() {
+			@Override
+			public int compare( com.shatteredpixel.shatteredpixeldungeon.actors.Char a, com.shatteredpixel.shatteredpixeldungeon.actors.Char b ) {
+				return a.id() - b.id();
+			}
+		} );
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.Char c : chars) {
+			h = mix( h, c.id() );
+			h = mix( h, c.pos );
+			h = mix( h, c.HP );
+			h = mix( h, c.HT );
+			h = mix( h, c.getClass().getName().hashCode() );
+		}
+		for (Hero hero : Dungeon.heroes) {
+			h = mix( h, hero.lvl );
+			h = mix( h, hero.exp );
+			int n = 0;
+			for (Item i : hero.belongings) n += i.quantity();
+			h = mix( h, n );
+		}
+		return h;
+	}
+
+	/** Called on the actor thread right after a hero carried out a command. */
+	public static void afterCommand( Hero hero ) {
+		cmdCounter++;
+		Session s = Session.current;
+		if (s != null && cmdCounter % HASH_EVERY == 0) {
+			s.noteHash( cmdCounter, stateHash() );
+		}
+	}
+
+	// ------------------------------------------------------------------ trading items between heroes
+
+	public static class Offer {
+		public int id;
+		public int from;
+		public int to;
+		public Item item;
+	}
+
+	public static final java.util.concurrent.CopyOnWriteArrayList<Offer> offers = new java.util.concurrent.CopyOnWriteArrayList<>();
+	private static int nextOfferId = 1;
+
+	/** Screen side: offer one of my items to a teammate. */
+	public static void offerItem( int toIndex, Item item ) {
+		if (!active || Dungeon.hero.mpDead) return;
+		int index = itemIndex( Dungeon.hero, item );
+		if (index < 0) return;
+		submit( Command.offer( toIndex, index ) );
+	}
+
+	public static void replyToOffer( int offerId, boolean accepted ) {
+		if (!active || Dungeon.hero.mpDead) return;
+		submit( Command.reply( offerId, accepted ) );
+	}
+
+	private static void makeOffer( Hero hero, Command c ) {
+		Item item = itemAt( hero, c.itemIndex );
+		int me = partyIndexOf( hero );
+		if (item == null || c.cell < 0 || c.cell >= Dungeon.heroes.size() || c.cell == me) return;
+		if (item.isEquipped( hero )) {
+			if (hero.isLocalHero()) com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Take it off before offering it." );
+			return;
+		}
+		//one open offer per hero
+		for (Offer old : offers) {
+			if (old.from == me) offers.remove( old );
+		}
+		Offer o = new Offer();
+		o.id = nextOfferId++;
+		o.from = me;
+		o.to = c.cell;
+		o.item = item;
+		offers.add( o );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( hero ) + " offers " + item.name() + " to " + nameOf( Dungeon.heroes.get( c.cell ) ) + "." );
+	}
+
+	private static void answerOffer( Hero hero, Command c ) {
+		int me = partyIndexOf( hero );
+		Offer found = null;
+		for (Offer o : offers) {
+			if (o.id == c.cell && o.to == me) found = o;
+		}
+		if (found == null) return;
+		offers.remove( found );
+		Hero giver = Dungeon.heroes.get( found.from );
+		if (!c.flag) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( hero ) + " declined the offer." );
+			return;
+		}
+		boolean has = false;
+		for (Item i : giver.belongings) {
+			if (i == found.item) has = true;
+		}
+		if (!has || found.item.isEquipped( giver )) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "The offer is no longer possible." );
+			return;
+		}
+		Hero previous = Dungeon.simHero;
+		Item moved;
+		try {
+			Dungeon.simHero = giver;
+			moved = found.item.detachAll( giver.belongings.backpack );
+		} finally {
+			Dungeon.simHero = previous;
+		}
+		if (moved == null) return;
+		if (!moved.collect( hero.belongings.backpack )) {
+			Dungeon.level.drop( moved, hero.pos );
+		}
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( nameOf( hero ) + " received " + moved.name() + " from " + nameOf( giver ) + "." );
 	}
 }
