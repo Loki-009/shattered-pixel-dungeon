@@ -100,8 +100,26 @@ public class NetSocket {
 			if (path == null || path.isEmpty()) path = "/";
 			if (uri.getRawQuery() != null) path += "?" + uri.getRawQuery();
 
-			Socket raw = new Socket();
-			raw.connect( new InetSocketAddress( host, port ), 10000 );
+			//a server name can have several addresses (Cloudflare has IPv4 and IPv6 ones),
+			//and some networks only let some of them through, so try each in turn
+			java.net.InetAddress[] addresses = java.net.InetAddress.getAllByName( host );
+			Socket raw = null;
+			IOException lastError = null;
+			for (java.net.InetAddress address : addresses) {
+				Socket attempt = new Socket();
+				try {
+					attempt.connect( new InetSocketAddress( address, port ), 6000 );
+					raw = attempt;
+					break;
+				} catch (IOException e) {
+					lastError = e;
+					try {
+						attempt.close();
+					} catch (IOException ignored) {
+					}
+				}
+			}
+			if (raw == null) throw lastError != null ? lastError : new IOException( "no address for " + host );
 			raw.setTcpNoDelay( true );
 			if (tls) {
 				SSLSocket s = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket( raw, host, port, true );
