@@ -157,7 +157,7 @@ public class CrystalMimic extends Mimic {
 
 			GLog.w( Messages.get(this, "ate", item.name()) );
 			if (!item.stackable) {
-				Dungeon.quickslot.convertToPlaceholder(item);
+				Dungeon.quickslot().convertToPlaceholder(item);
 			}
 			item.updateQuickslot();
 

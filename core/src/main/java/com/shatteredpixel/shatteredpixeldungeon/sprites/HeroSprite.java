@@ -49,13 +49,21 @@ public class HeroSprite extends CharSprite {
 	private Animation fly;
 	private Animation read;
 
+	//the hero this sprite draws (heroes of other players have sprites too)
+	private Hero owner;
+
 	public HeroSprite() {
+		this( Dungeon.hero );
+	}
+
+	public HeroSprite( Hero hero ) {
 		super();
+		owner = hero;
 		
-		texture( Dungeon.hero.heroClass.spritesheet() );
+		texture( owner.heroClass.spritesheet() );
 		updateArmor();
 		
-		link( Dungeon.hero );
+		link( owner );
 
 		if (ch.isAlive())
 			idle();
@@ -70,7 +78,7 @@ public class HeroSprite extends CharSprite {
 	
 	public void updateArmor() {
 
-		TextureFilm film = new TextureFilm( tiers(), Dungeon.hero.tier(), FRAME_WIDTH, FRAME_HEIGHT );
+		TextureFilm film = new TextureFilm( tiers(), owner().tier(), FRAME_WIDTH, FRAME_HEIGHT );
 		
 		idle = new Animation( 1, true );
 		idle.frames( film, 0, 0, 0, 1, 0, 0, 1, 1 );
@@ -95,16 +103,24 @@ public class HeroSprite extends CharSprite {
 		read = new Animation( 20, false );
 		read.frames( film, 19, 20, 20, 20, 20, 20, 20, 20, 20, 19 );
 		
-		if (Dungeon.hero.isAlive())
+		if (owner().isAlive())
 			idle();
 		else
 			die();
+	}
+
+	private Hero owner() {
+		return owner != null ? owner : Dungeon.hero;
+	}
+
+	private boolean followedByCamera() {
+		return owner() == Dungeon.hero;
 	}
 	
 	@Override
 	public void place( int p ) {
 		super.place( p );
-		if (Game.scene() instanceof GameScene) Camera.main.panFollow(this, 5f);
+		if (followedByCamera() && Game.scene() instanceof GameScene) Camera.main.panFollow(this, 5f);
 	}
 
 	@Override
@@ -113,7 +129,7 @@ public class HeroSprite extends CharSprite {
 		if (ch != null && ch.flying) {
 			play( fly );
 		}
-		Camera.main.panFollow(this, 20f);
+		if (followedByCamera()) Camera.main.panFollow(this, 20f);
 	}
 
 	@Override
@@ -128,7 +144,7 @@ public class HeroSprite extends CharSprite {
 	public void jump( int from, int to, float height, float duration,  Callback callback ) {
 		super.jump( from, to, height, duration, callback );
 		play( fly );
-		Camera.main.panFollow(this, 20f);
+		if (followedByCamera()) Camera.main.panFollow(this, 20f);
 	}
 
 	public synchronized void read() {

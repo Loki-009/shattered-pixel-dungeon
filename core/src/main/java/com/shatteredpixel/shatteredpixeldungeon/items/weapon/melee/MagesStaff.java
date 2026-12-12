@@ -266,11 +266,11 @@ public class MagesStaff extends MeleeWeapon {
 
 		//This is necessary to reset any particles.
 		//FIXME this is gross, should implement a better way to fully reset quickslot visuals
-		int slot = Dungeon.quickslot.getSlot(this);
+		int slot = Dungeon.quickslot().getSlot(this);
 		if (slot != -1){
-			Dungeon.quickslot.clearSlot(slot);
+			Dungeon.quickslot().clearSlot(slot);
 			updateQuickslot();
-			Dungeon.quickslot.setSlot( slot, this );
+			Dungeon.quickslot().setSlot( slot, this );
 			updateQuickslot();
 		}
 		
@@ -474,7 +474,7 @@ public class MagesStaff extends MeleeWeapon {
 			curUser.sprite.emitter().burst( ElmoParticle.FACTORY, 12 );
 			evoke(curUser);
 
-			Dungeon.quickslot.clearItem(wand);
+			Dungeon.quickslot().clearItem(wand);
 
 			wand.detach(curUser.belongings.backpack);
 

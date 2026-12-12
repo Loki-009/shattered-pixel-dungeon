@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
@@ -208,6 +209,39 @@ public class Dungeon {
 			return solo;
 		}
 		return heroes;
+	}
+
+	public static boolean anyHeroAlive() {
+		for (Hero h : allHeroes()) {
+			if (h.isAlive()) return true;
+		}
+		return false;
+	}
+
+	//quickslots belong to a hero. The one on screen is 'quickslot'; other players' heroes keep their own.
+	public static QuickSlot quickslot() {
+		Hero h = hero();
+		if (h == null || h == hero) return quickslot;
+		return h.remoteQuickslot;
+	}
+
+	//Makes a hero for another player, with the starting kit of the given class.
+	public static Hero createRemoteHero( HeroClass cls ) {
+		Hero h = new Hero();
+		h.live();
+		h.remoteQuickslot = new QuickSlot();
+		Thread prevThread = simThread;
+		Hero prevHero = simHero;
+		//run the setup as if it were this hero's turn, so starting items go into its pack
+		simThread = Thread.currentThread();
+		simHero = h;
+		try {
+			cls.initHero( h );
+		} finally {
+			simHero = prevHero;
+			simThread = prevThread;
+		}
+		return h;
 	}
 
 	//which hero counts as "the hero" while this actor acts. Always the same answer on every phone.
@@ -514,6 +548,29 @@ public class Dungeon {
 		
 		Dungeon.level = level;
 		hero.pos = pos;
+
+		//heroes of other players arrive next to us
+		{
+			ArrayList<Integer> taken = new ArrayList<>();
+			taken.add( pos );
+			for (Hero other : allHeroes()) {
+				if (other == hero) continue;
+				int spot = -1;
+				for (int i : PathFinder.NEIGHBOURS8) {
+					int c = pos + i;
+					if (c >= 0 && c < level.length() && level.passable[c] && !taken.contains(c)) {
+						spot = c;
+						break;
+					}
+				}
+				if (spot == -1) spot = pos;
+				taken.add( spot );
+				other.pos = spot;
+				other.curAction = other.lastAction = null;
+				Light otherLight = other.buff( Light.class );
+				other.viewDistance = otherLight == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
+			}
+		}
 
 		if (hero.buff(AscensionChallenge.class) != null){
 			hero.buff(AscensionChallenge.class).onLevelSwitch();

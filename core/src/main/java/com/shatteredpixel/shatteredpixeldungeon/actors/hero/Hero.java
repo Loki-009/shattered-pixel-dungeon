@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
@@ -966,6 +967,9 @@ public class Hero extends Char {
 	public void busy() {
 		ready = false;
 	}
+
+	//quickslots of a hero controlled by another player (our own hero uses Dungeon.quickslot())
+	public QuickSlot remoteQuickslot = null;
 
 	//commands for this hero, in the order they must be carried out. Filled from the network.
 	public final java.util.concurrent.ConcurrentLinkedQueue<HeroAction> queuedActions = new java.util.concurrent.ConcurrentLinkedQueue<>();

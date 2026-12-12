@@ -316,13 +316,13 @@ public class EscapeCrystal extends Item {
 		storedItems.put(BELONGINGS, belongings);
 
 		Bundle quickslots = new Bundle();
-		Dungeon.quickslot.storePlaceholders(quickslots);
+		Dungeon.quickslot().storePlaceholders(quickslots);
 		storedItems.put(QUICKSLOTS, quickslots);
 
 		storedItems.put(GOLD, Dungeon.gold);
 		storedItems.put(ENERGY, Dungeon.energy);
 
-		Dungeon.quickslot.reset();
+		Dungeon.quickslot().reset();
 		updateQuickslot();
 		Dungeon.gold = Dungeon.energy = 0;
 		hero.belongings.clear();
@@ -336,8 +336,8 @@ public class EscapeCrystal extends Item {
 
 		hero.belongings.clear();
 
-		Dungeon.quickslot.reset();
-		Dungeon.quickslot.restorePlaceholders(storedItems.getBundle(QUICKSLOTS));
+		Dungeon.quickslot().reset();
+		Dungeon.quickslot().restorePlaceholders(storedItems.getBundle(QUICKSLOTS));
 		updateQuickslot();
 
 		Dungeon.hero().belongings.restoreFromBundle(storedItems.getBundle(BELONGINGS));

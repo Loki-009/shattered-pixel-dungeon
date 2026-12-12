@@ -144,8 +144,8 @@ public enum HeroClass {
 
 		if (SPDSettings.quickslotWaterskin()) {
 			for (int s = 0; s < QuickSlot.SIZE; s++) {
-				if (Dungeon.quickslot.getItem(s) == null) {
-					Dungeon.quickslot.setSlot(s, waterskin);
+				if (Dungeon.quickslot().getItem(s) == null) {
+					Dungeon.quickslot().setSlot(s, waterskin);
 					break;
 				}
 			}
@@ -176,7 +176,7 @@ public enum HeroClass {
 		ThrowingStone stones = new ThrowingStone();
 		stones.identify().collect();
 
-		Dungeon.quickslot.setSlot(0, stones);
+		Dungeon.quickslot().setSlot(0, stones);
 
 		if (hero.belongings.armor != null){
 			hero.belongings.armor.affixSeal(new BrokenSeal());
@@ -195,7 +195,7 @@ public enum HeroClass {
 		(hero.belongings.weapon = staff).identify();
 		hero.belongings.weapon.activate(hero);
 
-		Dungeon.quickslot.setSlot(0, staff);
+		Dungeon.quickslot().setSlot(0, staff);
 
 		new ScrollOfUpgrade().identify();
 		new PotionOfLiquidFlame().identify();
@@ -211,8 +211,8 @@ public enum HeroClass {
 		ThrowingKnife knives = new ThrowingKnife();
 		knives.identify().collect();
 
-		Dungeon.quickslot.setSlot(0, cloak);
-		Dungeon.quickslot.setSlot(1, knives);
+		Dungeon.quickslot().setSlot(0, cloak);
+		Dungeon.quickslot().setSlot(1, knives);
 
 		new ScrollOfMagicMapping().identify();
 		new PotionOfInvisibility().identify();
@@ -224,7 +224,7 @@ public enum HeroClass {
 		SpiritBow bow = new SpiritBow();
 		bow.identify().collect();
 
-		Dungeon.quickslot.setSlot(0, bow);
+		Dungeon.quickslot().setSlot(0, bow);
 
 		new PotionOfMindVision().identify();
 		new ScrollOfLullaby().identify();
@@ -238,8 +238,8 @@ public enum HeroClass {
 		ThrowingSpike spikes = new ThrowingSpike();
 		spikes.quantity(2).identify().collect(); //set quantity is 3, but Duelist starts with 2
 
-		Dungeon.quickslot.setSlot(0, hero.belongings.weapon);
-		Dungeon.quickslot.setSlot(1, spikes);
+		Dungeon.quickslot().setSlot(0, hero.belongings.weapon);
+		Dungeon.quickslot().setSlot(1, spikes);
 
 		new PotionOfStrength().identify();
 		new ScrollOfMirrorImage().identify();
@@ -254,7 +254,7 @@ public enum HeroClass {
 		(hero.belongings.artifact = tome).identify();
 		hero.belongings.artifact.activate( hero );
 
-		Dungeon.quickslot.setSlot(0, tome);
+		Dungeon.quickslot().setSlot(0, tome);
 
 		new PotionOfPurity().identify();
 		new ScrollOfRemoveCurse().identify();

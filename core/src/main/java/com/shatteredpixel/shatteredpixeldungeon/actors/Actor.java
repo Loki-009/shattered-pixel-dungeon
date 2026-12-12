@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -205,7 +206,9 @@ public abstract class Actor implements Bundlable {
 	
 	public static void init() {
 		
-		add( Dungeon.hero() );
+		for (Hero h : Dungeon.allHeroes()) {
+			add( h );
+		}
 		
 		for (Mob mob : Dungeon.level.mobs) {
 			add( mob );
@@ -324,7 +327,7 @@ public abstract class Actor implements Bundlable {
 					} finally {
 						Dungeon.simHero = null;
 					}
-					if (doNext && (Dungeon.hero() == null || !Dungeon.hero().isAlive())) {
+					if (doNext && !Dungeon.anyHeroAlive()) {
 						doNext = false;
 						current = null;
 					}

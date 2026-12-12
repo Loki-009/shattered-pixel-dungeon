@@ -305,6 +305,15 @@ public class GameScene extends PixelScene {
 		hero.place( Dungeon.hero.pos );
 		hero.updateArmor();
 		mobs.add( hero );
+
+		//heroes controlled by other players
+		for (Hero other : Dungeon.allHeroes()) {
+			if (other != Dungeon.hero) {
+				HeroSprite otherSprite = new HeroSprite( other );
+				otherSprite.place( other.pos );
+				mobs.add( otherSprite );
+			}
+		}
 		
 		for (Mob mob : Dungeon.level.mobs) {
 			addMobSprite( mob );
@@ -875,7 +884,7 @@ public class GameScene extends PixelScene {
 			waterOfs = water.offsetY(); //re-assign to account for auto adjust
 		}
 
-		if (!Actor.processing() && Dungeon.hero.isAlive()) {
+		if (!Actor.processing() && Dungeon.anyHeroAlive()) {
 			if (actorThread == null || !actorThread.isAlive()) {
 				
 				actorThread = new Thread() {

@@ -349,7 +349,7 @@ public class HolyTome extends Artifact {
 			}
 
 			if (QuickSlotButton.targetingSlot != -1 &&
-					Dungeon.quickslot.getItem(QuickSlotButton.targetingSlot) == HolyTome.this) {
+					Dungeon.quickslot().getItem(QuickSlotButton.targetingSlot) == HolyTome.this) {
 				targetingSpell = quickSpell;
 				int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget, HolyTome.this);
 
@@ -362,9 +362,9 @@ public class HolyTome extends Artifact {
 			} else {
 				quickSpell.onCast(HolyTome.this, Dungeon.hero());
 
-				if (quickSpell.targetingFlags() != -1 && Dungeon.quickslot.contains(HolyTome.this)){
+				if (quickSpell.targetingFlags() != -1 && Dungeon.quickslot().contains(HolyTome.this)){
 					targetingSpell = quickSpell;
-					QuickSlotButton.useTargeting(Dungeon.quickslot.getSlot(HolyTome.this));
+					QuickSlotButton.useTargeting(Dungeon.quickslot().getSlot(HolyTome.this));
 				}
 			}
 		}

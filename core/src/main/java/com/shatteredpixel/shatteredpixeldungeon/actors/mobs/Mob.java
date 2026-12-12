@@ -434,9 +434,11 @@ public abstract class Mob extends Char {
 						}
 					
 					if (enemies.isEmpty()) {
-						//try to find the hero third
-						if (fieldOfView[Dungeon.hero().pos] && Dungeon.hero().invisible <= 0) {
-							enemies.add(Dungeon.hero());
+						//try to find a hero third
+						for (Hero h : Dungeon.allHeroes()) {
+							if (h.isAlive() && fieldOfView[h.pos] && h.invisible <= 0) {
+								enemies.add(h);
+							}
 						}
 					}
 				}
@@ -461,9 +463,11 @@ public abstract class Mob extends Char {
 					if (mob.alignment == Alignment.ALLY && fieldOfView[mob.pos] && mob.invisible <= 0)
 						enemies.add(mob);
 
-				//and look for the hero
-				if (fieldOfView[Dungeon.hero().pos] && Dungeon.hero().invisible <= 0) {
-					enemies.add(Dungeon.hero());
+				//and look for heroes
+				for (Hero h : Dungeon.allHeroes()) {
+					if (h.isAlive() && fieldOfView[h.pos] && h.invisible <= 0) {
+						enemies.add(h);
+					}
 				}
 				
 			}
@@ -502,13 +506,13 @@ public abstract class Mob extends Char {
 					} else if ((canAttack(curr) && !canAttack(closest))
 							|| (currDist < closestDist)){
 						closest = curr;
-					} else if ( curr == Dungeon.hero() &&
+					} else if ( curr instanceof Hero &&
 							(currDist == closestDist) || (canAttack(curr) && canAttack(closest))){
 						closest = curr;
 					}
 				}
 				//if we were going to target the hero, but an afterimage exists, target that instead
-				if (closest == Dungeon.hero()){
+				if (closest instanceof Hero){
 					for (Char ch : enemies){
 						if (ch instanceof Feint.AfterImage){
 							closest = ch;
@@ -1001,6 +1005,12 @@ public abstract class Mob extends Char {
 					Dungeon.hero().sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(exp), FloatingText.EXPERIENCE);
 				}
 				Dungeon.hero().earnExp(exp, getClass());
+				//everyone in the party shares the experience
+				for (Hero partner : Dungeon.allHeroes()) {
+					if (partner != Dungeon.hero() && partner.isAlive()) {
+						partner.earnExp(partner.lvl <= maxLvl ? EXP : 0, getClass());
+					}
+				}
 				//in the vault level we manually progress ring IDing. 5 enemies defeated to an ID
 				if (exp == 0 && Dungeon.level instanceof VaultLevel){
 					Item ring = Dungeon.hero().belongings.ring();

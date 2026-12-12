@@ -216,8 +216,8 @@ public class Trinity extends ArmorAbility {
 						Enchanting.show(Dungeon.hero(), (Item)mindForm);
 						Dungeon.hero().sprite.operate(Dungeon.hero().pos);
 
-						if (((Item) mindForm).usesTargeting && Dungeon.quickslot.contains(armor)){
-							QuickSlotButton.useTargeting(Dungeon.quickslot.getSlot(armor));
+						if (((Item) mindForm).usesTargeting && Dungeon.quickslot().contains(armor)){
+							QuickSlotButton.useTargeting(Dungeon.quickslot().getSlot(armor));
 						}
 					}
 				};

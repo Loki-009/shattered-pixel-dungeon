@@ -272,7 +272,7 @@ public class Item implements Bundlable {
 		}
 
 		items.add( this );
-		Dungeon.quickslot.replacePlaceholder(this);
+		Dungeon.quickslot().replacePlaceholder(this);
 		Collections.sort( items, itemComparator );
 		updateQuickslot();
 		return true;
@@ -326,7 +326,7 @@ public class Item implements Bundlable {
 		if (quantity == 1) {
 
 			if (stackable){
-				Dungeon.quickslot.convertToPlaceholder(this);
+				Dungeon.quickslot().convertToPlaceholder(this);
 			}
 
 			return detachAll( container );
@@ -343,7 +343,7 @@ public class Item implements Bundlable {
 	}
 	
 	public final Item detachAll( Bag container ) {
-		Dungeon.quickslot.clearItem( this );
+		Dungeon.quickslot().clearItem( this );
 
 		for (Item item : container.items) {
 			if (item == this) {
@@ -593,8 +593,8 @@ public class Item implements Bundlable {
 		bundle.put( LEVEL_KNOWN, levelKnown );
 		bundle.put( CURSED, cursed );
 		bundle.put( CURSED_KNOWN, cursedKnown );
-		if (Dungeon.quickslot.contains(this)) {
-			bundle.put( QUICKSLOT, Dungeon.quickslot.getSlot(this) );
+		if (Dungeon.quickslot().contains(this)) {
+			bundle.put( QUICKSLOT, Dungeon.quickslot().getSlot(this) );
 		}
 		bundle.put( KEPT_LOST, keptThoughLostInvent );
 		if (customNoteID != -1)     bundle.put(CUSTOM_NOTE_ID, customNoteID);
@@ -618,7 +618,7 @@ public class Item implements Bundlable {
 		//only want to populate slots when restoring belongings
 		if (Belongings.bundleRestoring) {
 			if (bundle.contains(QUICKSLOT)) {
-				Dungeon.quickslot.setSlot(bundle.getInt(QUICKSLOT), this);
+				Dungeon.quickslot().setSlot(bundle.getInt(QUICKSLOT), this);
 			}
 		}
 

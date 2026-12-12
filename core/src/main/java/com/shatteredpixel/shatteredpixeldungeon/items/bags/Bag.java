@@ -87,7 +87,7 @@ public class Bag extends Item implements Iterable<Item> {
 
 		//if there are any quickslot placeholders that match items in this bag, assign them
 		for (Item item : items) {
-			Dungeon.quickslot.replacePlaceholder(item);
+			Dungeon.quickslot().replacePlaceholder(item);
 		}
 
 		if (super.collect( container )) {
@@ -106,7 +106,7 @@ public class Bag extends Item implements Iterable<Item> {
 	public void onDetach( ) {
 		this.owner = null;
 		for (Item item : items) {
-			Dungeon.quickslot.clearItem(item);
+			Dungeon.quickslot().clearItem(item);
 		}
 		updateQuickslot();
 	}
@@ -120,13 +120,13 @@ public class Bag extends Item implements Iterable<Item> {
 	public void grabItems( Bag container ){
 		for (Item item : container.items.toArray( new Item[0] )) {
 			if (canHold( item )) {
-				int slot = Dungeon.quickslot.getSlot(item);
+				int slot = Dungeon.quickslot().getSlot(item);
 				item.detachAll(container);
 				if (!item.collect(this)) {
 					item.collect(container);
 				}
 				if (slot != -1) {
-					Dungeon.quickslot.setSlot(slot, item);
+					Dungeon.quickslot().setSlot(slot, item);
 				}
 			}
 		}
