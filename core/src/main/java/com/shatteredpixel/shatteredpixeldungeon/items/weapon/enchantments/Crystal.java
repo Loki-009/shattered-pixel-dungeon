@@ -57,7 +57,7 @@ public class Crystal extends Weapon.Enchantment {
 
 	@Override
 	public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
-		if (attacker == Dungeon.hero || attacker instanceof DriedRose.GhostHero) {
+		if (attacker == Dungeon.hero() || attacker instanceof DriedRose.GhostHero) {
 			if (weapon instanceof MissileWeapon) {
 				setThrownWep(); //we piggyback on thrown weapon durability, don't change our own
 			} else {
@@ -107,7 +107,7 @@ public class Crystal extends Weapon.Enchantment {
 		if (attacker instanceof Hero){
 			Buff.affect(attacker, CrystalRepair.class);
 		} else if (attacker instanceof DriedRose.GhostHero){
-			Buff.affect(Dungeon.hero, CrystalRepair.class);
+			Buff.affect(Dungeon.hero(), CrystalRepair.class);
 		}
 
 		int magicDmg = (int)Math.ceil(damage * 0.33f * genericProcChanceMultiplier(attacker));

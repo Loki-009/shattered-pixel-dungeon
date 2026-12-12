@@ -55,7 +55,7 @@ public class PitfallTrap extends Trap {
 			return;
 		}
 
-		DelayedPit p = Buff.append(Dungeon.hero, DelayedPit.class, 1);
+		DelayedPit p = Buff.append(Dungeon.hero(), DelayedPit.class, 1);
 		p.depth = Dungeon.depth;
 		p.branch = Dungeon.branch;
 
@@ -68,7 +68,7 @@ public class PitfallTrap extends Trap {
 		}
 		p.setPositions(positions);
 
-		if (pos == Dungeon.hero.pos){
+		if (pos == Dungeon.hero().pos){
 			GLog.n(Messages.get(this, "triggered_hero"));
 		} else if (Dungeon.level.heroFOV[pos]){
 			GLog.n(Messages.get(this, "triggered"));
@@ -107,7 +107,7 @@ public class PitfallTrap extends Trap {
 					if (ch != null && !ch.flying
 							&& !(ch.alignment == Char.Alignment.NEUTRAL && Char.hasProp(ch, Char.Property.IMMOVABLE))
 							&& !(ch.alignment == Char.Alignment.ALLY && ignoreAllies)) {
-						if (ch == Dungeon.hero) {
+						if (ch == Dungeon.hero()) {
 							herofell = true;
 						} else {
 							Chasm.mobFall((Mob) ch);
@@ -133,7 +133,7 @@ public class PitfallTrap extends Trap {
 
 			//process hero falling last
 			if (herofell){
-				Chasm.heroFall(Dungeon.hero.pos);
+				Chasm.heroFall(Dungeon.hero().pos);
 			}
 
 			detach();

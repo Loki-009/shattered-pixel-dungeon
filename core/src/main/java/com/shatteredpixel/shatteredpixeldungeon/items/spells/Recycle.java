@@ -92,7 +92,7 @@ public class Recycle extends InventorySpell {
 		Transmuting.show(curUser, item, result);
 		curUser.sprite.emitter().start(Speck.factory(Speck.CHANGE), 0.2f, 10);
 
-		Recycle next = (Recycle)Dungeon.hero.belongings.getSimilar(curItem);
+		Recycle next = (Recycle)Dungeon.hero().belongings.getSimilar(curItem);
 		if (next != null){
 			GameScene.selectItem( next.itemSelector );
 		}

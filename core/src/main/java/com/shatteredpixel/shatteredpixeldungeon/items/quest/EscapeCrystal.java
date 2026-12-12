@@ -268,8 +268,8 @@ public class EscapeCrystal extends Item {
 	private void leaveVault( Item preserve, int score ){
 		Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
 
-		Dungeon.hero.live(); //clears all non-persist buffs, resets hunger/regen
-		Dungeon.hero.HP = Dungeon.hero.HT; //full heal
+		Dungeon.hero().live(); //clears all non-persist buffs, resets hunger/regen
+		Dungeon.hero().HP = Dungeon.hero().HT; //full heal
 
 		//logic for removing Warrior's Seal or Mage's staff
 		if (preserve instanceof Armor && ((Armor) preserve).checkSeal() != null){
@@ -287,14 +287,14 @@ public class EscapeCrystal extends Item {
 			preserve = w;
 		}
 
-		restoreHeroBelongings(Dungeon.hero, preserve);
-		Dungeon.hero.updateHT(false);
-		detachAll(Dungeon.hero.belongings.backpack);
+		restoreHeroBelongings(Dungeon.hero(), preserve);
+		Dungeon.hero().updateHT(false);
+		detachAll(Dungeon.hero().belongings.backpack);
 		if (!Imp.Quest.isOld()) Imp.Quest.complete(score);
 
 		Level.beforeTransition();
 		InterlevelScene.curTransition = new LevelTransition(Dungeon.level,
-				Dungeon.hero.pos,
+				Dungeon.hero().pos,
 				LevelTransition.Type.BRANCH_ENTRANCE,
 				Dungeon.depth,
 				0,
@@ -340,7 +340,7 @@ public class EscapeCrystal extends Item {
 		Dungeon.quickslot.restorePlaceholders(storedItems.getBundle(QUICKSLOTS));
 		updateQuickslot();
 
-		Dungeon.hero.belongings.restoreFromBundle(storedItems.getBundle(BELONGINGS));
+		Dungeon.hero().belongings.restoreFromBundle(storedItems.getBundle(BELONGINGS));
 
 		Dungeon.gold = storedItems.getInt(GOLD);
 		Dungeon.energy = storedItems.getInt(ENERGY);

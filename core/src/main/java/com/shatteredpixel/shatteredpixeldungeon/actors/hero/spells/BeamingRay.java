@@ -59,7 +59,7 @@ public class BeamingRay extends TargetedClericSpell {
 
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc", 4*Dungeon.hero.pointsInTalent(Talent.BEAMING_RAY), 30 + 5*Dungeon.hero.pointsInTalent(Talent.BEAMING_RAY)) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero));
+		return Messages.get(this, "desc", 4*Dungeon.hero().pointsInTalent(Talent.BEAMING_RAY), 30 + 5*Dungeon.hero().pointsInTalent(Talent.BEAMING_RAY)) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero()));
 	}
 
 	@Override
@@ -87,7 +87,7 @@ public class BeamingRay extends TargetedClericSpell {
 			if (ally == null){
 				return;
 			}
-			ally.pos = Dungeon.hero.pos; //calculate distances using hero pos for stasis allies
+			ally.pos = Dungeon.hero().pos; //calculate distances using hero pos for stasis allies
 		}
 
 		int telePos = target;
@@ -140,7 +140,7 @@ public class BeamingRay extends TargetedClericSpell {
 			Sample.INSTANCE.play( Assets.Sounds.RAY );
 
 			if (ally.buff(LifeLink.class) != null){
-				Buff.prolong(Dungeon.hero, LifeLink.class, ally.buff(LifeLink.class).cooldown()).object = ally.id();
+				Buff.prolong(Dungeon.hero(), LifeLink.class, ally.buff(LifeLink.class).cooldown()).object = ally.id();
 			}
 		} else {
 			hero.sprite.parent.add(

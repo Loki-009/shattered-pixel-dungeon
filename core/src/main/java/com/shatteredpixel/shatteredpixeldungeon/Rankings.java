@@ -95,12 +95,12 @@ public enum Rankings {
 			rec.version = "";
 		}
 
-		EscapeCrystal crystal = Dungeon.hero.belongings.getItem(EscapeCrystal.class);
+		EscapeCrystal crystal = Dungeon.hero().belongings.getItem(EscapeCrystal.class);
 		EscapeCrystal tempStore = new EscapeCrystal(); //yes we just use a second crystal to store current belongings lmao
 		if (crystal != null){
-			crystal.detachAll(Dungeon.hero.belongings.backpack);
-			tempStore.storeHeroBelongings(Dungeon.hero);
-			crystal.restoreHeroBelongings(Dungeon.hero, null);
+			crystal.detachAll(Dungeon.hero().belongings.backpack);
+			tempStore.storeHeroBelongings(Dungeon.hero());
+			crystal.restoreHeroBelongings(Dungeon.hero(), null);
 			tempStore.collect();
 		}
 
@@ -109,9 +109,9 @@ public enum Rankings {
 
 		rec.cause = cause instanceof Class ? (Class)cause : cause.getClass();
 		rec.win		= win;
-		rec.heroClass	= Dungeon.hero.heroClass;
-		rec.armorTier	= Dungeon.hero.tier();
-		rec.herolevel	= Dungeon.hero.lvl;
+		rec.heroClass	= Dungeon.hero().heroClass;
+		rec.armorTier	= Dungeon.hero().tier();
+		rec.herolevel	= Dungeon.hero().lvl;
 		if (Statistics.highestAscent == 0){
 			rec.depth = Statistics.deepestFloor;
 			rec.ascending = false;
@@ -175,32 +175,32 @@ public enum Rankings {
 		save();
 
 		if (crystal != null){
-			tempStore.restoreHeroBelongings(Dungeon.hero, null);
+			tempStore.restoreHeroBelongings(Dungeon.hero(), null);
 		}
 	}
 
 	private int score( boolean win ) {
-		return (Statistics.goldCollected + Dungeon.hero.lvl * (win ? 26 : Dungeon.depth ) * 100) * (win ? 2 : 1);
+		return (Statistics.goldCollected + Dungeon.hero().lvl * (win ? 26 : Dungeon.depth ) * 100) * (win ? 2 : 1);
 	}
 
 	//assumes a ranking is loaded, or game is ending
 	public int calculateScore(){
 
 		if (Dungeon.initialVersion > ShatteredPixelDungeon.v1_2_3){
-			Statistics.progressScore = Dungeon.hero.lvl * Statistics.deepestFloor * 65;
+			Statistics.progressScore = Dungeon.hero().lvl * Statistics.deepestFloor * 65;
 			Statistics.progressScore = Math.min(Statistics.progressScore, 50_000);
 
 			if (Statistics.heldItemValue == 0) {
-				EscapeCrystal crystal = Dungeon.hero.belongings.getItem(EscapeCrystal.class);
+				EscapeCrystal crystal = Dungeon.hero().belongings.getItem(EscapeCrystal.class);
 				if (crystal != null && crystal.storedItems != null){
-					Belongings stored = new Belongings(Dungeon.hero);
+					Belongings stored = new Belongings(Dungeon.hero());
 					stored.restoreFromBundle(crystal.storedItems.getBundle(EscapeCrystal.BELONGINGS));
 
 					for (Item i : stored) {
 
 					}
 				}
-				for (Item i : Dungeon.hero.belongings) {
+				for (Item i : Dungeon.hero().belongings) {
 					Statistics.heldItemValue += i.value();
 					if (i instanceof CorpseDust && Statistics.deepestFloor >= 10){
 						// in case player kept the corpse dust, for a necromancer run
@@ -236,7 +236,7 @@ public enum Rankings {
 		//only progress and treasure score, and they are each up to 50% bigger
 		//win multiplier is a simple 2x if run was a win, challenge multi is the same as 1.3.0
 		} else {
-			Statistics.progressScore = Dungeon.hero.lvl * Statistics.deepestFloor * 100;
+			Statistics.progressScore = Dungeon.hero().lvl * Statistics.deepestFloor * 100;
 			Statistics.treasureScore = Math.min(Statistics.goldCollected, 30_000);
 
 			Statistics.exploreScore = Statistics.totalBossScore = Statistics.totalQuestScore = 0;
@@ -268,14 +268,14 @@ public enum Rankings {
 	public static final String DAILY_REPLAY	= "daily_replay";
 
 	public void saveGameData(Record rec){
-		if (Dungeon.hero == null){
+		if (Dungeon.hero() == null){
 			rec.gameData = null;
 			return;
 		}
 
 		rec.gameData = new Bundle();
 
-		Belongings belongings = Dungeon.hero.belongings;
+		Belongings belongings = Dungeon.hero().belongings;
 
 		//save the hero and belongings
 		ArrayList<Item> allItems = (ArrayList<Item>) belongings.backpack.items.clone();
@@ -297,14 +297,14 @@ public enum Rankings {
 		}
 
 		//remove all buffs (ones tied to equipment will be re-applied)
-		for(Buff b : Dungeon.hero.buffs()){
+		for(Buff b : Dungeon.hero().buffs()){
 			//except Duelist's melee weapon charge buff
 			if (!(b instanceof MeleeWeapon.Charger)) {
-				Dungeon.hero.remove(b);
+				Dungeon.hero().remove(b);
 			}
 		}
 
-		rec.gameData.put( HERO, Dungeon.hero );
+		rec.gameData.put( HERO, Dungeon.hero() );
 
 		//save stats
 		Bundle stats = new Bundle();
@@ -362,7 +362,7 @@ public enum Rankings {
 		Badges.loadLocal(data.getBundle(BADGES));
 
 		Dungeon.hero = (Hero)data.get(HERO);
-		Dungeon.hero.belongings.identify();
+		Dungeon.hero().belongings.identify();
 
 		Statistics.restoreFromBundle(data.getBundle(STATS));
 		

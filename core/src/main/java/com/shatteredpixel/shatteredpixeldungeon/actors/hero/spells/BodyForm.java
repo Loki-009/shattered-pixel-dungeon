@@ -48,7 +48,7 @@ public class BodyForm extends ClericSpell {
 
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc", duration()) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero));
+		return Messages.get(this, "desc", duration()) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero()));
 	}
 
 	@Override
@@ -69,7 +69,7 @@ public class BodyForm extends ClericSpell {
 	}
 
 	public static int duration(){
-		return Math.round(13.33f + 6.67f* Dungeon.hero.pointsInTalent(Talent.BODY_FORM));
+		return Math.round(13.33f + 6.67f* Dungeon.hero().pointsInTalent(Talent.BODY_FORM));
 	}
 
 	public static class BodyFormBuff extends FlavourBuff {

@@ -107,7 +107,7 @@ public class Spinner extends Mob {
 				if (enemy != null && enemySeen) {
 					lastEnemyPos = enemy.pos;
 				} else {
-					lastEnemyPos = Dungeon.hero.pos;
+					lastEnemyPos = Dungeon.hero().pos;
 				}
 			}
 			shotWebVisually = false;
@@ -199,7 +199,7 @@ public class Spinner extends Mob {
 			webCoolDown = 10;
 
 			if (Dungeon.level.heroFOV[enemy.pos]){
-				Dungeon.hero.interrupt();
+				Dungeon.hero().interrupt();
 			}
 		}
 		next();

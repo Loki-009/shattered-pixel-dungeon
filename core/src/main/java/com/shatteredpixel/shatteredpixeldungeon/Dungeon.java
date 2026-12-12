@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness;
@@ -183,8 +184,41 @@ public class Dungeon {
 	public static int challenges;
 	public static float mobsToChampion;
 
+	//the hero controlled on this phone (what the screen shows)
 	public static Hero hero;
+	//every hero in the game, in player order. Empty in a solo game, where only 'hero' exists.
+	public static ArrayList<Hero> heroes = new ArrayList<>();
+	//the hero whose turn the game logic is resolving right now (only set on the actor thread)
+	public static volatile Hero simHero = null;
+	public static volatile Thread simThread = null;
 	public static Level level;
+
+	//Game logic reads the hero through this, so that on the actor thread it sees the hero whose
+	//turn it is, while the UI (render thread) keeps seeing the hero of this phone.
+	public static Hero hero() {
+		Hero s = simHero;
+		if (s != null && Thread.currentThread() == simThread) return s;
+		return hero;
+	}
+
+	public static ArrayList<Hero> allHeroes() {
+		if (heroes.isEmpty()) {
+			ArrayList<Hero> solo = new ArrayList<>();
+			if (hero != null) solo.add(hero);
+			return solo;
+		}
+		return heroes;
+	}
+
+	//which hero counts as "the hero" while this actor acts. Always the same answer on every phone.
+	public static Hero contextHeroFor( Actor actor ) {
+		if (actor instanceof Hero) return (Hero) actor;
+		if (actor instanceof Buff && ((Buff) actor).target instanceof Hero) return (Hero) ((Buff) actor).target;
+		for (Hero h : allHeroes()) {
+			if (h.isAlive()) return h;
+		}
+		return hero;
+	}
 
 	public static QuickSlot quickslot = new QuickSlot();
 	

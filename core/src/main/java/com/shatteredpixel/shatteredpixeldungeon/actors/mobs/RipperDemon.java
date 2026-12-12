@@ -124,7 +124,7 @@ public class RipperDemon extends Mob {
 			if (enemy != null) {
 				lastEnemyPos = enemy.pos;
 			} else {
-				lastEnemyPos = Dungeon.hero.pos;
+				lastEnemyPos = Dungeon.hero().pos;
 			}
 		}
 
@@ -272,7 +272,7 @@ public class RipperDemon extends Mob {
 							GLog.w(Messages.get(RipperDemon.this, "leap"));
 							GameScene.targetedCell(leapPos, delay);
 							((RipperSprite)sprite).leapPrep( leapPos );
-							Dungeon.hero.interrupt();
+							Dungeon.hero().interrupt();
 						}
 						return true;
 					}

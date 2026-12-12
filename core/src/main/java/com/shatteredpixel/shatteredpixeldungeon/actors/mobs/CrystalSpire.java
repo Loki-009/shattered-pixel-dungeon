@@ -98,7 +98,7 @@ public class CrystalSpire extends Mob {
 		sprite.hideLost();
 
 		//mob logic
-		enemy = Dungeon.hero;
+		enemy = Dungeon.hero();
 
 		//crystal can still track an invisible hero
 		enemySeen = enemy.isAlive() && fieldOfView[enemy.pos];
@@ -131,7 +131,7 @@ public class CrystalSpire extends Mob {
 					if (ch instanceof CrystalGuardian) {
 						dmg += 12; //18-27 damage
 						Buff.prolong(ch, Cripple.class, 30f);
-					} else if (ch == Dungeon.hero){
+					} else if (ch == Dungeon.hero()){
 						Statistics.questScores[2] -= 100;
 					}
 					ch.damage(dmg, new SpireSpike());
@@ -141,7 +141,7 @@ public class CrystalSpire extends Mob {
 					if (ch instanceof CrystalGuardian){
 						for (int j : PathFinder.NEIGHBOURS8){
 							if (!Dungeon.level.solid[i+j] && Actor.findChar(i+j) == null &&
-									Dungeon.level.trueDistance(i+j, Dungeon.hero.pos) > Dungeon.level.trueDistance(movePos, Dungeon.hero.pos)){
+									Dungeon.level.trueDistance(i+j, Dungeon.hero().pos) > Dungeon.level.trueDistance(movePos, Dungeon.hero().pos)){
 								movePos = i+j;
 							}
 						}
@@ -160,7 +160,7 @@ public class CrystalSpire extends Mob {
 							ch.pos = movePos;
 							Dungeon.level.occupyCell(ch);
 						}
-					} else if (ch == Dungeon.hero){
+					} else if (ch == Dungeon.hero()){
 						GLog.n( Messages.capitalize(Messages.get(Char.class, "kill", name())) );
 						Dungeon.fail(this);
 					}
@@ -191,7 +191,7 @@ public class CrystalSpire extends Mob {
 					lineAttack();
 				}
 
-				float delay = GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero.cooldown()), 3*TICK);
+				float delay = GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero().cooldown()), 3*TICK);
 
 				for (int i : targetedCells.get(0)){
 					GameScene.targetedCell(i, delay);
@@ -200,7 +200,7 @@ public class CrystalSpire extends Mob {
 				abilityCooldown += ABILITY_CD;
 
 				spend(delay);
-				Dungeon.hero.interrupt();
+				Dungeon.hero().interrupt();
 			} else {
 				abilityCooldown -= 1;
 				spend(TICK);
@@ -217,7 +217,7 @@ public class CrystalSpire extends Mob {
 		targetedCells.clear();
 
 		ArrayList<Integer> aoeCells = new ArrayList<>();
-		aoeCells.add(Dungeon.hero.pos);
+		aoeCells.add(Dungeon.hero().pos);
 		aoeCells.addAll(spreadDiamondAOE(aoeCells));
 		targetedCells.add(new ArrayList<>(aoeCells));
 
@@ -248,7 +248,7 @@ public class CrystalSpire extends Mob {
 		targetedCells.clear();
 
 		ArrayList<Integer> lineCells = new ArrayList<>();
-		Ballistica aim = new Ballistica(pos, Dungeon.hero.pos, Ballistica.WONT_STOP);
+		Ballistica aim = new Ballistica(pos, Dungeon.hero().pos, Ballistica.WONT_STOP);
 		for (int i : aim.subPath(1, 7)){
 			if (!Dungeon.level.solid[i] || Dungeon.level.map[i] == Terrain.MINE_CRYSTAL){
 				lineCells.add(i);
@@ -313,14 +313,14 @@ public class CrystalSpire extends Mob {
 
 	@Override
 	public boolean interact(Char c) {
-		if (c == Dungeon.hero){
-			final Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
+		if (c == Dungeon.hero()){
+			final Pickaxe p = Dungeon.hero().belongings.getItem(Pickaxe.class);
 
 			if (p == null){
 				return true;
 			}
 
-			Dungeon.hero.sprite.attack(pos, new Callback() {
+			Dungeon.hero().sprite.attack(pos, new Callback() {
 				@Override
 				public void call() {
 					//does its own special damage calculation that's only influenced by pickaxe level and augment
@@ -329,7 +329,7 @@ public class CrystalSpire extends Mob {
 
 					damage(dmg, p);
 					abilityCooldown -= dmg/10f;
-					sprite.bloodBurstA(Dungeon.hero.sprite.center(), dmg);
+					sprite.bloodBurstA(Dungeon.hero().sprite.center(), dmg);
 					sprite.flash();
 
 					BossHealthBar.bleed(HP <= HT/3);
@@ -436,7 +436,7 @@ public class CrystalSpire extends Mob {
 								if (ch instanceof CrystalGuardian){
 									if (((CrystalGuardian) ch).state == ((CrystalGuardian) ch).SLEEPING) {
 
-										((CrystalGuardian) ch).aggro(Dungeon.hero);
+										((CrystalGuardian) ch).aggro(Dungeon.hero());
 										((CrystalGuardian) ch).beckon(pos);
 
 										//delays sleeping guardians that happen to be near to the crystal
@@ -447,7 +447,7 @@ public class CrystalSpire extends Mob {
 									} else if (((CrystalGuardian) ch).state != ((CrystalGuardian) ch).HUNTING && ((CrystalGuardian) ch).target != pos){
 										((CrystalGuardian) ch).beckon(pos);
 										if (((CrystalGuardian) ch).state != HUNTING) {
-											((CrystalGuardian) ch).aggro(Dungeon.hero);
+											((CrystalGuardian) ch).aggro(Dungeon.hero());
 										}
 
 										//speeds up already woken guardians that aren't very close
@@ -460,8 +460,8 @@ public class CrystalSpire extends Mob {
 						}
 					}
 
-					Invisibility.dispel(Dungeon.hero);
-					Dungeon.hero.spendAndNext(p.delayFactor(CrystalSpire.this));
+					Invisibility.dispel(Dungeon.hero());
+					Dungeon.hero().spendAndNext(p.delayFactor(CrystalSpire.this));
 				}
 			});
 			return false;

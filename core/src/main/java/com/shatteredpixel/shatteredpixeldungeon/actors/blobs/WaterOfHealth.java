@@ -69,7 +69,7 @@ public class WaterOfHealth extends WellWater {
 		
 		CellEmitter.get( hero.pos ).start( ShaftParticle.FACTORY, 0.2f, 3 );
 
-		Dungeon.hero.interrupt();
+		Dungeon.hero().interrupt();
 	
 		GLog.p( Messages.get(this, "procced") );
 		

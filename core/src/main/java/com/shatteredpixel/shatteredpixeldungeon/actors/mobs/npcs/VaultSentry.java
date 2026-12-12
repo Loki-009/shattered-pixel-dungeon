@@ -139,7 +139,7 @@ public class VaultSentry extends NPC {
 										ch.sprite.flash();
 									}
 								}
-								if (ch == Dungeon.hero) {
+								if (ch == Dungeon.hero()) {
 									if (Imp.Quest.hazardFreebies > 0){
 										Imp.Quest.hazardFreebies--;
 									} else {
@@ -205,7 +205,7 @@ public class VaultSentry extends NPC {
 					for (int cell : scan.cells) {
 						if (fieldOfView[cell]) {
 							//mainly to prevent the hero from auto-picking up items when targeted
-							Dungeon.hero.interrupt();
+							Dungeon.hero().interrupt();
 							GameScene.targetedCell(cell, 0xFF0000, TICK);
 						}
 					}

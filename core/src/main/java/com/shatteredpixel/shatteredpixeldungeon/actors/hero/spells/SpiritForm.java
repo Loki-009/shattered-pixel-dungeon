@@ -78,7 +78,7 @@ public class SpiritForm extends ClericSpell {
 
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc", ringLevel(), artifactLevel()) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero));
+		return Messages.get(this, "desc", ringLevel(), artifactLevel()) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero()));
 	}
 
 	@Override
@@ -99,11 +99,11 @@ public class SpiritForm extends ClericSpell {
 	}
 
 	public static int ringLevel(){
-		return Dungeon.hero.pointsInTalent(Talent.SPIRIT_FORM);
+		return Dungeon.hero().pointsInTalent(Talent.SPIRIT_FORM);
 	}
 
 	public static int artifactLevel(){
-		return 2 + 2*Dungeon.hero.pointsInTalent(Talent.SPIRIT_FORM);
+		return 2 + 2*Dungeon.hero().pointsInTalent(Talent.SPIRIT_FORM);
 	}
 
 	public static class SpiritFormBuff extends FlavourBuff{
@@ -135,7 +135,7 @@ public class SpiritForm extends ClericSpell {
 			this.effect = effect;
 			if (effect instanceof RingOfMight){
 				((Ring) effect).level(ringLevel());
-				Dungeon.hero.updateHT( false );
+				Dungeon.hero().updateHT( false );
 			}
 		}
 
@@ -143,7 +143,7 @@ public class SpiritForm extends ClericSpell {
 		public void detach() {
 			super.detach();
 			if (effect instanceof RingOfMight){
-				Dungeon.hero.updateHT( false );
+				Dungeon.hero().updateHT( false );
 			}
 		}
 
@@ -193,14 +193,14 @@ public class SpiritForm extends ClericSpell {
 
 	public static void applyActiveArtifactEffect(ClassArmor armor, Artifact effect){
 		if (effect instanceof AlchemistsToolkit){
-			Talent.onArtifactUsed(Dungeon.hero);
+			Talent.onArtifactUsed(Dungeon.hero());
 			AlchemyScene.assignToolkit((AlchemistsToolkit) effect);
 			Game.switchScene(AlchemyScene.class);
 
 		} else if (effect instanceof DriedRose){
 			ArrayList<Integer> spawnPoints = new ArrayList<>();
 			for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
-				int p = Dungeon.hero.pos + PathFinder.NEIGHBOURS8[i];
+				int p = Dungeon.hero().pos + PathFinder.NEIGHBOURS8[i];
 				if (Actor.findChar(p) == null && !Dungeon.level.solid[p]) {
 					spawnPoints.add(p);
 				}
@@ -211,8 +211,8 @@ public class SpiritForm extends ClericSpell {
 				w.HP = w.HT = 20 + 8*artifactLevel();
 				Buff.affect(w, Corruption.class);
 			}
-			Talent.onArtifactUsed(Dungeon.hero);
-			Dungeon.hero.spendAndNext(1f);
+			Talent.onArtifactUsed(Dungeon.hero());
+			Dungeon.hero().spendAndNext(1f);
 
 		} else if (effect instanceof EtherealChains){
 			GameScene.selectCell(((EtherealChains) effect).caster);
@@ -221,7 +221,7 @@ public class SpiritForm extends ClericSpell {
 			}
 
 		} else if (effect instanceof HornOfPlenty){
-			((HornOfPlenty) effect).doEatEffect(Dungeon.hero, 1);
+			((HornOfPlenty) effect).doEatEffect(Dungeon.hero(), 1);
 
 		} else if (effect instanceof MasterThievesArmband){
 			GameScene.selectCell(((MasterThievesArmband) effect).targeter);
@@ -244,11 +244,11 @@ public class SpiritForm extends ClericSpell {
 			GameScene.selectCell(((TalismanOfForesight) effect).scry);
 
 		} else if (effect instanceof TimekeepersHourglass){
-			Buff.affect(Dungeon.hero, Swiftthistle.TimeBubble.class).reset(artifactLevel());
-			Dungeon.hero.spendAndNext(1f);
+			Buff.affect(Dungeon.hero(), Swiftthistle.TimeBubble.class).reset(artifactLevel());
+			Dungeon.hero().spendAndNext(1f);
 
 		} else if (effect instanceof UnstableSpellbook){
-			((UnstableSpellbook) effect).doReadEffect(Dungeon.hero);
+			((UnstableSpellbook) effect).doReadEffect(Dungeon.hero());
 
 		} else if (effect instanceof SkeletonKey){
 			GameScene.selectCell(((SkeletonKey) effect).targeter);

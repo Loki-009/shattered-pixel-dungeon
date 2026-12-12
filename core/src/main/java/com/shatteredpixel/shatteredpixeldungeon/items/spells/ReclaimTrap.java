@@ -96,8 +96,8 @@ public class ReclaimTrap extends TargetedSpell {
 	@Override
 	public String desc() {
 		String desc = super.desc();
-		if (Dungeon.hero != null && Dungeon.hero.belongings.contains(this) && Dungeon.hero.buff(ReclaimedTrap.class) != null){
-			desc += "\n\n" + Messages.get(this, "desc_trap", Messages.get(Dungeon.hero.buff(ReclaimedTrap.class).trap, "name"));
+		if (Dungeon.hero() != null && Dungeon.hero().belongings.contains(this) && Dungeon.hero().buff(ReclaimedTrap.class) != null){
+			desc += "\n\n" + Messages.get(this, "desc_trap", Messages.get(Dungeon.hero().buff(ReclaimedTrap.class).trap, "name"));
 		}
 		return desc;
 	}
@@ -116,8 +116,8 @@ public class ReclaimTrap extends TargetedSpell {
 	
 	@Override
 	public ItemSprite.Glowing glowing() {
-		if (Dungeon.hero != null && Dungeon.hero.belongings.contains(this) && Dungeon.hero.buff(ReclaimedTrap.class) != null){
-			return COLORS[Reflection.newInstance(Dungeon.hero.buff(ReclaimedTrap.class).trap).color];
+		if (Dungeon.hero() != null && Dungeon.hero().belongings.contains(this) && Dungeon.hero().buff(ReclaimedTrap.class) != null){
+			return COLORS[Reflection.newInstance(Dungeon.hero().buff(ReclaimedTrap.class).trap).color];
 		}
 		return null;
 	}

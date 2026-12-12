@@ -148,7 +148,7 @@ public class RingOfForce extends Ring {
 
 	@Override
 	public String statsInfo() {
-		float tier = tier(Dungeon.hero != null ? Dungeon.hero.STR() : 10);
+		float tier = tier(Dungeon.hero() != null ? Dungeon.hero().STR() : 10);
 		if (isIdentified()) {
 			int level = soloBuffedBonus();
 			//if cursed, we allow a negative to be at the start of the bonus dmg range, but use abs to prevent it at th end
@@ -157,8 +157,8 @@ public class RingOfForce extends Ring {
 					level, Math.abs(level),
 					level, Math.abs(3*level));
 
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				level = combinedBuffedBonus(Dungeon.hero);
+			if (isEquipped(Dungeon.hero()) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero())){
+				level = combinedBuffedBonus(Dungeon.hero());
 				info += "\n\n" + Messages.get(this, "combined_stats",
 						min(level, tier), max(level, tier),
 						level, Math.abs(level),
@@ -176,7 +176,7 @@ public class RingOfForce extends Ring {
 	@Override
 	public String upgradeStat1(int level) {
 		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		float tier = tier(Dungeon.hero != null ? Dungeon.hero.STR() : 10);
+		float tier = tier(Dungeon.hero() != null ? Dungeon.hero().STR() : 10);
 		return min(level+1, tier) + "-" + max(level+1, tier);
 	}
 
@@ -189,8 +189,8 @@ public class RingOfForce extends Ring {
 	@Override
 	public String upgradeStat3(int level) {
 		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.DUELIST){
-			float tier = tier(Dungeon.hero != null ? Dungeon.hero.STR() : 10);
+		if (Dungeon.hero() != null && Dungeon.hero().heroClass == HeroClass.DUELIST){
+			float tier = tier(Dungeon.hero() != null ? Dungeon.hero().STR() : 10);
 			int bonus = Math.round(3+tier+(level*((4+2*tier)/8f)));
 			return (min(level+1, tier) + bonus) + "-" + (max(level+1, tier) + bonus);
 		} else {
@@ -212,7 +212,7 @@ public class RingOfForce extends Ring {
 
 	@Override
 	public String defaultAction() {
-		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.DUELIST){
+		if (Dungeon.hero() != null && Dungeon.hero().heroClass == HeroClass.DUELIST){
 			return AC_ABILITY;
 		} else {
 			return super.defaultAction();
@@ -266,11 +266,11 @@ public class RingOfForce extends Ring {
 	public String info() {
 		String info = super.info();
 
-		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.DUELIST
-			&& (anonymous || isIdentified() || isEquipped(Dungeon.hero))){
+		if (Dungeon.hero() != null && Dungeon.hero().heroClass == HeroClass.DUELIST
+			&& (anonymous || isIdentified() || isEquipped(Dungeon.hero()))){
 			//0 if unidentified, solo level if unequipped, combined level if equipped
-			int level = isIdentified() ? (isEquipped(Dungeon.hero) ? getBuffedBonus(Dungeon.hero, Force.class) : soloBuffedBonus()) : 0;
-			float tier = tier(Dungeon.hero.STR());
+			int level = isIdentified() ? (isEquipped(Dungeon.hero()) ? getBuffedBonus(Dungeon.hero(), Force.class) : soloBuffedBonus()) : 0;
+			float tier = tier(Dungeon.hero().STR());
 			int dmgBoost = Math.round(3+tier+(level*((4+2*tier)/8f)));
 			if (isIdentified()) {
 				info += "\n\n" + Messages.get(this, "ability_desc", min(level, tier)+dmgBoost, max(level, tier)+dmgBoost);

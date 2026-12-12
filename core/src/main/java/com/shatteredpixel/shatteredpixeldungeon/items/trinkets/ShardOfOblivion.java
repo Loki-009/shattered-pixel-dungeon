@@ -197,25 +197,25 @@ public class ShardOfOblivion extends Trinket {
 		if (level < 0) return 1f;
 
 		int wornUnIDed = 0;
-		if (Dungeon.hero.belongings.weapon() != null && !Dungeon.hero.belongings.weapon().isIdentified()){
+		if (Dungeon.hero().belongings.weapon() != null && !Dungeon.hero().belongings.weapon().isIdentified()){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.belongings.secondWep() != null && !Dungeon.hero.belongings.secondWep().isIdentified()){
+		if (Dungeon.hero().belongings.secondWep() != null && !Dungeon.hero().belongings.secondWep().isIdentified()){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.belongings.armor() != null && !Dungeon.hero.belongings.armor().isIdentified()){
+		if (Dungeon.hero().belongings.armor() != null && !Dungeon.hero().belongings.armor().isIdentified()){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.belongings.ring() != null && !Dungeon.hero.belongings.ring().isIdentified()){
+		if (Dungeon.hero().belongings.ring() != null && !Dungeon.hero().belongings.ring().isIdentified()){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.belongings.misc() != null && !Dungeon.hero.belongings.misc().isIdentified()){
+		if (Dungeon.hero().belongings.misc() != null && !Dungeon.hero().belongings.misc().isIdentified()){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.buff(WandUseTracker.class) != null){
+		if (Dungeon.hero().buff(WandUseTracker.class) != null){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.buff(ThrownUseTracker.class) != null){
+		if (Dungeon.hero().buff(ThrownUseTracker.class) != null){
 			wornUnIDed++;
 		}
 

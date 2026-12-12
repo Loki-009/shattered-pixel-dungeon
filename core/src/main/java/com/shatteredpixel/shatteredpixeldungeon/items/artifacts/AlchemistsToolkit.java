@@ -113,14 +113,14 @@ public class AlchemistsToolkit extends Artifact {
 							Dungeon.energy -= 6;
 							Sample.INSTANCE.play(Assets.Sounds.DRINK);
 							Sample.INSTANCE.playDelayed(Assets.Sounds.PUFF, 0.5f);
-							Dungeon.hero.sprite.operate(Dungeon.hero.pos);
+							Dungeon.hero().sprite.operate(Dungeon.hero().pos);
 							upgrade();
 							Catalog.countUse(AlchemistsToolkit.class);
 						} else if (index == 1){
 							Dungeon.energy -= 6*maxLevels;
 							Sample.INSTANCE.play(Assets.Sounds.DRINK);
 							Sample.INSTANCE.playDelayed(Assets.Sounds.PUFF, 0.5f);
-							Dungeon.hero.sprite.operate(Dungeon.hero.pos);
+							Dungeon.hero().sprite.operate(Dungeon.hero().pos);
 							upgrade(maxLevels);
 							Catalog.countUses(AlchemistsToolkit.class, maxLevels);
 						}
@@ -145,7 +145,7 @@ public class AlchemistsToolkit extends Artifact {
 
 	@Override
 	public String status() {
-		if (isEquipped(Dungeon.hero) && warmUpDelay > 0 && !cursed){
+		if (isEquipped(Dungeon.hero()) && warmUpDelay > 0 && !cursed){
 			return Messages.format( "%d%%", Math.max(0, 100 - (int)warmUpDelay) );
 		} else {
 			return super.status();
@@ -175,7 +175,7 @@ public class AlchemistsToolkit extends Artifact {
 	public int consumeEnergy(int amount){
 		int result = amount - charge;
 		charge = Math.max(0, charge - amount);
-		Talent.onArtifactUsed(Dungeon.hero);
+		Talent.onArtifactUsed(Dungeon.hero());
 		return Math.max(0, result);
 	}
 
@@ -183,7 +183,7 @@ public class AlchemistsToolkit extends Artifact {
 	public String desc() {
 		String result = Messages.get(this, "desc");
 
-		if (isEquipped(Dungeon.hero)) {
+		if (isEquipped(Dungeon.hero())) {
 			if (cursed)                 result += "\n\n" + Messages.get(this, "desc_cursed");
 			else if (warmUpDelay > 0)   result += "\n\n" + Messages.get(this, "desc_warming");
 			else                        result += "\n\n" + Messages.get(this, "desc_hint");

@@ -50,7 +50,7 @@ public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 	public void set(int object, float bonus){
 		this.object = object;
 		this.percentDmgBonus = bonus;
-		SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
+		SpiritBow bow = Dungeon.hero().belongings.getItem(SpiritBow.class);
 		if (bow != null) {
 			ActionIndicator.setAction(this);
 		}
@@ -88,7 +88,7 @@ public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 
 	@Override
 	public String actionName() {
-		SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
+		SpiritBow bow = Dungeon.hero().belongings.getItem(SpiritBow.class);
 
 		if (bow == null) return null;
 
@@ -115,7 +115,7 @@ public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 	@Override
 	public void doAction() {
 		
-		Hero hero = Dungeon.hero;
+		Hero hero = Dungeon.hero();
 		if (hero == null) return;
 		
 		SpiritBow bow = hero.belongings.getItem(SpiritBow.class);

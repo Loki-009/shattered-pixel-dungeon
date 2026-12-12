@@ -582,17 +582,17 @@ public class VaultLevel extends CityLevel {
 	public void occupyCell(Char ch) {
 		super.occupyCell(ch);
 		//extra check to ensure vault is left if quest is completed
-		if (ch == Dungeon.hero && (Imp.Quest.isCompleted() && !Imp.Quest.isOld())){
+		if (ch == Dungeon.hero() && (Imp.Quest.isCompleted() && !Imp.Quest.isOld())){
 			beforeTransition();
 			InterlevelScene.curTransition = new LevelTransition(Dungeon.level,
-					Dungeon.hero.pos,
+					Dungeon.hero().pos,
 					LevelTransition.Type.BRANCH_ENTRANCE,
 					Dungeon.depth,
 					0,
 					LevelTransition.Type.BRANCH_EXIT);
 			InterlevelScene.mode = InterlevelScene.Mode.ASCEND;
 			Game.switchScene( InterlevelScene.class );
-		} else if (ch == Dungeon.hero) {
+		} else if (ch == Dungeon.hero()) {
 			Room r = room(ch.pos);
 			if (r instanceof VaultFinalRoom){
 				((VaultFinalRoom) r).processHeroStep((Hero) ch);

@@ -173,7 +173,7 @@ public class SmokeBomb extends ArmorAbility {
 			alignment = Alignment.ALLY;
 
 			HT = 20;
-			if (Dungeon.hero != null) HT *= Dungeon.hero.pointsInTalent(Talent.BODY_REPLACEMENT);
+			if (Dungeon.hero() != null) HT *= Dungeon.hero().pointsInTalent(Talent.BODY_REPLACEMENT);
 			HP = HT;
 		}
 
@@ -181,8 +181,8 @@ public class SmokeBomb extends ArmorAbility {
 		public int drRoll() {
 			int dr = super.drRoll();
 
-			dr += Random.NormalIntRange(Dungeon.hero.pointsInTalent(Talent.BODY_REPLACEMENT),
-					3*Dungeon.hero.pointsInTalent(Talent.BODY_REPLACEMENT));
+			dr += Random.NormalIntRange(Dungeon.hero().pointsInTalent(Talent.BODY_REPLACEMENT),
+					3*Dungeon.hero().pointsInTalent(Talent.BODY_REPLACEMENT));
 
 			return dr;
 		}

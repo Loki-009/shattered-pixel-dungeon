@@ -114,7 +114,7 @@ public class VaultTokensRoom extends VaultLongRoom {
 		level.customTiles.add(doorFloor);
 
 		VaultMirror mirror = new VaultMirror();
-		mirror.createReward(Dungeon.hero.heroClass);
+		mirror.createReward(Dungeon.hero().heroClass);
 		mirror.pos = c.x + (c.y-1)*level.width();
 		level.mobs.add(mirror);
 

@@ -119,10 +119,10 @@ public class GuidingLight extends TargetedClericSpell {
 
 	public String desc(){
 		String desc = Messages.get(this, "desc");
-		if (Dungeon.hero.subClass == HeroSubClass.PRIEST){
+		if (Dungeon.hero().subClass == HeroSubClass.PRIEST){
 			desc += "\n\n" + Messages.get(this, "desc_priest");
 		}
-		return desc + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero));
+		return desc + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero()));
 	}
 
 	public static class GuidingLightPriestCooldown extends FlavourBuff {
@@ -167,9 +167,9 @@ public class GuidingLight extends TargetedClericSpell {
 		public String desc() {
 			String desc = super.desc();
 
-			if (Dungeon.hero.subClass == HeroSubClass.PRIEST){
+			if (Dungeon.hero().subClass == HeroSubClass.PRIEST){
 				desc += "\n\n" + Messages.get(this, "desc_priest");
-			} else if (Dungeon.hero.heroClass != HeroClass.CLERIC){
+			} else if (Dungeon.hero().heroClass != HeroClass.CLERIC){
 				desc += "\n\n" + Messages.get(this, "desc_generic");
 			}
 

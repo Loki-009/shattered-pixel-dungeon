@@ -43,9 +43,9 @@ public class Rat extends Mob {
 	protected boolean act() {
 		if (alignment != Alignment.ALLY
 				&& Dungeon.level.heroFOV[pos]
-				&& Dungeon.hero.armorAbility instanceof Ratmogrify){
+				&& Dungeon.hero().armorAbility instanceof Ratmogrify){
 			alignment = Alignment.NEUTRAL;
-			if (enemy == Dungeon.hero) enemy = null;
+			if (enemy == Dungeon.hero()) enemy = null;
 			if (state == SLEEPING) state = WANDERING;
 		}
 		return super.act();

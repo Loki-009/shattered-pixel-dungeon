@@ -87,7 +87,7 @@ public class VaultFlameTraps extends Blob {
 
 					Char ch = Actor.findChar( cell );
 					if (ch != null && !ch.isImmune(getClass())) {
-						if (ch == Dungeon.hero) {
+						if (ch == Dungeon.hero()) {
 							Sample.INSTANCE.play(Assets.Sounds.BURNING);
 							SFXLastPlayed = ShatteredPixelDungeon.realTime;
 							if (Imp.Quest.hazardFreebies > 0){

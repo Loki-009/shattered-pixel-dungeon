@@ -197,7 +197,7 @@ public abstract class Actor implements Bundlable {
 		}
 		TargetedCell.fixTime(min);
 
-		if (Dungeon.hero != null && all.contains( Dungeon.hero )) {
+		if (Dungeon.hero() != null && all.contains( Dungeon.hero() )) {
 			Statistics.duration += min;
 		}
 		now -= min;
@@ -205,7 +205,7 @@ public abstract class Actor implements Bundlable {
 	
 	public static void init() {
 		
-		add( Dungeon.hero );
+		add( Dungeon.hero() );
 		
 		for (Mob mob : Dungeon.level.mobs) {
 			add( mob );
@@ -317,8 +317,14 @@ public abstract class Actor implements Bundlable {
 					doNext = false;
 					current = null;
 				} else {
-					doNext = acting.act();
-					if (doNext && (Dungeon.hero == null || !Dungeon.hero.isAlive())) {
+					Dungeon.simThread = Thread.currentThread();
+					Dungeon.simHero = Dungeon.contextHeroFor( acting );
+					try {
+						doNext = acting.act();
+					} finally {
+						Dungeon.simHero = null;
+					}
+					if (doNext && (Dungeon.hero() == null || !Dungeon.hero().isAlive())) {
 						doNext = false;
 						current = null;
 					}

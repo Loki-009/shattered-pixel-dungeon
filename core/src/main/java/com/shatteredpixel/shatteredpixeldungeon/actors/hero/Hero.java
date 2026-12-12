@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -769,7 +770,7 @@ public class Hero extends Char {
 			return true;
 		}
 
-		KindOfWeapon wep = Dungeon.hero.belongings.attackingWeapon();
+		KindOfWeapon wep = Dungeon.hero().belongings.attackingWeapon();
 
 		if (wep != null){
 			return wep.canReach(this, enemy.pos);
@@ -844,16 +845,26 @@ public class Hero extends Char {
 	@Override
 	public boolean act() {
 		
+		final boolean local = isLocalHero();
+
 		//calls to dungeon.observe will also update hero's local FOV.
-		fieldOfView = Dungeon.level.heroFOV;
+		if (local) {
+			fieldOfView = Dungeon.level.heroFOV;
+		} else if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()) {
+			//heroes controlled by other players keep their own field of view
+			fieldOfView = new boolean[Dungeon.level.length()];
+		}
 
 		if (buff(Endure.EndureTracker.class) != null){
 			buff(Endure.EndureTracker.class).endEnduring();
 		}
 		
 		if (!ready) {
-			//do a full observe (including fog update) if not resting.
-			if (!resting || buff(MindVision.class) != null || buff(Awareness.class) != null) {
+			if (!local) {
+				//other players' heroes only need their own field of view, not our fog of war
+				Dungeon.level.updateFieldOfView(this, fieldOfView);
+			} else if (!resting || buff(MindVision.class) != null || buff(Awareness.class) != null) {
+				//do a full observe (including fog update) if not resting.
 				Dungeon.observe();
 			} else {
 				//otherwise just directly re-calculate FOV
@@ -861,12 +872,16 @@ public class Hero extends Char {
 			}
 		}
 		
-		checkVisibleMobs();
-		if (buff(TalismanOfForesight.Foresight.class) != null){
-			buff(TalismanOfForesight.Foresight.class).checkAwareness();
+		if (local) {
+			checkVisibleMobs();
+			if (buff(TalismanOfForesight.Foresight.class) != null){
+				buff(TalismanOfForesight.Foresight.class).checkAwareness();
+			}
+			BuffIndicator.refreshHero();
+			BuffIndicator.refreshBoss();
+		} else {
+			checkVisibleMobsRemote();
 		}
-		BuffIndicator.refreshHero();
-		BuffIndicator.refreshBoss();
 		
 		if (paralysed > 0) {
 			
@@ -876,18 +891,25 @@ public class Hero extends Char {
 			return false;
 		}
 		
+		//in multiplayer a hero takes its next command from its queue
+		if (curAction == null && Multiplayer.takesQueuedActions(this)) {
+			curAction = queuedActions.poll();
+		}
+
 		boolean actResult;
 		if (curAction == null) {
 			
 			if (resting) {
 				spendConstant( TIME_TO_REST );
 				next();
-			} else {
+			} else if (local) {
 				ready();
+			} else {
+				readyRemote();
 			}
 
 			//if we just loaded into a level and have a search buff, make sure to process them
-			if(Actor.now() == 0){
+			if(local && Actor.now() == 0){
 				if (buff(Foresight.class) != null){
 					search(false);
 				} else if (buff(TalismanOfForesight.Foresight.class) != null){
@@ -943,6 +965,42 @@ public class Hero extends Char {
 	
 	public void busy() {
 		ready = false;
+	}
+
+	//commands for this hero, in the order they must be carried out. Filled from the network.
+	public final java.util.concurrent.ConcurrentLinkedQueue<HeroAction> queuedActions = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+	//true for the hero this phone controls (and always true in a solo game)
+	public boolean isLocalHero() {
+		return this == Dungeon.hero;
+	}
+
+	//like ready(), but for a hero controlled by another player: nothing on our screen changes
+	private void readyRemote() {
+		if (sprite != null && sprite.looping()) sprite.idle();
+		curAction = null;
+		damageInterrupt = true;
+		waitOrPickup = false;
+		ready = true;
+		canSelfTrample = true;
+	}
+
+	//the part of checkVisibleMobs() that affects the game (stopping travel when an enemy shows up)
+	private void checkVisibleMobsRemote() {
+		ArrayList<Mob> visible = new ArrayList<>();
+		boolean newMob = false;
+		for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
+			if (fieldOfView[ m.pos ] && m.alignment == Alignment.ENEMY) {
+				visible.add(m);
+				if (!visibleEnemies.contains( m )) {
+					newMob = true;
+				}
+			}
+		}
+		if (newMob) {
+			interrupt();
+		}
+		visibleEnemies = visible;
 	}
 	
 	private void ready() {
@@ -1343,8 +1401,8 @@ public class Hero extends Char {
 						//1 hunger spent total
 						if (Dungeon.level.map[action.dst] == Terrain.WALL_DECO){
 							DarkGold gold = new DarkGold();
-							if (gold.doPickUp( Dungeon.hero )) {
-								DarkGold existing = Dungeon.hero.belongings.getItem(DarkGold.class);
+							if (gold.doPickUp( Dungeon.hero() )) {
+								DarkGold existing = Dungeon.hero().belongings.getItem(DarkGold.class);
 								if (existing != null && existing.quantity()%5 == 0){
 									if (existing.quantity() >= 40) {
 										GLog.p(Messages.get(DarkGold.class, "you_now_have", existing.quantity()));
@@ -1521,7 +1579,7 @@ public class Hero extends Char {
 			}
 		}
 		if (hasTalent(Talent.PATIENT_STRIKE)){
-			Buff.affect(Dungeon.hero, Talent.PatientStrikeTracker.class).pos = Dungeon.hero.pos;
+			Buff.affect(Dungeon.hero(), Talent.PatientStrikeTracker.class).pos = Dungeon.hero().pos;
 		}
 		if (!fullRest) {
 			if (sprite != null) {
@@ -2275,9 +2333,9 @@ public class Hero extends Char {
 		Dungeon.observe();
 		GameScene.updateFog();
 				
-		Dungeon.hero.belongings.identify();
+		Dungeon.hero().belongings.identify();
 
-		int pos = Dungeon.hero.pos;
+		int pos = Dungeon.hero().pos;
 
 		ArrayList<Integer> passable = new ArrayList<>();
 		for (Integer ofs : PathFinder.NEIGHBOURS8) {
@@ -2288,7 +2346,7 @@ public class Hero extends Char {
 		}
 		Collections.shuffle( passable );
 
-		ArrayList<Item> items = new ArrayList<>(Dungeon.hero.belongings.backpack.items);
+		ArrayList<Item> items = new ArrayList<>(Dungeon.hero().belongings.backpack.items);
 		for (Integer cell : passable) {
 			if (items.isEmpty()) {
 				break;

@@ -86,9 +86,9 @@ public class DivineIntervention extends ClericSpell {
 
 	@Override
 	public String desc() {
-		int shield = 100 + 50*Dungeon.hero.pointsInTalent(Talent.DIVINE_INTERVENTION);
-		int leftBonus = 2+Dungeon.hero.pointsInTalent(Talent.DIVINE_INTERVENTION);
-		return Messages.get(this, "desc", shield, leftBonus) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero));
+		int shield = 100 + 50*Dungeon.hero().pointsInTalent(Talent.DIVINE_INTERVENTION);
+		int leftBonus = 2+Dungeon.hero().pointsInTalent(Talent.DIVINE_INTERVENTION);
+		return Messages.get(this, "desc", shield, leftBonus) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero()));
 	}
 
 	public static class DivineShield extends ShieldBuff{
@@ -100,7 +100,7 @@ public class DivineIntervention extends ClericSpell {
 		@Override
 		public boolean act() {
 
-			if (Dungeon.hero == null || Dungeon.hero.buff(AscendedForm.AscendBuff.class) == null){
+			if (Dungeon.hero() == null || Dungeon.hero().buff(AscendedForm.AscendBuff.class) == null){
 				detach();
 			}
 
@@ -110,7 +110,7 @@ public class DivineIntervention extends ClericSpell {
 
 		@Override
 		public int shielding() {
-			if (Dungeon.hero == null || Dungeon.hero.buff(AscendedForm.AscendBuff.class) == null){
+			if (Dungeon.hero() == null || Dungeon.hero().buff(AscendedForm.AscendBuff.class) == null){
 				return 0;
 			}
 			return super.shielding();

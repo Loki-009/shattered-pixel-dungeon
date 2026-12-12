@@ -53,7 +53,7 @@ public class Eldritch extends Weapon.Enchantment {
 					continue;
 				}
 				if (ch.fieldOfView != null && (ch.fieldOfView[attacker.pos] || ch.fieldOfView[defender.pos])){
-					if (ch == Dungeon.hero){
+					if (ch == Dungeon.hero()){
 						Buff.affect( defender, Vertigo.class, 5f );
 					} else {
 						Buff.affect(ch, Terror.class, powerMulti * 5f).object = attacker.id();

@@ -149,7 +149,7 @@ public class MasterThievesArmband extends Artifact {
 
 							float lootChance = ((Mob) ch).lootChance() * lootMultiplier;
 
-							if (Dungeon.hero.lvl > ((Mob) ch).maxLvl + 2) {
+							if (Dungeon.hero().lvl > ((Mob) ch).maxLvl + 2) {
 								lootChance = 0;
 							} else if (ch.buff(StolenTracker.class) != null){
 								lootChance = 0;
@@ -187,7 +187,7 @@ public class MasterThievesArmband extends Artifact {
 
 							charge--;
 							exp += 3;
-							Talent.onArtifactUsed(Dungeon.hero);
+							Talent.onArtifactUsed(Dungeon.hero());
 							while (exp >= (10 + Math.round(3.33f * level())) && level() < levelCap) {
 								exp -= 10 + Math.round(3.33f * level());
 								Catalog.countUse(MasterThievesArmband.class);
@@ -250,7 +250,7 @@ public class MasterThievesArmband extends Artifact {
 	public String desc() {
 		String desc = super.desc();
 
-		if ( isEquipped (Dungeon.hero) ){
+		if ( isEquipped (Dungeon.hero()) ){
 			if (cursed){
 				desc += "\n\n" + Messages.get(this, "desc_cursed");
 			} else {
@@ -309,7 +309,7 @@ public class MasterThievesArmband extends Artifact {
 				exp += 4 * chargesUsed;
 				GLog.i(Messages.get(MasterThievesArmband.class, "stole_item", item.name()));
 
-				Talent.onArtifactUsed(Dungeon.hero);
+				Talent.onArtifactUsed(Dungeon.hero());
 				while (exp >= (10 + Math.round(3.33f * level())) && level() < levelCap) {
 					exp -= 10 + Math.round(3.33f * level());
 					Catalog.countUse(MasterThievesArmband.class);

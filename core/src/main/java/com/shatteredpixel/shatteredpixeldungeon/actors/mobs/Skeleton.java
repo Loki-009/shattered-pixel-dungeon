@@ -101,30 +101,30 @@ public class Skeleton extends Mob {
 				if (ch.buff(MagicImmune.class) == null) {
 					ShieldOfLight.ShieldOfLightTracker shield = ch.buff(ShieldOfLight.ShieldOfLightTracker.class);
 					if (shield != null && shield.object == id()) {
-						int min = 1 + Dungeon.hero.pointsInTalent(Talent.SHIELD_OF_LIGHT);
+						int min = 1 + Dungeon.hero().pointsInTalent(Talent.SHIELD_OF_LIGHT);
 						damage -= Random.NormalIntRange(min, 2 * min);
 						damage -= Random.NormalIntRange(min, 2 * min); //apply twice
 						damage = Math.max(damage, 0);
-					} else if (ch == Dungeon.hero
-							&& Dungeon.hero.heroClass != HeroClass.CLERIC
-							&& Dungeon.hero.hasTalent(Talent.SHIELD_OF_LIGHT)
+					} else if (ch == Dungeon.hero()
+							&& Dungeon.hero().heroClass != HeroClass.CLERIC
+							&& Dungeon.hero().hasTalent(Talent.SHIELD_OF_LIGHT)
 							&& TargetHealthIndicator.instance.target() == this) {
 						//33/50%
-						if (Random.Int(6) < 1 + Dungeon.hero.pointsInTalent(Talent.SHIELD_OF_LIGHT)) {
+						if (Random.Int(6) < 1 + Dungeon.hero().pointsInTalent(Talent.SHIELD_OF_LIGHT)) {
 							damage -= 2; //doubled
 						}
 					}
 
 					if (ch.buff(HolyWard.HolyArmBuff.class) != null){
 						//doubled
-						damage -= Dungeon.hero.subClass == HeroSubClass.PALADIN ? 6 : 2;
+						damage -= Dungeon.hero().subClass == HeroSubClass.PALADIN ? 6 : 2;
 					}
 				}
 
 				//apply DR twice (with 2 rolls for more consistency)
 				damage = Math.max( 0,  damage - (ch.drRoll() + ch.drRoll()) );
 				ch.damage( damage, this );
-				if (ch == Dungeon.hero && !ch.isAlive()) {
+				if (ch == Dungeon.hero() && !ch.isAlive()) {
 					heroKilled = true;
 				}
 			}

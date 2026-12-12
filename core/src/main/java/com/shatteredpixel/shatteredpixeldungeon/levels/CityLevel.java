@@ -159,17 +159,17 @@ public class CityLevel extends RegularLevel {
 						protected void onSelect(int index) {
 							if (index == 0){
 
-								Dungeon.hero.live(); //clears all non-persist buffs, resets hunger/regen
+								Dungeon.hero().live(); //clears all non-persist buffs, resets hunger/regen
 								hero.HP = hero.HT; //full heal
 
 								EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
 								if (crystal == null) {
 									crystal = new EscapeCrystal();
 								} else {
-									crystal.detachAll(Dungeon.hero.belongings.backpack);
+									crystal.detachAll(Dungeon.hero().belongings.backpack);
 								}
 								if (crystal.storedItems == null){
-									crystal.storeHeroBelongings(Dungeon.hero);
+									crystal.storeHeroBelongings(Dungeon.hero());
 								}
 								crystal.collect();
 								hero.belongings.armor = new ClothArmor();

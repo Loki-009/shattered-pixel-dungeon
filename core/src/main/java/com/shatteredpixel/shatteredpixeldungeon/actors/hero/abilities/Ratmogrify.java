@@ -264,7 +264,7 @@ public class Ratmogrify extends ArmorAbility {
 			if (original != null){
 				original.pos = pos;
 				//the specific ally buff doesn't matter here, we just want to process ally effects
-				AllyBuff.affectAndLoot(original, Dungeon.hero, ScrollOfSirensSong.Enthralled.class);
+				AllyBuff.affectAndLoot(original, Dungeon.hero(), ScrollOfSirensSong.Enthralled.class);
 			}
 		}
 
@@ -279,8 +279,8 @@ public class Ratmogrify extends ArmorAbility {
 		@Override
 		public int damageRoll() {
 			int damage = original.damageRoll();
-			if (!allied && Dungeon.hero.hasTalent(Talent.RATSISTANCE)){
-				damage *= Math.pow(0.9f, Dungeon.hero.pointsInTalent(Talent.RATSISTANCE));
+			if (!allied && Dungeon.hero().hasTalent(Talent.RATSISTANCE)){
+				damage *= Math.pow(0.9f, Dungeon.hero().pointsInTalent(Talent.RATSISTANCE));
 			}
 			return damage;
 		}

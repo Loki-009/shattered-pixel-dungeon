@@ -104,7 +104,7 @@ public class DM100 extends Mob {
 					enemy.sprite.flash();
 				}
 				
-				if (enemy == Dungeon.hero) {
+				if (enemy == Dungeon.hero()) {
 					
 					PixelScene.shake( 2, 0.3f );
 					

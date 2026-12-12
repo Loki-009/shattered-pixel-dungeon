@@ -139,7 +139,7 @@ public class VaultMirror extends NPC {
 								if (index == 0) {
 									GameScene.show(new WndTitledMessage(sprite(), Messages.titleCase(name()), Messages.get(VaultMirror.class, "scene_take")));
 									if (reward.doPickUp((Hero) c)) {
-										GLog.i( Messages.capitalize(Messages.get(Dungeon.hero, "you_now_have", reward.name())) );
+										GLog.i( Messages.capitalize(Messages.get(Dungeon.hero(), "you_now_have", reward.name())) );
 									} else {
 										Dungeon.level.drop(reward, c.pos).sprite.drop();
 									}

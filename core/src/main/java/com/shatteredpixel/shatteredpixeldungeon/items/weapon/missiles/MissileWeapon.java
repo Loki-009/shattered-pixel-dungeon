@@ -100,8 +100,8 @@ abstract public class MissileWeapon extends Weapon {
 	
 	@Override
 	public int min() {
-		if (Dungeon.hero != null){
-			return Math.max(0, min(buffedLvl() + RingOfSharpshooting.levelDamageBonus(Dungeon.hero)));
+		if (Dungeon.hero() != null){
+			return Math.max(0, min(buffedLvl() + RingOfSharpshooting.levelDamageBonus(Dungeon.hero())));
 		} else {
 			return Math.max(0 , min( buffedLvl() ));
 		}
@@ -115,8 +115,8 @@ abstract public class MissileWeapon extends Weapon {
 	
 	@Override
 	public int max() {
-		if (Dungeon.hero != null){
-			return Math.max(0, max( buffedLvl() + RingOfSharpshooting.levelDamageBonus(Dungeon.hero) ));
+		if (Dungeon.hero() != null){
+			return Math.max(0, max( buffedLvl() + RingOfSharpshooting.levelDamageBonus(Dungeon.hero()) ));
 		} else {
 			return Math.max(0 , max( buffedLvl() ));
 		}
@@ -150,7 +150,7 @@ abstract public class MissileWeapon extends Weapon {
 			durability = MAX_DURABILITY;
 			extraThrownLeft = false;
 			quantity = defaultQuantity();
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel()+1);
+			Buff.affect(Dungeon.hero(), UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel()+1);
 		}
 		//thrown weapons don't get curse weakened
 		boolean wasCursed = cursed;
@@ -167,7 +167,7 @@ abstract public class MissileWeapon extends Weapon {
 			durability = MAX_DURABILITY;
 			extraThrownLeft = false;
 			quantity = defaultQuantity();
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel()+1);
+			Buff.affect(Dungeon.hero(), UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel()+1);
 		}
 		return super.upgrade();
 	}
@@ -197,7 +197,7 @@ abstract public class MissileWeapon extends Weapon {
 			projecting += 4;
 		}
 		if ((!(this instanceof SpiritBow.SpiritArrow) && Random.Int(3) < user.pointsInTalent(Talent.SHARED_ENCHANTMENT))){
-			SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
+			SpiritBow bow = Dungeon.hero().belongings.getItem(SpiritBow.class);
 			if (bow != null && bow.hasEnchant(Projecting.class, user)) {
 				projecting += 4;
 			}
@@ -297,9 +297,9 @@ abstract public class MissileWeapon extends Weapon {
 
 	@Override
 	public int proc(Char attacker, Char defender, int damage) {
-		if (attacker == Dungeon.hero && Random.Int(3) < Dungeon.hero.pointsInTalent(Talent.SHARED_ENCHANTMENT)){
-			SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
-			if (bow != null && bow.enchantment != null && Dungeon.hero.buff(MagicImmune.class) == null) {
+		if (attacker == Dungeon.hero() && Random.Int(3) < Dungeon.hero().pointsInTalent(Talent.SHARED_ENCHANTMENT)){
+			SpiritBow bow = Dungeon.hero().belongings.getItem(SpiritBow.class);
+			if (bow != null && bow.enchantment != null && Dungeon.hero().buff(MagicImmune.class) == null) {
 				if (bow.enchantment instanceof Crystal){
 					//crystal specifically needs to proc on the bow, but it's just based on dmg so it doesn't really matter
 					damage = bow.enchantment.proc(bow, attacker, defender, damage);
@@ -316,7 +316,7 @@ abstract public class MissileWeapon extends Weapon {
 		if (parent != null) parent.cursedKnown = true;
 
 		//instant ID with the right talent
-		if (attacker == Dungeon.hero && Dungeon.hero.pointsInTalent(Talent.SURVIVALISTS_INTUITION) == 2){
+		if (attacker == Dungeon.hero() && Dungeon.hero().pointsInTalent(Talent.SURVIVALISTS_INTUITION) == 2){
 			usesLeftToID = Math.min(usesLeftToID, 0);
 			availableUsesToID =  Math.max(usesLeftToID, 0);
 		}
@@ -339,8 +339,8 @@ abstract public class MissileWeapon extends Weapon {
 			parent.identify();
 		}
 
-		if (attacker == Dungeon.hero && !isIdentified() && ShardOfOblivion.passiveIDDisabled()){
-			Buff.prolong(Dungeon.hero, ShardOfOblivion.ThrownUseTracker.class, 50f);
+		if (attacker == Dungeon.hero() && !isIdentified() && ShardOfOblivion.passiveIDDisabled()){
+			Buff.prolong(Dungeon.hero(), ShardOfOblivion.ThrownUseTracker.class, 50f);
 		}
 
 		return result;
@@ -456,8 +456,8 @@ abstract public class MissileWeapon extends Weapon {
 		float usages = baseUses * (float)(Math.pow(1.5f, level));
 
 		//+50%/75% durability
-		if (Dungeon.hero != null && Dungeon.hero.hasTalent(Talent.DURABLE_PROJECTILES)){
-			usages *= 1.25f + (0.25f*Dungeon.hero.pointsInTalent(Talent.DURABLE_PROJECTILES));
+		if (Dungeon.hero() != null && Dungeon.hero().hasTalent(Talent.DURABLE_PROJECTILES)){
+			usages *= 1.25f + (0.25f*Dungeon.hero().pointsInTalent(Talent.DURABLE_PROJECTILES));
 		}
 		if (holster) {
 			usages *= MagicalHolster.HOLSTER_DURABILITY_FACTOR;
@@ -466,8 +466,8 @@ abstract public class MissileWeapon extends Weapon {
 		//+50% durability on speed aug, -33% durability on damage aug
 		usages /= augment.delayFactor(1f);
 
-		if (Dungeon.hero != null) {
-			usages *= RingOfSharpshooting.durabilityMultiplier( Dungeon.hero );
+		if (Dungeon.hero() != null) {
+			usages *= RingOfSharpshooting.durabilityMultiplier( Dungeon.hero() );
 		}
 
 		if (enchantment instanceof Crystal){
@@ -493,13 +493,13 @@ abstract public class MissileWeapon extends Weapon {
 			((Crystal) ench).setThrownWep();
 			//start repairing if thrown wep was already damaged
 			if (durability < MAX_DURABILITY) {
-				Buff.affect(Dungeon.hero, Crystal.CrystalRepair.class);
+				Buff.affect(Dungeon.hero(), Crystal.CrystalRepair.class);
 			}
 		}
 		if (ench == null){
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).appliedEnchants.remove(setID);
+			Buff.affect(Dungeon.hero(), UpgradedSetTracker.class).appliedEnchants.remove(setID);
 		} else {
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).appliedEnchants.put(setID, ench.getClass());
+			Buff.affect(Dungeon.hero(), UpgradedSetTracker.class).appliedEnchants.put(setID, ench.getClass());
 		}
 		return super.enchant(ench);
 	}
@@ -660,16 +660,16 @@ abstract public class MissileWeapon extends Weapon {
 
 		if (levelKnown) {
 			info += "\n\n" + Messages.get(MissileWeapon.class, "stats_known", tier, augment.damageFactor(min()), augment.damageFactor(max()), STRReq());
-			if (Dungeon.hero != null) {
-				if (STRReq() > Dungeon.hero.STR()) {
+			if (Dungeon.hero() != null) {
+				if (STRReq() > Dungeon.hero().STR()) {
 					info += " " + Messages.get(Weapon.class, "too_heavy");
-				} else if (Dungeon.hero.STR() > STRReq()) {
-					info += " " + Messages.get(Weapon.class, "excess_str", Dungeon.hero.STR() - STRReq());
+				} else if (Dungeon.hero().STR() > STRReq()) {
+					info += " " + Messages.get(Weapon.class, "excess_str", Dungeon.hero().STR() - STRReq());
 				}
 			}
 		} else {
 			info += "\n\n" + Messages.get(MissileWeapon.class, "stats_unknown", tier, min(0), max(0), STRReq(0));
-			if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
+			if (Dungeon.hero() != null && STRReq(0) > Dungeon.hero().STR()) {
 				info += " " + Messages.get(MissileWeapon.class, "probably_too_heavy");
 			}
 		}

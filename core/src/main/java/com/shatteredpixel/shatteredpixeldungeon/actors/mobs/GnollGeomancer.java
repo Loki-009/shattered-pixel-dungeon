@@ -191,16 +191,16 @@ public class GnollGeomancer extends Mob {
 
 	@Override
 	public boolean interact(Char c) {
-		if (c != Dungeon.hero || buff(RockArmor.class) == null) {
+		if (c != Dungeon.hero() || buff(RockArmor.class) == null) {
 			return super.interact(c);
 		} else {
-			final Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
+			final Pickaxe p = Dungeon.hero().belongings.getItem(Pickaxe.class);
 
 			if (p == null){
 				return true;
 			}
 
-			Dungeon.hero.sprite.attack(pos, new Callback() {
+			Dungeon.hero().sprite.attack(pos, new Callback() {
 				@Override
 				public void call() {
 					//does its own special damage calculation that's only influenced by pickaxe level and augment
@@ -215,7 +215,7 @@ public class GnollGeomancer extends Mob {
 					dmg = Math.min(dmg, buff(RockArmor.class).shielding());
 
 					damage(dmg, p);
-					sprite.bloodBurstA(Dungeon.hero.sprite.center(), dmg);
+					sprite.bloodBurstA(Dungeon.hero().sprite.center(), dmg);
 					sprite.flash();
 
 					hits++;
@@ -230,17 +230,17 @@ public class GnollGeomancer extends Mob {
 						carveRockAndDash();
 
 						state = HUNTING;
-						enemy = Dungeon.hero;
+						enemy = Dungeon.hero();
 						BossHealthBar.assignBoss(GnollGeomancer.this);
 
 						for (Mob m : Dungeon.level.mobs){
 							if (m instanceof GnollGuard){
-								m.aggro(Dungeon.hero);
+								m.aggro(Dungeon.hero());
 								if (!((GnollGuard) m).hasSapper()){
 									m.beckon(pos);
 								}
 							} else if (m instanceof GnollSapper){
-								m.aggro(Dungeon.hero);
+								m.aggro(Dungeon.hero());
 							}
 						}
 					}
@@ -256,8 +256,8 @@ public class GnollGeomancer extends Mob {
 					}
 
 					Sample.INSTANCE.play(Assets.Sounds.MINE, 1f, Random.Float(0.85f, 1.15f));
-					Invisibility.dispel(Dungeon.hero);
-					Dungeon.hero.spendAndNext(p.delayFactor(GnollGeomancer.this));
+					Invisibility.dispel(Dungeon.hero());
+					Dungeon.hero().spendAndNext(p.delayFactor(GnollGeomancer.this));
 				}
 			});
 
@@ -631,13 +631,13 @@ public class GnollGeomancer extends Mob {
 							aim = GnollGeomancer.prepRockThrowAttack(enemy, GnollGeomancer.this);
 						}
 
-						Dungeon.hero.interrupt();
+						Dungeon.hero().interrupt();
 						abilityCooldown = Random.NormalIntRange(3, 5);
 						spend(delay);
 						return true;
 					} else if (GnollGeomancer.prepRockFallAttack(enemy, GnollGeomancer.this, 6-2*curbracket, true)) {
 						lastAbilityWasRockfall = true;
-						Dungeon.hero.interrupt();
+						Dungeon.hero().interrupt();
 						spend(GameMath.gate(TICK, (int)Math.ceil(enemy.cooldown()), 3*TICK));
 						abilityCooldown = Random.NormalIntRange(3, 5);
 						return true;
@@ -720,7 +720,7 @@ public class GnollGeomancer extends Mob {
 						Sample.INSTANCE.play(Assets.Sounds.ROCKS);
 
 						Char ch = Actor.findChar(rockPath.collisionPos);
-						if (ch == Dungeon.hero){
+						if (ch == Dungeon.hero()){
 							PixelScene.shake( 3, 0.7f );
 						} else {
 							PixelScene.shake(0.5f, 0.5f);
@@ -729,13 +729,13 @@ public class GnollGeomancer extends Mob {
 						if (ch != null && !(ch instanceof GnollGeomancer)){
 							ch.damage(Random.NormalIntRange(6, 12), new GnollGeomancer.Boulder());
 
-							if (ch == Dungeon.hero){
+							if (ch == Dungeon.hero()){
 								Statistics.questScores[2] -= 100;
 							}
 
 							if (ch.isAlive()){
 								Buff.prolong( ch, Paralysis.class, ch instanceof GnollGuard ? 10 : 3 );
-							} else if (!ch.isAlive() && ch == Dungeon.hero) {
+							} else if (!ch.isAlive() && ch == Dungeon.hero()) {
 								Badges.validateDeathFromEnemyMagic();
 								Dungeon.fail( source.getClass() );
 								GLog.n( Messages.get( GnollGeomancer.class, "rock_kill") );
@@ -838,12 +838,12 @@ public class GnollGeomancer extends Mob {
 		@Override
 		public void affectChar(Char ch) {
 			ch.damage(Random.NormalIntRange(6, 12), this);
-			if (ch == Dungeon.hero){
+			if (ch == Dungeon.hero()){
 				Statistics.questScores[2] -= 100;
 			}
 			if (ch.isAlive()) {
 				Buff.prolong(ch, Paralysis.class, ch instanceof GnollGuard ? 10 : 3);
-			} else if (ch == Dungeon.hero){
+			} else if (ch == Dungeon.hero()){
 				Dungeon.fail( target );
 				GLog.n( Messages.get( GnollGeomancer.class, "rockfall_kill") );
 			}

@@ -59,7 +59,7 @@ public class Stasis extends ClericSpell {
 
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc", 30 + 30*Dungeon.hero.pointsInTalent(Talent.STASIS)) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero));
+		return Messages.get(this, "desc", 30 + 30*Dungeon.hero().pointsInTalent(Talent.STASIS)) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero()));
 	}
 
 	@Override
@@ -119,8 +119,8 @@ public class Stasis extends ClericSpell {
 	}
 
 	public static Char getStasisAlly(){
-		if (Dungeon.hero != null && Dungeon.hero.buff(StasisBuff.class) != null){
-			return Dungeon.hero.buff(StasisBuff.class).stasisAlly;
+		if (Dungeon.hero() != null && Dungeon.hero().buff(StasisBuff.class) != null){
+			return Dungeon.hero().buff(StasisBuff.class).stasisAlly;
 		}
 		return null;
 	}
@@ -138,7 +138,7 @@ public class Stasis extends ClericSpell {
 
 		@Override
 		public float iconFadePercent() {
-			int duration = 30 + 30*Dungeon.hero.pointsInTalent(Talent.STASIS);
+			int duration = 30 + 30*Dungeon.hero().pointsInTalent(Talent.STASIS);
 			return Math.max(0, (duration - visualcooldown()) / duration);
 		}
 
@@ -168,7 +168,7 @@ public class Stasis extends ClericSpell {
 			}
 
 			if (stasisAlly.buff(LifeLink.class) != null){
-				Buff.prolong(Dungeon.hero, LifeLink.class, stasisAlly.buff(LifeLink.class).cooldown()).object = stasisAlly.id();
+				Buff.prolong(Dungeon.hero(), LifeLink.class, stasisAlly.buff(LifeLink.class).cooldown()).object = stasisAlly.id();
 			}
 
 			ScrollOfTeleportation.appear(stasisAlly, stasisAlly.pos);

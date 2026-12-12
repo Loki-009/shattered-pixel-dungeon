@@ -76,7 +76,7 @@ public class ShrapnelBomb extends Bomb {
 			int damage = Random.NormalIntRange( 4 + Dungeon.scalingDepth(), 12 + 3*Dungeon.scalingDepth() );
 			damage -= ch.drRoll();
 			ch.damage(damage, this);
-			if (ch == Dungeon.hero && !ch.isAlive()) {
+			if (ch == Dungeon.hero() && !ch.isAlive()) {
 				Dungeon.fail(this);
 			}
 		}

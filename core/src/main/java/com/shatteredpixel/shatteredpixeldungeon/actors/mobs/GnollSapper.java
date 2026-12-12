@@ -203,13 +203,13 @@ public class GnollSapper extends Mob {
 							GameScene.targetedCell(i, delay);
 						}
 
-						Dungeon.hero.interrupt();
+						Dungeon.hero().interrupt();
 						abilityCooldown = Random.NormalIntRange(4, 6);
 						spend(delay);
 						return true;
 					} else if (GnollGeomancer.prepRockFallAttack(enemy, GnollSapper.this, 2, true)) {
 						lastAbilityWasRockfall = true;
-						Dungeon.hero.interrupt();
+						Dungeon.hero().interrupt();
 						spend(GameMath.gate(TICK, (int)Math.ceil(enemy.cooldown()), 3*TICK));
 						abilityCooldown = Random.NormalIntRange(4, 6);
 						return true;

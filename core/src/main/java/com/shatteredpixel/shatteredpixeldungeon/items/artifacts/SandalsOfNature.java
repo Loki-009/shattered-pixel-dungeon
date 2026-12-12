@@ -197,7 +197,7 @@ public class SandalsOfNature extends Artifact {
 	public String desc() {
 		String desc = Messages.get(this, "desc_" + (level()+1));
 
-		if ( isEquipped ( Dungeon.hero ) ) {
+		if ( isEquipped ( Dungeon.hero() ) ) {
 			desc += "\n\n";
 
 			if (!cursed) {
@@ -309,7 +309,7 @@ public class SandalsOfNature extends Artifact {
 				if (level() < 3) seeds.add(0, item.getClass());
 				curSeedEffect = item.getClass();
 
-				Hero hero = Dungeon.hero;
+				Hero hero = Dungeon.hero();
 				hero.sprite.operate( hero.pos );
 				Sample.INSTANCE.play( Assets.Sounds.PLANT );
 				hero.busy();
@@ -359,7 +359,7 @@ public class SandalsOfNature extends Artifact {
 					}
 
 					charge -= seedChargeReqs.get(curSeedEffect);
-					Talent.onArtifactUsed(Dungeon.hero);
+					Talent.onArtifactUsed(Dungeon.hero());
 					updateQuickslot();
 					curUser.spendAndNext(1f);
 				}

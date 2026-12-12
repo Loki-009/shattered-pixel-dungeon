@@ -138,7 +138,7 @@ public class HallowedGround extends TargetedClericSpell {
 	private void affectChar( Char ch ){
 		if (ch.alignment == Char.Alignment.ALLY){
 
-			if (ch == Dungeon.hero || ch.HP == ch.HT){
+			if (ch == Dungeon.hero() || ch.HP == ch.HT){
 				int barrierToGive = Math.min(15, 30 - ch.shielding());
 				Buff.affect(ch, Barrier.class).incShield(barrierToGive);
 				ch.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(barrierToGive), FloatingText.SHIELDING );
@@ -159,8 +159,8 @@ public class HallowedGround extends TargetedClericSpell {
 	}
 
 	public String desc(){
-		int area = 1 + 2*Dungeon.hero.pointsInTalent(Talent.HALLOWED_GROUND);
-		return Messages.get(this, "desc", area) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero));
+		int area = 1 + 2*Dungeon.hero().pointsInTalent(Talent.HALLOWED_GROUND);
+		return Messages.get(this, "desc", area) + "\n\n" + Messages.get(this, "charge_cost", (int)chargeUse(Dungeon.hero()));
 	}
 
 	public static class HallowedTerrain extends Blob {
@@ -175,7 +175,7 @@ public class HallowedGround extends TargetedClericSpell {
 			ArrayList<Char> affected = new ArrayList<>();
 
 			// on avg, hallowed ground produces 9/17/25 tiles of grass, 100/67/50% of total tiles
-			int chance = 10 + 10*Dungeon.hero.pointsInTalent(Talent.HALLOWED_GROUND);
+			int chance = 10 + 10*Dungeon.hero().pointsInTalent(Talent.HALLOWED_GROUND);
 
 			for (int i = area.left-1; i <= area.right; i++) {
 				for (int j = area.top-1; j <= area.bottom; j++) {
@@ -192,7 +192,7 @@ public class HallowedGround extends TargetedClericSpell {
 						if (c == Terrain.GRASS && Dungeon.level.plants.get(c) == null) {
 							if (Random.Int(chance) == 0) {
 								if (!Regeneration.regenOn()
-										|| (Dungeon.hero.buff(HallowedFurrowTracker.class) != null && Dungeon.hero.buff(HallowedFurrowTracker.class).count() > 100)){
+										|| (Dungeon.hero().buff(HallowedFurrowTracker.class) != null && Dungeon.hero().buff(HallowedFurrowTracker.class).count() > 100)){
 									Level.set(cell, Terrain.FURROWED_GRASS);
 								} else {
 									Level.set(cell, Terrain.HIGH_GRASS);
@@ -221,15 +221,15 @@ public class HallowedGround extends TargetedClericSpell {
 
 			//max of 100 turns of grass per hero level before it starts to furrow
 			if (volume > 0){
-				Buff.count(Dungeon.hero, HallowedFurrowTracker.class, 1);
+				Buff.count(Dungeon.hero(), HallowedFurrowTracker.class, 1);
 			}
 
 			Char ally = PowerOfMany.getPoweredAlly();
 			if (ally != null && ally.buff(LifeLinkSpell.LifeLinkSpellBuff.class) != null){
-				if (affected.contains(Dungeon.hero) && !affected.contains(ally)){
+				if (affected.contains(Dungeon.hero()) && !affected.contains(ally)){
 					affected.add(ally);
-				} else if (!affected.contains(Dungeon.hero) && affected.contains(ally)){
-					affected.add(Dungeon.hero);
+				} else if (!affected.contains(Dungeon.hero()) && affected.contains(ally)){
+					affected.add(Dungeon.hero());
 				}
 			}
 
@@ -241,7 +241,7 @@ public class HallowedGround extends TargetedClericSpell {
 
 		private void affectChar( Char ch ){
 			if (ch.alignment == Char.Alignment.ALLY){
-				if (ch == Dungeon.hero || ch.HP == ch.HT){
+				if (ch == Dungeon.hero() || ch.HP == ch.HT){
 					Buff.affect(ch, Barrier.class).incShield(1);
 					ch.sprite.showStatusWithIcon( CharSprite.POSITIVE, "1", FloatingText.SHIELDING );
 				} else {

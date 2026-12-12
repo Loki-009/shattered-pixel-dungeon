@@ -84,9 +84,9 @@ public class RingOfWealth extends Ring {
 			String info = Messages.get(this, "stats",
 					Messages.decimalFormat("#.##", 100f * (dropChanceMultiplier(soloBuffedBonus()) - 1f)));
 
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
+			if (isEquipped(Dungeon.hero()) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero())){
 				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (dropChanceMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
+						Messages.decimalFormat("#.##", 100f * (dropChanceMultiplier(combinedBuffedBonus(Dungeon.hero())) - 1f)));
 			}
 
 			return info;

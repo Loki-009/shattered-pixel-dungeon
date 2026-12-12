@@ -179,11 +179,11 @@ public class UnstableSpellbook extends Artifact {
 						scroll.talentChance = 0;
 						checkForArtifactProc(curUser, scroll);
 						scroll.doRead();
-						Talent.onArtifactUsed(Dungeon.hero);
+						Talent.onArtifactUsed(Dungeon.hero());
 					} else {
 						checkForArtifactProc(curUser, fScroll);
 						fScroll.doRead();
-						Talent.onArtifactUsed(Dungeon.hero);
+						Talent.onArtifactUsed(Dungeon.hero());
 					}
 					updateQuickslot();
 				}
@@ -196,7 +196,7 @@ public class UnstableSpellbook extends Artifact {
 		} else {
 			checkForArtifactProc(curUser, scroll);
 			scroll.doRead();
-			Talent.onArtifactUsed(Dungeon.hero);
+			Talent.onArtifactUsed(Dungeon.hero());
 		}
 
 		updateQuickslot();
@@ -227,7 +227,7 @@ public class UnstableSpellbook extends Artifact {
 
 		@Override
 		public boolean act() {
-			curUser = Dungeon.hero;
+			curUser = Dungeon.hero();
 			curItem = scroll;
 			scroll.anonymize();
 			scroll.talentChance = 0;
@@ -300,7 +300,7 @@ public class UnstableSpellbook extends Artifact {
 	public String desc() {
 		String desc = super.desc();
 
-		if (isEquipped(Dungeon.hero)) {
+		if (isEquipped(Dungeon.hero())) {
 			if (cursed) {
 				desc += "\n\n" + Messages.get(this, "desc_cursed");
 			}
@@ -389,7 +389,7 @@ public class UnstableSpellbook extends Artifact {
 		@Override
 		public void onSelect(Item item) {
 			if (item != null && item instanceof Scroll && item.isIdentified()){
-				Hero hero = Dungeon.hero;
+				Hero hero = Dungeon.hero();
 				for (int i = 0; ( i <= 1 && i < scrolls.size() ); i++){
 					if (scrolls.get(i).equals(item.getClass())){
 						hero.sprite.operate( hero.pos );

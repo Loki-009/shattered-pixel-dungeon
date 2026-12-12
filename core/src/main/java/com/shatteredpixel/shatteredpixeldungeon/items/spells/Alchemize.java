@@ -285,12 +285,12 @@ public class Alchemize extends Spell {
 		private void consumeAlchemize(){
 			Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
 			if (curItem.quantity() <= 1){
-				curItem.detachAll(Dungeon.hero.belongings.backpack);
+				curItem.detachAll(Dungeon.hero().belongings.backpack);
 				if (owner != null) {
 					owner.hide();
 				}
 			} else {
-				curItem.detach(Dungeon.hero.belongings.backpack);
+				curItem.detach(Dungeon.hero().belongings.backpack);
 				if (owner != null){
 					owner.hide();
 				}

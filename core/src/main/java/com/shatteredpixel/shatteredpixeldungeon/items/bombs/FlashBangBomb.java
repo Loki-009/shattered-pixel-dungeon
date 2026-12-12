@@ -75,11 +75,11 @@ public class FlashBangBomb extends Bomb {
 			if (ch.isAlive()) Buff.prolong(ch, Paralysis.class, Paralysis.DURATION);
 			arcs.add(new Lightning.Arc(DungeonTilemap.tileCenterToWorld(cell), ch.sprite.center()));
 
-			if (ch == Dungeon.hero){
+			if (ch == Dungeon.hero()){
 				GameScene.flash(0x80FFFFFF);
 			}
 
-			if (ch == Dungeon.hero && !ch.isAlive()) {
+			if (ch == Dungeon.hero() && !ch.isAlive()) {
 				Badges.validateDeathFromFriendlyMagic();
 				GLog.n(Messages.get(this, "ondeath"));
 				Dungeon.fail(this);
@@ -87,7 +87,7 @@ public class FlashBangBomb extends Bomb {
 		}
 
 		CellEmitter.center(cell).burst(SparkParticle.FACTORY, 20);
-		Dungeon.hero.sprite.parent.addToFront(new Lightning(arcs, null));
+		Dungeon.hero().sprite.parent.addToFront(new Lightning(arcs, null));
 		Sample.INSTANCE.play( Assets.Sounds.LIGHTNING );
 	}
 	
