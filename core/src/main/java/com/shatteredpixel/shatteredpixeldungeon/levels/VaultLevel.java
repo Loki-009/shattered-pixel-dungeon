@@ -115,6 +115,7 @@ import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -236,7 +237,7 @@ public class VaultLevel extends CityLevel {
 	//cannot generate two of the same equipment item (except armor)
 	// note that this does currently result in infinite loops if too many items are generated
 	// currently we're designing around a theoretical max of about 12 genereated from each tier, which is almost 2x the actual max
-	private HashSet<Class<? extends Item>> generatedClasses = new HashSet<>();
+	private HashSet<Class<? extends Item>> generatedClasses = new LinkedHashSet<>();
 
 	public void setupEquipmentAtTier(int lootTier){
 

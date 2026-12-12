@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
+import java.util.LinkedHashSet;
 import java.util.HashSet;
 
 public class Paralysis extends FlavourBuff {
@@ -128,7 +129,7 @@ public class Paralysis extends FlavourBuff {
 
 		@Override
 		public HashSet<Class> immunities() {
-			HashSet<Class> result = new HashSet<>();
+			HashSet<Class> result = new LinkedHashSet<>();
 			if (justResisted) {
 				result.add(Paralysis.class);
 			}

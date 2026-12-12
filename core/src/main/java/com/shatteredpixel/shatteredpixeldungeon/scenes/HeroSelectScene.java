@@ -66,7 +66,7 @@ import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.GameMath;
 import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 import com.watabou.utils.RectF;
 
 import java.text.SimpleDateFormat;
@@ -837,7 +837,7 @@ public class HeroSelectScene extends PixelScene {
 
 							HeroClass randomCls;
 							do {
-								randomCls = Random.oneOf(HeroClass.values());
+								randomCls = VRandom.oneOf(HeroClass.values());
 							} while (!randomCls.isUnlocked());
 							setSelectedHero(randomCls);
 							GamesInProgress.randomizedClass = true;
@@ -924,7 +924,7 @@ public class HeroSelectScene extends PixelScene {
 							for (int i = 0; i < Challenges.MAX_CHALS; i++){
 								chalMasks.add((int)Math.pow(2, i));
 							}
-							Random.shuffle(chalMasks);
+							VRandom.shuffle(chalMasks);
 							int mask = 0;
 							for (int i = 0; i < chals; i++){
 								mask += chalMasks.remove(0);
@@ -937,7 +937,7 @@ public class HeroSelectScene extends PixelScene {
 						if (chkHero.checked()){
 							HeroClass randomCls;
 							do {
-								randomCls = Random.oneOf(HeroClass.values());
+								randomCls = VRandom.oneOf(HeroClass.values());
 							} while (!randomCls.isUnlocked());
 							setSelectedHero(randomCls);
 							GamesInProgress.randomizedClass = true;

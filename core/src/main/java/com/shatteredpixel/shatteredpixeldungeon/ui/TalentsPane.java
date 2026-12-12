@@ -36,7 +36,7 @@ import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -202,7 +202,7 @@ public class TalentsPane extends ScrollPane {
 									}
 									if (index == 0 || index == 1){
 										while (Dungeon.hero.talentPointsAvailable(tier) > 0){
-											TalentButton button = Random.element(buttons);
+											TalentButton button = VRandom.element(buttons);
 											if (Dungeon.hero.pointsInTalent(button.talent) < button.talent.maxPoints()){
 												button.upgradeTalent();
 												if (index == 1){

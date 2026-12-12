@@ -50,7 +50,7 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Callback;
 import com.watabou.utils.DeviceCompat;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -963,10 +963,10 @@ public class WndSettings extends WndTabbed {
 				@Override
 				protected void onChange() {
 					SPDSettings.SFXVol(getSelectedValue());
-					if (Random.Int(100) == 0){
+					if (VRandom.Int(100) == 0){
 						Sample.INSTANCE.play(Assets.Sounds.MIMIC);
 					} else {
-						Sample.INSTANCE.play(Random.oneOf(Assets.Sounds.GOLD,
+						Sample.INSTANCE.play(VRandom.oneOf(Assets.Sounds.GOLD,
 								Assets.Sounds.HIT,
 								Assets.Sounds.ITEM,
 								Assets.Sounds.SHATTER,

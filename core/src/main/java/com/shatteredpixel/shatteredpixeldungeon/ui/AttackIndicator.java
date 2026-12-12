@@ -31,7 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
 import com.watabou.input.GameAction;
 import com.watabou.noosa.Game;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
@@ -127,7 +127,7 @@ public class AttackIndicator extends Tag {
 				lastTarget = null;
 			} else {
 				active = true;
-				lastTarget = Random.element( candidates );
+				lastTarget = VRandom.element( candidates );
 				updateImage();
 				flash();
 			}

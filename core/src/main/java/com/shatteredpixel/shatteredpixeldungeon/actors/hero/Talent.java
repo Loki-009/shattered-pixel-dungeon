@@ -87,6 +87,7 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -1166,12 +1167,12 @@ public enum Talent {
 		bundle.put("replacements", replacementsBundle);
 	}
 
-	private static final HashSet<String> removedTalents = new HashSet<>();
+	private static final HashSet<String> removedTalents = new LinkedHashSet<>();
 	static{
 		//nothing atm
 	}
 
-	private static final HashMap<String, String> renamedTalents = new HashMap<>();
+	private static final HashMap<String, String> renamedTalents = new LinkedHashMap<>();
 	static{
 		//nothing atm
 	}

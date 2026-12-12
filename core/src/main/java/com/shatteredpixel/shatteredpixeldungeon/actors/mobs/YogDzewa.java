@@ -60,6 +60,7 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -193,7 +194,7 @@ public class YogDzewa extends Mob {
 			//delay fire on a rooted hero
 			if (!targetedCells.isEmpty() && !Dungeon.hero.rooted) {
 				boolean terrainAffected = false;
-				HashSet<Char> affected = new HashSet<>();
+				HashSet<Char> affected = new LinkedHashSet<>();
 				for (int i : targetedCells) {
 					Ballistica b = new Ballistica(pos, i, Ballistica.WONT_STOP);
 					//shoot beams
@@ -246,7 +247,7 @@ public class YogDzewa extends Mob {
 			if (abilityCooldown <= 0){
 
 				int beams = 1 + (HT - HP)/400;
-				HashSet<Integer> affectedCells = new HashSet<>();
+				HashSet<Integer> affectedCells = new LinkedHashSet<>();
 				for (int i = 0; i < beams; i++){
 
 					int targetPos = Dungeon.hero.pos;

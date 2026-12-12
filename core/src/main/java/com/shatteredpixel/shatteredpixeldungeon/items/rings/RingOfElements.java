@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
+import java.util.LinkedHashSet;
 import java.util.HashSet;
 
 public class RingOfElements extends Ring {
@@ -86,7 +87,7 @@ public class RingOfElements extends Ring {
 		return Messages.decimalFormat("#.##", 100f * (1f - elementalPowerMultiplier(level+1))) + "%";
 	}
 
-	public static final HashSet<Class> RESISTS = new HashSet<>();
+	public static final HashSet<Class> RESISTS = new LinkedHashSet<>();
 	static {
 		RESISTS.add( Burning.class );
 		RESISTS.add( Chill.class );

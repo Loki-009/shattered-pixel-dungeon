@@ -42,6 +42,7 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Rect;
 import com.watabou.utils.Reflection;
 
+import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -200,7 +201,7 @@ public abstract class RegularPainter extends Painter {
 
 		float hiddenDoorChance = hiddenDoorChance(l);
 
-		HashMap<Room, Room> roomMerges = new HashMap<>();
+		HashMap<Room, Room> roomMerges = new LinkedHashMap<>();
 
 		for (Room r : rooms) {
 			for (Room n : r.connected.keySet()) {

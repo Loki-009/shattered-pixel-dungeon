@@ -40,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Callback;
 
+import java.util.LinkedHashSet;
 import java.util.HashSet;
 
 public class SpectralBlades extends ArmorAbility {
@@ -65,7 +66,7 @@ public class SpectralBlades extends ArmorAbility {
 		}
 
 		Ballistica b = new Ballistica(hero.pos, target, Ballistica.WONT_STOP);
-		final HashSet<Char> targets = new HashSet<>();
+		final HashSet<Char> targets = new LinkedHashSet<>();
 
 		Char enemy = findChar(b, hero, 2*hero.pointsInTalent(Talent.PROJECTING_BLADES), targets);
 
@@ -103,7 +104,7 @@ public class SpectralBlades extends ArmorAbility {
 
 		Item proto = new Shuriken();
 
-		final HashSet<Callback> callbacks = new HashSet<>();
+		final HashSet<Callback> callbacks = new LinkedHashSet<>();
 
 		for (Char ch : targets) {
 			Callback callback = new Callback() {

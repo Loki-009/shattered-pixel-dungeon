@@ -26,7 +26,7 @@ import com.watabou.noosa.particles.Emitter.Factory;
 import com.watabou.noosa.particles.PixelParticle;
 import com.watabou.utils.ColorMath;
 import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 
 public class ShadowParticle extends PixelParticle.Shrinking {
 	
@@ -57,7 +57,7 @@ public class ShadowParticle extends PixelParticle.Shrinking {
 		this.x = x;
 		this.y = y;
 		
-		speed.set( Random.Float( -5, +5 ), Random.Float( -5, +5 ) );
+		speed.set( VRandom.Float( -5, +5 ), VRandom.Float( -5, +5 ) );
 		
 		size = 6;
 		left = lifespan = 0.5f;
@@ -69,7 +69,7 @@ public class ShadowParticle extends PixelParticle.Shrinking {
 		size = 8;
 		left = lifespan = 0.5f;
 		
-		speed.polar( Random.Float( PointF.PI2 ), Random.Float( 16, 32 ) );
+		speed.polar( VRandom.Float( PointF.PI2 ), VRandom.Float( 16, 32 ) );
 		this.x = x - speed.x * lifespan;
 		this.y = y - speed.y * lifespan;
 	}
@@ -77,7 +77,7 @@ public class ShadowParticle extends PixelParticle.Shrinking {
 	public void resetUp( float x, float y ) {
 		revive();
 		
-		speed.set( Random.Float( -8, +8 ), Random.Float( -32, -48 ) );
+		speed.set( VRandom.Float( -8, +8 ), VRandom.Float( -32, -48 ) );
 		this.x = x;
 		this.y = y;
 		

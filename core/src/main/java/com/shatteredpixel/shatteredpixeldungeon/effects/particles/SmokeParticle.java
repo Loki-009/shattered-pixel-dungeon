@@ -25,7 +25,7 @@ import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.particles.Emitter.Factory;
 import com.watabou.noosa.particles.PixelParticle;
 import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 
 public class SmokeParticle extends PixelParticle {
 	
@@ -57,8 +57,8 @@ public class SmokeParticle extends PixelParticle {
 		this.x = x;
 		this.y = y;
 		
-		left = lifespan = Random.Float( 0.6f, 1f );
-		speed.set( Random.Float( -4, +4 ), Random.Float( -8, +8 ) );
+		left = lifespan = VRandom.Float( 0.6f, 1f );
+		speed.set( VRandom.Float( -4, +4 ), VRandom.Float( -8, +8 ) );
 	}
 	
 	public void resetSpew( float x, float y ) {
@@ -69,8 +69,8 @@ public class SmokeParticle extends PixelParticle {
 		
 		acc.set( -40, 40 );
 		
-		left = lifespan = Random.Float( 0.6f, 1f );
-		speed.polar( Random.Float(PointF.PI*1.7f, PointF.PI*1.8f), Random.Float( 30, 60 ));
+		left = lifespan = VRandom.Float( 0.6f, 1f );
+		speed.polar( VRandom.Float(PointF.PI*1.7f, PointF.PI*1.8f), VRandom.Float( 30, 60 ));
 	}
 	
 	@Override

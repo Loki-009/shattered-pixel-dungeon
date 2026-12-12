@@ -21,7 +21,7 @@
 
 package com.watabou.noosa;
 
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
@@ -275,7 +275,7 @@ public class Group extends Gizmo {
 	
 	public synchronized Gizmo random() {
 		if (length > 0) {
-			return members.get( Random.Int(length) );
+			return members.get( VRandom.Int(length) );
 		} else {
 			return null;
 		}

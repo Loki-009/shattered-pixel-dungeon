@@ -42,6 +42,8 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
+import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -52,7 +54,7 @@ public class UnstableSpell extends Spell {
 		image = ItemSpriteSheet.UNSTABLE_SPELL;
 	}
 	
-	private static HashMap<Class<? extends Scroll>, Float> scrollChances = new HashMap<>();
+	private static HashMap<Class<? extends Scroll>, Float> scrollChances = new LinkedHashMap<>();
 	static{
 		scrollChances.put( ScrollOfIdentify.class,      3f );
 		scrollChances.put( ScrollOfRemoveCurse.class,   2f );
@@ -67,7 +69,7 @@ public class UnstableSpell extends Spell {
 		scrollChances.put( ScrollOfTransmutation.class, 1f );
 	}
 
-	private static HashSet<Class<? extends Scroll>> nonCombatScrolls = new HashSet<>();
+	private static HashSet<Class<? extends Scroll>> nonCombatScrolls = new LinkedHashSet<>();
 	static {
 		nonCombatScrolls.add( ScrollOfIdentify.class );
 		nonCombatScrolls.add( ScrollOfRemoveCurse.class );
@@ -78,7 +80,7 @@ public class UnstableSpell extends Spell {
 		nonCombatScrolls.add( ScrollOfTransmutation.class );
 	}
 
-	private static HashSet<Class<? extends Scroll>> combatScrolls = new HashSet<>();
+	private static HashSet<Class<? extends Scroll>> combatScrolls = new LinkedHashSet<>();
 	static {
 		combatScrolls.add( ScrollOfMirrorImage.class );
 		combatScrolls.add( ScrollOfRecharging.class );

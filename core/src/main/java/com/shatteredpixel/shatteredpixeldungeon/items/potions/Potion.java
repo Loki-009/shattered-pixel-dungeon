@@ -74,6 +74,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -105,7 +106,7 @@ public class Potion extends Item {
 		}
 	};
 
-	protected static final HashSet<Class<?extends Potion>> mustThrowPots = new HashSet<>();
+	protected static final HashSet<Class<?extends Potion>> mustThrowPots = new LinkedHashSet<>();
 	static{
 		mustThrowPots.add(PotionOfToxicGas.class);
 		mustThrowPots.add(PotionOfLiquidFlame.class);
@@ -121,7 +122,7 @@ public class Potion extends Item {
 		//also all brews except unstable, hardcoded
 	}
 	
-	protected static final HashSet<Class<?extends Potion>> canThrowPots = new HashSet<>();
+	protected static final HashSet<Class<?extends Potion>> canThrowPots = new LinkedHashSet<>();
 	static{
 		canThrowPots.add(PotionOfPurity.class);
 		canThrowPots.add(PotionOfLevitation.class);
@@ -467,7 +468,7 @@ public class Potion extends Item {
 	
 	public static class SeedToPotion extends Recipe {
 		
-		public static HashMap<Class<?extends Plant.Seed>, Class<?extends Potion>> types = new HashMap<>();
+		public static HashMap<Class<?extends Plant.Seed>, Class<?extends Potion>> types = new LinkedHashMap<>();
 		static {
 			types.put(Blindweed.Seed.class,     PotionOfInvisibility.class);
 			types.put(Mageroyal.Seed.class,     PotionOfPurity.class);

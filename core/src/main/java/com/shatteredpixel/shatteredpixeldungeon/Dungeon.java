@@ -91,6 +91,7 @@ import com.watabou.utils.SparseArray;
 import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
@@ -271,7 +272,7 @@ public class Dungeon {
 
 		LimitedDrops.reset();
 		
-		chapters = new HashSet<>();
+		chapters = new LinkedHashSet<>();
 		
 		Ghost.Quest.reset();
 		Wandmaker.Quest.reset();
@@ -755,7 +756,7 @@ public class Dungeon {
 			
 			LimitedDrops.restore( bundle.getBundle(LIMDROPS) );
 
-			chapters = new HashSet<>();
+			chapters = new LinkedHashSet<>();
 			int ids[] = bundle.getIntArray( CHAPTERS );
 			if (ids != null) {
 				for (int id : ids) {

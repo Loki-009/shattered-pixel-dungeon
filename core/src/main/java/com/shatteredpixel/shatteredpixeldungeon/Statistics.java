@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.SparseArray;
 
+import java.util.LinkedHashSet;
 import java.util.Arrays;
 import java.util.HashSet;
 
@@ -39,7 +40,7 @@ public class Statistics {
 	public static int hazardAssistedKills;
 	public static int ankhsUsed;
 	//tracks every item type 'seen' this run (i.e. would be added to catalogs)
-	public static HashSet<Class> itemTypesDiscovered = new HashSet<>();
+	public static HashSet<Class> itemTypesDiscovered = new LinkedHashSet<>();
 
 	//These are used for score calculation
 	// some are built incrementally, most are assigned when full score is calculated
@@ -225,7 +226,7 @@ public class Statistics {
 		ankhsUsed		= bundle.getInt( ANKHS );
 
 		if (bundle.contains( ITEM_TYPES_DISCOVERED )) {
-			itemTypesDiscovered = new HashSet<>(Arrays.asList(bundle.getClassArray(ITEM_TYPES_DISCOVERED)));
+			itemTypesDiscovered = new LinkedHashSet<>(Arrays.asList(bundle.getClassArray(ITEM_TYPES_DISCOVERED)));
 		} else {
 			itemTypesDiscovered.clear();
 		}

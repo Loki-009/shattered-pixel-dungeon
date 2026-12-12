@@ -79,6 +79,7 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 
@@ -768,7 +769,7 @@ public class Tengu extends Mob {
 		public int direction;
 		private int[] curCells;
 		
-		HashSet<Integer> toCells = new HashSet<>();
+		HashSet<Integer> toCells = new LinkedHashSet<>();
 		
 		@Override
 		public boolean act() {

@@ -55,7 +55,7 @@ import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Music;
 import com.watabou.utils.Point;
 import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 import com.watabou.utils.RectF;
 
 import java.nio.Buffer;
@@ -125,10 +125,10 @@ public class SurfaceScene extends PixelScene {
 		
 		if (!dayTime) {
 			for (int i=0; i < NSTARS; i++) {
-				float size = Random.Float();
+				float size = VRandom.Float();
 				ColorBlock star = new ColorBlock( size, size, 0xFFFFFFFF );
-				star.x = Random.Float( SKY_WIDTH ) - size / 2;
-				star.y = Random.Float( SKY_HEIGHT ) - size / 2;
+				star.x = VRandom.Float( SKY_WIDTH ) - size / 2;
+				star.y = VRandom.Float( SKY_HEIGHT ) - size / 2;
 				star.am = size * (1 - star.y / SKY_HEIGHT);
 				window.add( star );
 			}
@@ -136,7 +136,7 @@ public class SurfaceScene extends PixelScene {
 		
 		float range = SKY_HEIGHT * 2 / 3;
 		for (int i=0; i < NCLOUDS; i++) {
-			Cloud cloud = new Cloud( (NCLOUDS - 1 - i) * (range / NCLOUDS) + Random.Float( range / NCLOUDS ), dayTime );
+			Cloud cloud = new Cloud( (NCLOUDS - 1 - i) * (range / NCLOUDS) + VRandom.Float( range / NCLOUDS ), dayTime );
 			window.add( cloud );
 		}
 		
@@ -160,7 +160,7 @@ public class SurfaceScene extends PixelScene {
 			for (int i = 0; i < rats.length; i++){
 				Pet pet = new Pet();
 				pet.rm = pet.gm = pet.bm = 1.2f;
-				pet.x = Random.Int(SKY_WIDTH)-10;
+				pet.x = VRandom.Int(SKY_WIDTH)-10;
 				pet.y = SKY_HEIGHT - pet.height;
 				window.add(pet);
 				rats[i] = pet;
@@ -278,7 +278,7 @@ public class SurfaceScene extends PixelScene {
 			ratJumpTimer -= Game.elapsed;
 			while (ratJumpTimer <= 0f) {
 				ratJumpTimer += 0.02f;
-				Random.element(rats).jump();
+				VRandom.element(rats).jump();
 			}
 		}
 
@@ -368,7 +368,7 @@ public class SurfaceScene extends PixelScene {
 			
 			int index;
 			do {
-				index = Random.Int( 3 );
+				index = VRandom.Int( 3 );
 			} while (index == lastIndex);
 			
 			switch (index) {
@@ -388,7 +388,7 @@ public class SurfaceScene extends PixelScene {
 			this.y = y;
 
 			scale.set( 1 - y / SKY_HEIGHT );
-			x = Random.Float( SKY_WIDTH + width() ) - width();
+			x = VRandom.Float( SKY_WIDTH + width() ) - width();
 			speed.x = scale.x * (dayTime ? +8 : -8);
 			
 			if (dayTime) {
@@ -443,7 +443,7 @@ public class SurfaceScene extends PixelScene {
 		private float tx;
 		private float ty;
 		
-		private double a = Random.Float( 5 );
+		private double a = VRandom.Float( 5 );
 		private double angle;
 		
 		private boolean forward;
@@ -452,7 +452,7 @@ public class SurfaceScene extends PixelScene {
 			
 			super( Assets.Interfaces.SURFACE );
 			
-			frame( 88 + Random.Int( 4 ) * WIDTH, 60, WIDTH, HEIGHT );
+			frame( 88 + VRandom.Int( 4 ) * WIDTH, 60, WIDTH, HEIGHT );
 			
 			this.tx = tx;
 			this.ty = ty;
@@ -463,7 +463,7 @@ public class SurfaceScene extends PixelScene {
 		@Override
 		public void update() {
 			super.update();
-			a += Random.Float( Game.elapsed * 5 );
+			a += VRandom.Float( Game.elapsed * 5 );
 			angle = (2 + Math.cos( a )) * (forward ? +0.2 : -0.2);
 			
 			scale.y = (float)Math.cos( angle );

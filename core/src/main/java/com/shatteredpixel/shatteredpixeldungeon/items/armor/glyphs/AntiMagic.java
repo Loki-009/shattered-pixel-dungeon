@@ -71,13 +71,14 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Random;
 
+import java.util.LinkedHashSet;
 import java.util.HashSet;
 
 public class AntiMagic extends Armor.Glyph {
 
 	private static ItemSprite.Glowing TEAL = new ItemSprite.Glowing( 0x88EEFF );
 	
-	public static final HashSet<Class> RESISTS = new HashSet<>();
+	public static final HashSet<Class> RESISTS = new LinkedHashSet<>();
 	static {
 		RESISTS.add( MagicalSleep.class );
 		RESISTS.add( Charm.class );

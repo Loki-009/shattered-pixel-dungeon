@@ -46,6 +46,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.FileUtils;
 
 import java.io.IOException;
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -237,7 +238,7 @@ public class Badges {
 	}
 	
 	private static HashSet<Badge> global;
-	private static HashSet<Badge> local = new HashSet<>();
+	private static HashSet<Badge> local = new LinkedHashSet<>();
 	
 	private static boolean saveNeeded = false;
 
@@ -249,7 +250,7 @@ public class Badges {
 	public static final String BADGES_FILE	= "badges.dat";
 	private static final String BADGES		= "badges";
 	
-	private static final HashSet<String> removedBadges = new HashSet<>();
+	private static final HashSet<String> removedBadges = new LinkedHashSet<>();
 	static{
 		//used only for save conversion since v2.5.0, actually removed in v4.0.0
 		removedBadges.add("ALL_WEAPONS_IDENTIFIED");
@@ -262,13 +263,13 @@ public class Badges {
 		removedBadges.add("ALL_ITEMS_IDENTIFIED");
 	}
 
-	private static final HashMap<String, String> renamedBadges = new HashMap<>();
+	private static final HashMap<String, String> renamedBadges = new LinkedHashMap<>();
 	static{
 		//no renamed badges currently
 	}
 
 	public static HashSet<Badge> restore( Bundle bundle ) {
-		HashSet<Badge> badges = new HashSet<>();
+		HashSet<Badge> badges = new LinkedHashSet<>();
 		if (bundle == null) return badges;
 		
 		String[] names = bundle.getStringArray( BADGES );
@@ -319,7 +320,7 @@ public class Badges {
 				global = restore( bundle );
 
 			} catch (IOException e) {
-				global = new HashSet<>();
+				global = new LinkedHashSet<>();
 			}
 		}
 	}
@@ -1204,7 +1205,7 @@ public class Badges {
 	
 	public static HashSet<Badge> allUnlocked(){
 		loadGlobal();
-		return new HashSet<>(global);
+		return new LinkedHashSet<>(global);
 	}
 	
 	public static void disown( Badge badge ) {

@@ -53,6 +53,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
+import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 
@@ -142,7 +143,7 @@ public class Ratmogrify extends ArmorAbility {
 			rat.pos = ch.pos;
 
 			//preserve some buffs
-			HashSet<Buff> persistentBuffs = new HashSet<>();
+			HashSet<Buff> persistentBuffs = new LinkedHashSet<>();
 			for (Buff b : ch.buffs()){
 				if (b.revivePersists){
 					persistentBuffs.add(b);

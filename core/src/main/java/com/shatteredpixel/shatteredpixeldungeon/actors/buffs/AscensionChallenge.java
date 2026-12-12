@@ -65,11 +65,12 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
 
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 
 public class AscensionChallenge extends Buff {
 
-	private static HashMap<Class<?extends Mob>, Float> modifiers = new HashMap<>();
+	private static HashMap<Class<?extends Mob>, Float> modifiers = new LinkedHashMap<>();
 	static {
 		modifiers.put(Rat.class,            10f);
 		modifiers.put(Snake.class,          9f);

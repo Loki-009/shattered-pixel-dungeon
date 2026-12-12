@@ -41,7 +41,7 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.tweeners.Delayer;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 import com.watabou.utils.RectF;
 
 public class AmuletScene extends PixelScene {
@@ -171,7 +171,7 @@ public class AmuletScene extends PixelScene {
 		super.update();
 		
 		if ((timer -= Game.elapsed) < 0) {
-			timer = Random.Float( 0.5f, 5f );
+			timer = VRandom.Float( 0.5f, 5f );
 			
 			Speck star = (Speck)recycle( Speck.class );
 			star.reset( 0, amulet.x + 10.5f, amulet.y + 5.5f, Speck.DISCOVER );

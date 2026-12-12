@@ -27,7 +27,7 @@ import com.watabou.noosa.Visual;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.particles.PixelParticle;
 import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 
 import java.util.HashMap;
 
@@ -128,8 +128,8 @@ public class Splash {
 		public void emit( Emitter emitter, int index, float x, float y ) {
 			PixelParticle p = (PixelParticle)emitter.recycle( PixelParticle.Shrinking.class );
 			
-			p.reset( x, y, color, 4, Random.Float( 0.5f, 1.0f ) );
-			p.speed.polar( Random.Float( dir - cone / 2, dir + cone / 2 ), Random.Float( 40, 80 ) );
+			p.reset( x, y, color, 4, VRandom.Float( 0.5f, 1.0f ) );
+			p.speed.polar( VRandom.Float( dir - cone / 2, dir + cone / 2 ), VRandom.Float( 40, 80 ) );
 			p.acc.set( 0, +100 );
 		}
 	}

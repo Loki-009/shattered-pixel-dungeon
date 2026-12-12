@@ -30,7 +30,7 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.Random;
+import com.watabou.utils.VRandom;
 
 import java.util.ArrayList;
 
@@ -131,7 +131,7 @@ public class BadgesGrid extends Component {
 		public void update() {
 			super.update();
 
-			if (unlocked && Random.Float() < Game.elapsed * 0.1) {
+			if (unlocked && VRandom.Float() < Game.elapsed * 0.1) {
 				BadgeBanner.highlight( icon, badge.image );
 			}
 		}
