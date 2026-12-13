@@ -483,7 +483,7 @@ public class Session implements NetSocket.Listener {
 		boolean othersBusy = false;
 		for (Hero o : Dungeon.heroes) {
 			if (o != h && o.isAlive() && !o.mpDead
-					&& (o.curAction != null || o.resting || !o.queuedCommands.isEmpty() || !o.promptAnswers.isEmpty())) {
+					&& (o.curAction != null || o.resting || hasRealCommand(o) || !o.promptAnswers.isEmpty())) {
 				othersBusy = true;
 				break;
 			}
@@ -491,6 +491,12 @@ public class Session implements NetSocket.Listener {
 		if (!othersBusy) return;
 		//a few at once, so that we do not have to wait for the network on every single turn
 		for (int i = 0; i < 3; i++) decideCommand( idx, Command.pass() );
+	}
+
+	//queued passes do not count: otherwise two idle heroes keep each other busy and time runs away
+	private static boolean hasRealCommand( Hero o ) {
+		for (Command c : o.queuedCommands) if (c.type != Command.PASS) return true;
+		return false;
 	}
 
 	public void noteCommandConsumed( Hero h ) {
