@@ -437,6 +437,12 @@ public class Multiplayer {
 
 	// ------------------------------------------------------------------ game modes
 
+	/** true in a co-operative run: heroes are friends and cannot hurt each other with attacks */
+	public static boolean coop() {
+		Party p = party;
+		return active && p != null && p.mode == MODE_COOP;
+	}
+
 	public static boolean pvp() {
 		Party p = party;
 		return active && p != null && p.mode != MODE_COOP;

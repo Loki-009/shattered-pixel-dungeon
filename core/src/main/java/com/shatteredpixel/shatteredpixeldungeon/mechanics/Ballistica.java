@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.mechanics;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -134,8 +137,14 @@ public class Ballistica {
 					collide(cell);
 				}
 			}
-			if (collisionPos == null && cell != sourcePos && stopChars && Actor.findChar( cell ) != null) {
-				collide(cell);
+			if (collisionPos == null && cell != sourcePos && stopChars) {
+				Char found = Actor.findChar( cell );
+				//co-op: shots from a hero fly past teammates (unless the teammate is the one aimed at)
+				if (found != null && found instanceof Hero && cell != to && Multiplayer.coop()
+						&& Actor.findChar( sourcePos ) instanceof Hero) {
+					found = null;
+				}
+				if (found != null) collide(cell);
 			}
 			if (collisionPos == null && cell == to && stopTarget){
 				collide(cell);
