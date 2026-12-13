@@ -29,7 +29,7 @@ public class MultiplayerScene extends PixelScene {
 	private RenderedTextBlock title;
 	private RenderedTextBlock info;
 	private RenderedTextBlock playerList;
-	private RedButton btnHost, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath;
+	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath;
 
 	private int shownVersion = -1;
 	private boolean inRoom = false;
@@ -66,6 +66,40 @@ public class MultiplayerScene extends PixelScene {
 			}
 		};
 		add( btnHost );
+
+		btnLanHost = new RedButton( "Create local room (same Wi-Fi/hotspot)", 6 ) {
+			@Override
+			protected void onClick() {
+				Session s = Session.lanHost( SPDSettings.mpName() );
+				s.setMyClass( myClass );
+				s.open();
+				inRoom = true;
+				shownVersion = -1;
+				layoutAll();
+			}
+		};
+		add( btnLanHost );
+
+		btnLanJoin = new RedButton( "Join local room (same Wi-Fi/hotspot)", 6 ) {
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.scene().addToFront( new WndTextInput( "Join local room", "Address shown on the host's screen", SPDSettings.mpLanIp(), 40, false, "Join", "Cancel" ) {
+					@Override
+					public void onSelect( boolean positive, String text ) {
+						if (positive && text.trim().length() > 0) {
+							SPDSettings.mpLanIp( text.trim() );
+							Session s = Session.lanGuest( text.trim(), SPDSettings.mpName() );
+							s.setMyClass( myClass );
+							s.open();
+							inRoom = true;
+							shownVersion = -1;
+							layoutAll();
+						}
+					}
+				} );
+			}
+		};
+		add( btnLanJoin );
 
 		btnJoin = new RedButton( "Join room" ) {
 			@Override
@@ -188,6 +222,19 @@ public class MultiplayerScene extends PixelScene {
 		fadeIn();
 	}
 
+	private String lobbyInfo( Session s ) {
+		String text = s.status;
+		if (s.host) {
+			if (s.lan) {
+				text += s.lanAddresses.isEmpty() ? "\nNo Wi-Fi/hotspot address found." : "\nOthers join with: " + s.lanAddresses.get( 0 );
+				if (s.lanAddresses.size() > 1) text += " (or " + s.lanAddresses.get( 1 ) + ")";
+			} else {
+				text += "\nRoom code: " + s.code;
+			}
+		}
+		return text;
+	}
+
 	private void updateClassLabel() {
 		HeroClass[] all = HeroClass.values();
 		btnClass.text( "Class: " + all[myClass].title() + " (tap to change)" );
@@ -210,6 +257,8 @@ public class MultiplayerScene extends PixelScene {
 
 		btnHost.visible = btnHost.active = !inRoom;
 		btnJoin.visible = btnJoin.active = !inRoom;
+		btnLanHost.visible = btnLanHost.active = !inRoom;
+		btnLanJoin.visible = btnLanJoin.active = !inRoom;
 		btnName.visible = btnName.active = !inRoom;
 		btnRelay.visible = btnRelay.active = !inRoom;
 		btnClass.visible = btnClass.active = true;
@@ -225,6 +274,8 @@ public class MultiplayerScene extends PixelScene {
 			y = infoY + info.height() + 6;
 			btnHost.setRect( x, y, bw, 18 );  y += 20;
 			btnJoin.setRect( x, y, bw, 18 );  y += 20;
+			btnLanHost.setRect( x, y, bw, 14 );  y += 16;
+			btnLanJoin.setRect( x, y, bw, 14 );  y += 16;
 			btnClass.setRect( x, y, bw, 16 ); y += 18;
 			btnName.setRect( x, y, bw, 14 );  y += 16;
 			btnRelay.setRect( x, y, bw, 14 );
@@ -261,7 +312,7 @@ public class MultiplayerScene extends PixelScene {
 		}
 		if (inRoom && s != null && s.version != shownVersion) {
 			shownVersion = s.version;
-			info.text( s.status + (s.host ? "\nRoom code: " + s.code : "") );
+			info.text( lobbyInfo( s ) );
 			btnMode.text( "Mode: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
 			btnDeath.text( "Death: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
 			StringBuilder sb = new StringBuilder();
@@ -276,7 +327,7 @@ public class MultiplayerScene extends PixelScene {
 			sb.append( "\nDeath: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
 			playerList.text( sb.toString() );
 			layoutAll();
-			info.text( s.status + (s.host ? "\nRoom code: " + s.code : "") );
+			info.text( lobbyInfo( s ) );
 		}
 	}
 

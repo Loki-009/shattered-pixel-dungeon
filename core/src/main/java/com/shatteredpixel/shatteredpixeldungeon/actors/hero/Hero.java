@@ -888,6 +888,8 @@ public class Hero extends Char {
 				//otherwise just directly re-calculate FOV
 				Dungeon.level.updateFieldOfView(this, fieldOfView);
 			}
+			//the party shares one field of view (the same on every phone)
+			Multiplayer.mergeFov();
 		}
 		
 		if (local) {

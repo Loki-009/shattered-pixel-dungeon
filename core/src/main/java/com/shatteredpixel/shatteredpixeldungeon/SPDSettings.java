@@ -446,6 +446,16 @@ public class SPDSettings extends GameSettings {
 		put( KEY_MP_NAME, value );
 	}
 
+	public static final String KEY_MP_LAN_IP = "mp_lan_ip";
+
+	public static String mpLanIp() {
+		return getString( KEY_MP_LAN_IP, "192.168.43.1", 64 );
+	}
+
+	public static void mpLanIp( String value ) {
+		put( KEY_MP_LAN_IP, value );
+	}
+
 	//Languages
 	
 	public static final String KEY_LANG         = "language";

@@ -566,6 +566,40 @@ public class Multiplayer {
 	}
 
 	/** A fingerprint of the game. It is the same on every phone as long as they agree. */
+	/**
+	 * In multiplayer the level's "hero field of view" is everything ANY hero can see right now. It is rebuilt
+	 * from the heroes' own fields of view every time a hero acts, so every phone has the same one, and so every
+	 * screen shows what the whole party sees (loot a teammate uncovered, for example).
+	 */
+	public static void mergeFov() {
+		com.shatteredpixel.shatteredpixeldungeon.levels.Level level = Dungeon.level;
+		if (!active || level == null || level.heroFOV == null) return;
+		boolean[] out = level.heroFOV;
+		java.util.Arrays.fill( out, false );
+		int w = level.width();
+		for (Hero h : Dungeon.heroes) {
+			if (!h.isAlive() || h.mpDead) continue;
+			boolean[] f = h.fieldOfView;
+			if (f == null || f == out || f.length != out.length) continue;
+			for (int i = 0; i < out.length; i++) if (f[i]) out[i] = true;
+		}
+		//cells any teammate has seen count as seen on every screen
+		int minX = Integer.MAX_VALUE, maxX = -1, minY = Integer.MAX_VALUE, maxY = -1;
+		for (int i = 0; i < out.length; i++) {
+			if (out[i] && !level.visited[i]) {
+				level.visited[i] = true;
+				int x = i % w, y = i / w;
+				if (x < minX) minX = x;
+				if (x > maxX) maxX = x;
+				if (y < minY) minY = y;
+				if (y > maxY) maxY = y;
+			}
+		}
+		if (maxX >= 0) {
+			com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.updateFog( minX, minY, maxX - minX + 1, maxY - minY + 1 );
+		}
+	}
+
 	public static long stateHash() {
 		long h = 1469598103934665603L;
 		h = mix( h, Dungeon.depth );
@@ -585,6 +619,15 @@ public class Multiplayer {
 			h = mix( h, c.HP );
 			h = mix( h, c.HT );
 			h = mix( h, c.getClass().getName().hashCode() );
+		}
+		//what lies on the floor (loot, dew...) must match too
+		if (Dungeon.level != null) {
+			for (com.shatteredpixel.shatteredpixeldungeon.items.Heap heap : Dungeon.level.heaps.valueList()) {
+				h = mix( h, heap.pos );
+				h = mix( h, heap.size() );
+				com.shatteredpixel.shatteredpixeldungeon.items.Item top = heap.peek();
+				if (top != null) h = mix( h, top.getClass().getName().hashCode() );
+			}
 		}
 		for (Hero hero : Dungeon.heroes) {
 			h = mix( h, hero.lvl );

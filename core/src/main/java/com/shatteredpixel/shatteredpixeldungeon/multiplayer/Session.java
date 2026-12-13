@@ -120,7 +120,38 @@ public class Session implements NetSocket.Listener {
 		return sb.toString();
 	}
 
+	/** true when the room runs on the host's own phone (same Wi-Fi or hotspot) instead of the internet relay */
+	public boolean lan = false;
+	/** addresses other devices can use to reach the host in a local room */
+	public java.util.ArrayList<String> lanAddresses = new java.util.ArrayList<>();
+
+	public static Session lanHost( String name ) {
+		Session s = new Session( true, "ws://127.0.0.1:" + LanRelay.PORT, "LAN", name );
+		s.lan = true;
+		return s;
+	}
+
+	public static Session lanGuest( String address, String name ) {
+		String a = address.trim();
+		if (!a.contains( ":" )) a += ":" + LanRelay.PORT;
+		Session s = new Session( false, "ws://" + a, "LAN", name );
+		s.lan = true;
+		return s;
+	}
+
 	public void open() {
+		if (lan && host) {
+			try {
+				LanRelay.start();
+				lanAddresses = LanRelay.localAddresses();
+			} catch (Exception e) {
+				current = this;
+				status = "Could not start a local room: " + e.getMessage();
+				closed = true;
+				bump();
+				return;
+			}
+		}
 		String base = relayUrl.trim();
 		while (base.endsWith( "/" )) base = base.substring( 0, base.length() - 1 );
 		String encodedName;
@@ -140,6 +171,7 @@ public class Session implements NetSocket.Listener {
 	public void close() {
 		closed = true;
 		if (socket != null) socket.close();
+		if (lan && host) LanRelay.shutdown();
 		if (current == this) current = null;
 		bump();
 	}

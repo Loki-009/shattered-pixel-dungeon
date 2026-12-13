@@ -1074,7 +1074,12 @@ public class Dungeon {
 			return;
 		}
 		
-		level.updateFieldOfView(hero, level.heroFOV);
+		if (Multiplayer.active) {
+			//(every hero's own field of view is kept up to date in Hero.act)
+			Multiplayer.mergeFov();
+		} else {
+			level.updateFieldOfView(hero, level.heroFOV);
+		}
 
 		int x = hero.pos % level.width();
 		int y = hero.pos / level.width();
