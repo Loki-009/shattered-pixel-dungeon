@@ -518,6 +518,8 @@ public class Session implements NetSocket.Listener {
 		if (!host) return;
 		int idx = Multiplayer.partyIndexOf( h );
 		if (idx < 0) return;
+		//nothing moves on once the run is over
+		if (Multiplayer.finished) return;
 		//a hero in a fight is waited for, like in the normal game: the world must not carry on hitting
 		//them while somebody else walks. (Only if they stay away for a long time do we move on without them.)
 		if (idx < MAX_PLAYERS && h.mpInCombat()) {
@@ -532,7 +534,7 @@ public class Session implements NetSocket.Listener {
 		boolean othersBusy = false;
 		for (Hero o : Dungeon.heroes) {
 			if (o != h && o.isAlive() && !o.mpDead
-					&& (o.curAction != null || o.resting || hasRealCommand(o) || !o.promptAnswers.isEmpty())) {
+					&& (o.curAction != null || o.resting || hasRealCommand(o))) {
 				othersBusy = true;
 				break;
 			}

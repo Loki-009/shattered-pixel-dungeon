@@ -474,6 +474,7 @@ public class Multiplayer {
 	public static void onHeroDied( Hero h, Object cause ) {
 		h.mpDead = true;
 		h.curAction = null;
+		MpLog.add( "EVENT hero " + partyIndexOf( h ) + " died, depth " + Dungeon.depth + ", game time " + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.n( nameOf( h ) + " has fallen." );
 		if (finished) return;
 
