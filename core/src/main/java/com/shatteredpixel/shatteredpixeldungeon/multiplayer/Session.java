@@ -77,7 +77,7 @@ public class Session implements NetSocket.Listener {
 	public volatile int version = 0;
 	public int myClass = 0;
 	public volatile int gameMode = 0;
-	public volatile int deathMode = 0;
+	public volatile int deathMode = Multiplayer.DEATH_REVIVE_BOSS;
 
 	private final Object lock = new Object();
 	//host: number of the last decision handed out. guest: number of the last one applied

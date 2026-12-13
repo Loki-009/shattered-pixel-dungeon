@@ -70,8 +70,9 @@ public class Multiplayer {
 	public static final int DEATH_REVIVE = 0;    //dead heroes watch and come back on the next floor
 	public static final int DEATH_SPECTATE = 1;  //dead heroes watch until the run ends
 	public static final int DEATH_ENDS = 2;      //the run ends when anyone dies
+	public static final int DEATH_REVIVE_BOSS = 3; //dead heroes watch and come back after each boss (floors 6, 11, 16 ...)
 	public static final String[] DEATH_NAMES = {
-			"Revive on next floor", "Spectate until the end", "Run ends if anyone dies" };
+			"Revive on next floor", "Spectate until the end", "Run ends if anyone dies", "Revive after each boss (every 5 floors)" };
 
 	//a dungeon race is won by taking the stairs down on this floor
 	public static final int RACE_DEPTH = 4;
@@ -558,9 +559,9 @@ public class Multiplayer {
 
 	/** Dead heroes come back when the party reaches another floor (co-op, "revive" setting). */
 	public static void reviveAll() {
-		if (!active || restoring || pvp() || party == null || party.deathMode != DEATH_REVIVE) return;
+		if (!active || restoring || pvp() || party == null || (party.deathMode != DEATH_REVIVE && party.deathMode != DEATH_REVIVE_BOSS)) return;
 		//a fallen hero returns after each boss: on floors 6, 11, 16 ...
-		if (Dungeon.depth <= 1 || Dungeon.depth % 5 != 1) return;
+		if (party.deathMode == DEATH_REVIVE_BOSS && (Dungeon.depth <= 1 || Dungeon.depth % 5 != 1)) return;
 		for (Hero h : Dungeon.heroes) {
 			if (h.mpDead) {
 				h.mpDead = false;
