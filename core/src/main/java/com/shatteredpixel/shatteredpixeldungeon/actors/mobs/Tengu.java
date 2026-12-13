@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -214,6 +215,8 @@ public class Tengu extends Mob {
 		
 		if (Dungeon.hero().subClass == HeroSubClass.NONE) {
 			Dungeon.level.drop( new TengusMask(), pos ).sprite.drop();
+			//class advancement items are for everybody: one per extra player
+			for (int mp = 1; mp < Multiplayer.partySize(); mp++) Dungeon.level.drop( new TengusMask(), pos );
 		}
 		
 		GameScene.bossSlain();

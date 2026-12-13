@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -562,8 +563,10 @@ public class DwarfKing extends Mob {
 
 		if (pos == CityBossLevel.throne){
 			Dungeon.level.drop(new KingsCrown(), pos + Dungeon.level.width()).sprite.drop(pos);
+			for (int mp = 1; mp < Multiplayer.partySize(); mp++) Dungeon.level.drop(new KingsCrown(), pos + Dungeon.level.width());
 		} else {
 			Dungeon.level.drop(new KingsCrown(), pos).sprite.drop();
+			for (int mp = 1; mp < Multiplayer.partySize(); mp++) Dungeon.level.drop(new KingsCrown(), pos);
 		}
 
 		Badges.validateBossSlain();

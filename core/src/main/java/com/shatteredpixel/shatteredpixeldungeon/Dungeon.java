@@ -645,6 +645,8 @@ public class Dungeon {
 			But when they do the user will get a nice 'report this issue' dialogue, and I can fix the bug.*/
 		}
 
+		if (Multiplayer.active) Multiplayer.resetHashClock();
+
 		if (Multiplayer.restoring) {
 			Session s = Session.current;
 			if (s != null) s.afterRestore();

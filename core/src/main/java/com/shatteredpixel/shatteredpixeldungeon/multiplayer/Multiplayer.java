@@ -619,7 +619,17 @@ public class Multiplayer {
 		}
 		sb.append( " chars" ).append( n ).append( " pos" ).append( posSum ).append( " hp" ).append( hpSum );
 		sb.append( " heaps" ).append( Dungeon.level == null ? 0 : Dungeon.level.heaps.valueList().size() );
+		sb.append( " [" );
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.Char c : com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars()) {
+			sb.append( c.getClass().getSimpleName() ).append( '#' ).append( c.id() ).append( '@' ).append( c.pos ).append( ':' ).append( c.HP ).append( ' ' );
+		}
+		sb.append( ']' );
 		return sb.toString();
+	}
+
+	/** How many players share the dungeon (1 when not in multiplayer). Used to scale loot. */
+	public static int partySize() {
+		return active && party != null ? Math.max( 1, party.classes.length ) : 1;
 	}
 
 	public static long stateHash() {
@@ -687,10 +697,26 @@ public class Multiplayer {
 	/** Called on the actor thread right after a hero carried out a command. */
 	public static void afterCommand( Hero hero ) {
 		cmdCounter++;
+	}
+
+	private static int lastHashBucket = 0;
+
+	/**
+	 * The phones compare their games every 20 game turns. Using game time (not "number of commands") means both
+	 * phones check at exactly the same moment of the game, however late a message arrives.
+	 */
+	public static void checkHashTime() {
 		Session s = Session.current;
-		if (s != null && cmdCounter % HASH_EVERY == 0) {
-			s.noteHash( cmdCounter, stateHash() );
-		}
+		if (!active || s == null || frozen || restoring) return;
+		int bucket = (int) (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() / 20f);
+		if (bucket == lastHashBucket) return;
+		lastHashBucket = bucket;
+		if (bucket > 0) s.noteHash( Dungeon.depth * 100000 + bucket, stateHash() );
+	}
+
+	/** call after a level change or a resync, when game time restarts or jumps */
+	public static void resetHashClock() {
+		lastHashBucket = (int) (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() / 20f);
 	}
 
 	// ------------------------------------------------------------------ trading items between heroes

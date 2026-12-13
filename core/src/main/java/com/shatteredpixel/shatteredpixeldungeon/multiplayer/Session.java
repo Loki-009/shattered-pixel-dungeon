@@ -831,6 +831,7 @@ public class Session implements NetSocket.Listener {
 			savedQuick = null;
 		}
 		Random.setBaseState( env.getLong( "rng" ) );
+		Multiplayer.resetHashClock();
 		Multiplayer.cmdCounter = env.getInt( "n" );
 		Multiplayer.offers.clear();
 		synchronized (lock) {

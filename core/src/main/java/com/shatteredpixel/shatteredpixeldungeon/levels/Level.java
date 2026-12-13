@@ -228,10 +228,13 @@ public abstract class Level implements Bundlable {
 		if (!Dungeon.bossLevel() && Dungeon.branch == 0) {
 
 			addItemToSpawn(Generator.random(Generator.Category.FOOD));
+			//everybody gets hungry: one more ration per extra player
+			for (int mp = 1; mp < Multiplayer.partySize(); mp++) addItemToSpawn( new com.shatteredpixel.shatteredpixeldungeon.items.food.Food() );
 
 			if (Dungeon.posNeeded()) {
 				Dungeon.LimitedDrops.STRENGTH_POTIONS.count++;
 				addItemToSpawn( new PotionOfStrength() );
+				for (int mp = 1; mp < Multiplayer.partySize(); mp++) addItemToSpawn( new PotionOfStrength() );
 			}
 			if (Dungeon.souNeeded()) {
 				Dungeon.LimitedDrops.UPGRADE_SCROLLS.count++;
@@ -241,19 +244,23 @@ public abstract class Level implements Bundlable {
 				//or give a random scroll (from a separate RNG) instead of every 2nd SOU
 				if (!Dungeon.isChallenged(Challenges.NO_SCROLLS) || Dungeon.LimitedDrops.UPGRADE_SCROLLS.count%2 != 0){
 					addItemToSpawn(new ScrollOfUpgrade());
+					for (int mp = 1; mp < Multiplayer.partySize(); mp++) addItemToSpawn(new ScrollOfUpgrade());
 				}
 			}
 			if (Dungeon.asNeeded()) {
 				Dungeon.LimitedDrops.ARCANE_STYLI.count++;
 				addItemToSpawn( new Stylus() );
+				for (int mp = 1; mp < Multiplayer.partySize(); mp++) addItemToSpawn( new Stylus() );
 			}
 			if ( Dungeon.enchStoneNeeded() ){
 				Dungeon.LimitedDrops.ENCH_STONE.drop();
 				addItemToSpawn( new StoneOfEnchantment() );
+				for (int mp = 1; mp < Multiplayer.partySize(); mp++) addItemToSpawn( new StoneOfEnchantment() );
 			}
 			if ( Dungeon.intStoneNeeded() ){
 				Dungeon.LimitedDrops.INT_STONE.drop();
 				addItemToSpawn( new StoneOfIntuition() );
+				for (int mp = 1; mp < Multiplayer.partySize(); mp++) addItemToSpawn( new StoneOfIntuition() );
 			}
 			if ( Dungeon.trinketCataNeeded() ){
 				Dungeon.LimitedDrops.TRINKET_CATA.drop();
