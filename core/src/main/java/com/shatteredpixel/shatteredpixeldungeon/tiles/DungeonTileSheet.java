@@ -482,7 +482,7 @@ public class DungeonTileSheet {
 
 			tileVariance = new byte[size];
 			for (int i = 0; i < tileVariance.length; i++) {
-				tileVariance[i] = (byte) Random.Int(100);
+				tileVariance[i] = (byte) com.watabou.utils.VRandom.Int(100);
 			}
 
 		Random.popGenerator();

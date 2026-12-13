@@ -518,7 +518,7 @@ public class Session implements NetSocket.Listener {
 	}
 
 	public String debugInfo() {
-		return host ? "H seq" + seq : "G ap" + lastApplied + (syncing ? " SYNC" : "");
+		return host ? "H seq" + seq : "G ap" + lastApplied + (syncing ? " SYNC" : "") + " rtt" + rttMs + "ms";
 	}
 
 	private int wdCounter = -1;
@@ -530,9 +530,19 @@ public class Session implements NetSocket.Listener {
 	 * Guest only, called every frame by the screen. If the host keeps sending decisions but this phone does not
 	 * carry any out, the game here is stuck, so ask the host for a fresh copy.
 	 */
+	private volatile long rttMs = 0;
+	private long lastPingAt = 0;
+
 	public void watchdog() {
 		if (host || !started || syncing || closed) return;
 		long now = System.currentTimeMillis();
+		if (now - lastPingAt > 2000) {
+			lastPingAt = now;
+			Bundle pb = new Bundle();
+			pb.put( "t", "ping" );
+			pb.put( "ts", now );
+			send( pb );
+		}
 		if (Multiplayer.cmdCounter != wdCounter) {
 			wdCounter = Multiplayer.cmdCounter;
 			wdCounterAt = now;
@@ -881,6 +891,23 @@ public class Session implements NetSocket.Listener {
 							GLog.n( "The host left the room." );
 						}
 					} );
+				}
+				break;
+
+			case "ping":
+				if (host) {
+					Bundle pong = new Bundle();
+					pong.put( "t", "pong" );
+					pong.put( "to", from );
+					pong.put( "ts", b.getLong( "ts" ) );
+					send( pong );
+				}
+				break;
+
+			case "pong":
+				if (!host) {
+					long d = System.currentTimeMillis() - b.getLong( "ts" );
+					rttMs = rttMs == 0 ? d : (rttMs * 3 + d) / 4;
 				}
 				break;
 
