@@ -918,7 +918,10 @@ public class Hero extends Char {
 				Multiplayer.apply(this, command);
 				Multiplayer.afterCommand(this);
 				if (curAction == null) {
-					//the command already used up this hero's time (rest, item use...)
+					//the command already used up this hero's time (rest, item use...), or it did nothing at all
+					//(a tap on a wall, say). Either way the game must look for the next command: if we
+					//stayed "current" here, nothing would ever wake the actor thread again.
+					next();
 					return false;
 				}
 			} else if (session != null) {
