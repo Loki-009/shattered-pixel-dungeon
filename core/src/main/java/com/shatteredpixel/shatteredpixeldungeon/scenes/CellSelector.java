@@ -152,7 +152,13 @@ public class CellSelector extends ScrollArea {
 	}
 	
 	public void select( int cell, int button ) {
-		if (enabled && Dungeon.hero.ready && !GameScene.interfaceBlockingHero()
+		boolean mp = Multiplayer.active;
+		//in multiplayer taps are always accepted (they are queued until the hero's turn)
+		if (mp && listener == null) GameScene.ensureDefaultListener();
+		Multiplayer.tapInfo = "tap e" + (enabled ? 1 : 0) + " r" + (Dungeon.hero.ready ? 1 : 0)
+				+ " b" + (GameScene.interfaceBlockingHero() ? 1 : 0) + " l" + (listener == null ? 0 : 1) + " c" + cell;
+		Multiplayer.tapCount++;
+		if ((mp || (enabled && Dungeon.hero.ready)) && !GameScene.interfaceBlockingHero()
 				&& listener != null && cell != -1) {
 
 			switch (button){

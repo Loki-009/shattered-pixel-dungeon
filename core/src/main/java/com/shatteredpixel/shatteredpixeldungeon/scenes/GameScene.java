@@ -1737,6 +1737,10 @@ public class GameScene extends PixelScene {
 		}
 	}
 	
+	public static void ensureDefaultListener() {
+		if (cellSelector != null && cellSelector.listener == null) cellSelector.listener = defaultCellListener;
+	}
+
 	public static void ready() {
 		selectCell( defaultCellListener );
 		QuickSlotButton.cancel();

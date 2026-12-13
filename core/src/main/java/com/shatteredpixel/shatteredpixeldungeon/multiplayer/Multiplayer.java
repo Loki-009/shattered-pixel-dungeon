@@ -600,6 +600,10 @@ public class Multiplayer {
 		}
 	}
 
+	//what the last screen tap did (shown on the status line while we hunt for problems)
+	public static volatile String tapInfo = "";
+	public static volatile int tapCount = 0;
+
 	public static long stateHash() {
 		long h = 1469598103934665603L;
 		h = mix( h, Dungeon.depth );
@@ -645,6 +649,7 @@ public class Multiplayer {
 		Session s = Session.current;
 		sb.append( s == null ? "no session" : s.debugInfo() );
 		sb.append( " n" ).append( cmdCounter );
+		sb.append( " taps" ).append( tapCount ).append( ' ' ).append( tapInfo );
 		sb.append( " thr:" ).append( GameScene.actorThreadInfo() );
 		sb.append( " cur:" ).append( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.debugCurrent() );
 		if (finished) sb.append( " FIN" );
