@@ -20,6 +20,7 @@ public class Command {
 	public static final int SEARCH = 3; //search (flag = on purpose)
 	public static final int EXEC   = 4; //use an item (itemIndex + action)
 	public static final int OFFER  = 5; //offer an item to a teammate (cell = party index of the teammate, itemIndex)
+	public static final int PASS   = 8; //do nothing for one turn (decided by the host for idle heroes)
 	public static final int REPLY  = 6; //answer an offer (cell = offer id, flag = accepted)
 
 	public int type;
@@ -54,6 +55,12 @@ public class Command {
 		c.type = EXEC;
 		c.itemIndex = itemIndex;
 		c.action = action == null ? "" : action;
+		return c;
+	}
+
+	public static Command pass() {
+		Command c = new Command();
+		c.type = PASS;
 		return c;
 	}
 

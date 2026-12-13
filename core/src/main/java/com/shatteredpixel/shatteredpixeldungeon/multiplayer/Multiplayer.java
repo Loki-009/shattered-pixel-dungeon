@@ -261,6 +261,9 @@ public class Multiplayer {
 						item.execute( hero, c.action );
 					}
 					break;
+				case Command.PASS:
+					hero.spendAndNext( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.TICK );
+					break;
 				case Command.OFFER:
 					makeOffer( hero, c );
 					break;

@@ -857,10 +857,11 @@ public class Hero extends Char {
 		final boolean local = isLocalHero();
 
 		//calls to dungeon.observe will also update hero's local FOV.
-		if (local) {
+		if (local && !Multiplayer.active) {
 			fieldOfView = Dungeon.level.heroFOV;
-		} else if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()) {
-			//heroes controlled by other players keep their own field of view
+		} else if (fieldOfView == null || fieldOfView.length != Dungeon.level.length() || fieldOfView == Dungeon.level.heroFOV) {
+			//in multiplayer every hero keeps its own field of view for game decisions,
+			//so that every phone decides the same thing (the screen's fog of war is separate)
 			fieldOfView = new boolean[Dungeon.level.length()];
 		}
 
@@ -869,9 +870,12 @@ public class Hero extends Char {
 		}
 		
 		if (!ready) {
-			if (!local) {
+			if (!local || Multiplayer.active) {
 				//other players' heroes only need their own field of view, not our fog of war
 				Dungeon.level.updateFieldOfView(this, fieldOfView);
+			}
+			if (!local) {
+				//nothing more to do for heroes of other players
 			} else if (!resting || buff(MindVision.class) != null || buff(Awareness.class) != null) {
 				//do a full observe (including fog update) if not resting.
 				Dungeon.observe();
@@ -1966,7 +1970,8 @@ public class Hero extends Char {
 				boolean[] m = Dungeon.level.mapped;
 				boolean[] passable = new boolean[len];
 				for (int i = 0; i < len; i++) {
-					passable[i] = p[i] && (v[i] || m[i]);
+					//in multiplayer the route must not depend on what this phone's player has explored
+					passable[i] = p[i] && (Multiplayer.active || v[i] || m[i]);
 				}
 
 				PathFinder.Path newpath = Dungeon.findPath(this, target, passable, fieldOfView, true);
@@ -2041,7 +2046,7 @@ public class Hero extends Char {
 			Dungeon.level.updateFieldOfView( this, fieldOfView );
 		}
 
-		if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
+		if (!Multiplayer.active && !Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 				&& Dungeon.level.traps.get(cell) != null
 				&& Dungeon.level.traps.get(cell).visible
 				&& Dungeon.level.traps.get(cell).active) {

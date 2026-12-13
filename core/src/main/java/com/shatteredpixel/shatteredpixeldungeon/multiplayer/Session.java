@@ -471,17 +471,26 @@ public class Session implements NetSocket.Listener {
 		return p == null || p.connected;
 	}
 
-	/** Host only, called while a hero is waiting for its player to act. */
+	/**
+	 * Host only, called while a hero is waiting for its player to act.
+	 * An idle hero must not hold everybody up while another hero has things to do, so then the host
+	 * decides that the idle hero lets a few turns pass. (When nobody has anything to do, the game just waits.)
+	 */
 	public void noteWaitingForCommand( Hero h ) {
 		if (!host) return;
 		int idx = Multiplayer.partyIndexOf( h );
-		if (idx < 0 || idx >= MAX_PLAYERS) return;
-		long now = System.currentTimeMillis();
-		if (waitingForCommandSince[idx] == 0) waitingForCommandSince[idx] = now;
-		if (!playerConnected( idx ) || now - waitingForCommandSince[idx] > TURN_TIMEOUT_MS) {
-			waitingForCommandSince[idx] = 0;
-			decideCommand( idx, Command.rest( false ) );
+		if (idx < 0) return;
+		boolean othersBusy = false;
+		for (Hero o : Dungeon.heroes) {
+			if (o != h && o.isAlive() && !o.mpDead
+					&& (o.curAction != null || o.resting || !o.queuedCommands.isEmpty() || !o.promptAnswers.isEmpty())) {
+				othersBusy = true;
+				break;
+			}
 		}
+		if (!othersBusy) return;
+		//a few at once, so that we do not have to wait for the network on every single turn
+		for (int i = 0; i < 3; i++) decideCommand( idx, Command.pass() );
 	}
 
 	public void noteCommandConsumed( Hero h ) {
