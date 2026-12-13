@@ -512,6 +512,8 @@ public class Multiplayer {
 	public static boolean onTransition( Hero hero, com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition ) {
 		//nobody leaves the arena
 		if (isArena()) return true;
+		//co-op: the whole party moves with whoever takes the stairs, so everybody gets a say first
+		if (!pvp() && party != null && party.classes.length > 1 && !confirmStairs( hero, transition )) return true;
 		if (!isRace() || finished) return false;
 		boolean down = transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_EXIT;
 		if (down && Dungeon.depth >= RACE_DEPTH) {
@@ -525,9 +527,40 @@ public class Multiplayer {
 		return false;
 	}
 
+	/** Asks every living player (in player order, so every phone asks in the same order) if the party may go. */
+	private static boolean confirmStairs( Hero taker, com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition ) {
+		boolean down = transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_EXIT
+				|| transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT;
+		final String question = nameOf( taker ) + " is at the " + (down ? "stairs down" : "stairs up")
+				+ ". The whole party goes with them. Is everybody ready?";
+		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
+			if (!h.isAlive() || h.mpDead) continue;
+			final int[] result = { -1 };
+			Hero before = replaying.get();
+			replaying.set( h );
+			try {
+				GameScene.show( new WndOptions( "Stairs", question, "Yes, go", "Wait" ) {
+					@Override
+					protected void onSelect( int index ) {
+						result[0] = index;
+					}
+				} );
+			} finally {
+				replaying.set( before );
+			}
+			if (result[0] != 0) {
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( nameOf( h ) + " isn't ready yet." );
+				return false;
+			}
+		}
+		return true;
+	}
+
 	/** Dead heroes come back when the party reaches another floor (co-op, "revive" setting). */
 	public static void reviveAll() {
 		if (!active || restoring || pvp() || party == null || party.deathMode != DEATH_REVIVE) return;
+		//a fallen hero returns after each boss: on floors 6, 11, 16 ...
+		if (Dungeon.depth <= 1 || Dungeon.depth % 5 != 1) return;
 		for (Hero h : Dungeon.heroes) {
 			if (h.mpDead) {
 				h.mpDead = false;
