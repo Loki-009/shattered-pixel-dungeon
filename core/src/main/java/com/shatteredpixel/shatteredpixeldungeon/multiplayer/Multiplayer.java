@@ -733,7 +733,9 @@ public class Multiplayer {
 		cmdCounter++;
 	}
 
-	private static int lastHashBucket = 0;
+	private static int lastHashBucket = -1;
+	/** counts the snapshots that were sent; a check is only compared with the same count on the other phone */
+	public static volatile int epoch = 0;
 
 	/**
 	 * The phones compare their games every 20 game turns. Using game time (not "number of commands") means both
@@ -743,14 +745,19 @@ public class Multiplayer {
 		Session s = Session.current;
 		if (!active || s == null || frozen || restoring) return;
 		int bucket = (int) (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() / 20f);
+		if (lastHashBucket < 0) {
+			//after a floor change or a repair: start counting from here, nothing is compared yet
+			lastHashBucket = bucket;
+			return;
+		}
 		if (bucket == lastHashBucket) return;
 		lastHashBucket = bucket;
-		if (bucket > 0) s.noteHash( Dungeon.depth * 100000 + bucket, stateHash() );
+		if (bucket > 0) s.noteHash( epoch * 10000000 + Dungeon.depth * 100000 + bucket, stateHash() );
 	}
 
 	/** call after a level change or a resync, when game time restarts or jumps */
 	public static void resetHashClock() {
-		lastHashBucket = (int) (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() / 20f);
+		lastHashBucket = -1;
 	}
 
 	// ------------------------------------------------------------------ trading items between heroes

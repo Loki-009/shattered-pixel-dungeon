@@ -93,6 +93,7 @@ public class Session implements NetSocket.Listener {
 	private volatile boolean snapshotPending = false;
 	private final ArrayList<Integer> snapshotTargets = new ArrayList<>();
 	private int snapshotCounter = 0;
+	private volatile int snapshotCounterReceived = 0;
 	private final StringBuilder[] incoming = new StringBuilder[1];
 	private int incomingId = -1;
 	private int incomingGot = 0;
@@ -602,7 +603,10 @@ public class Session implements NetSocket.Listener {
 			wdApplied = applied;
 			wdAppliedAt = now;
 		}
-		if (now - wdAppliedAt < 3000 && now - wdCounterAt > 7000 && now - lastDesyncReport > 15000) {
+		//stuck = decisions came in, and then nothing at all was carried out for 7 seconds
+		//(a long quiet wait before that is normal, so the age of the last carried-out command does not matter)
+		if (wdAppliedAt > wdCounterAt && now - wdAppliedAt > 7000 && now - lastDesyncReport > 15000) {
+			MpLog.add( "WATCHDOG: stuck, asking for a snapshot" );
 			lastDesyncReport = now;
 			Bundle b = new Bundle();
 			b.put( "t", "desync" );
@@ -724,6 +728,9 @@ public class Session implements NetSocket.Listener {
 		final int CHUNK = 100000;
 		int total = (text.length() + CHUNK - 1) / CHUNK;
 		int id = ++snapshotCounter;
+		Multiplayer.epoch = id;
+		Multiplayer.resetHashClock();
+		MpLog.add( "SNAPSHOT sent id" + id + " q" + seq + " n" + Multiplayer.cmdCounter + " now" + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		for (int target : targets) {
 			for (int i = 0; i < total; i++) {
 				Bundle m = new Bundle();
@@ -750,6 +757,7 @@ public class Session implements NetSocket.Listener {
 		incoming[0].append( b.getString( "d" ) );
 		incomingGot++;
 		if (incomingGot == total) {
+			snapshotCounterReceived = id;
 			final String all = incoming[0].toString();
 			incoming[0] = null;
 			incomingId = -1;
@@ -831,7 +839,9 @@ public class Session implements NetSocket.Listener {
 			savedQuick = null;
 		}
 		Random.setBaseState( env.getLong( "rng" ) );
+		Multiplayer.epoch = snapshotCounterReceived;
 		Multiplayer.resetHashClock();
+		MpLog.add( "RESTORED q" + env.getInt( "q" ) + " n" + env.getInt( "n" ) + " now" + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		Multiplayer.cmdCounter = env.getInt( "n" );
 		Multiplayer.offers.clear();
 		synchronized (lock) {
@@ -1051,6 +1061,7 @@ public class Session implements NetSocket.Listener {
 
 			case "desync":
 				if (host) {
+					MpLog.add( "desync request from player" + from );
 					synchronized (lock) {
 						if (!snapshotTargets.contains( from )) snapshotTargets.add( from );
 					}
