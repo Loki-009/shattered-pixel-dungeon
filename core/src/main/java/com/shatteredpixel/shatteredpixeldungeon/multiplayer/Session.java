@@ -360,6 +360,7 @@ public class Session implements NetSocket.Listener {
 			Bundle b = new Bundle();
 			b.put( "t", "cmd" );
 			c.writeTo( b );
+			txCmds++;
 			send( b );
 		}
 	}
@@ -490,6 +491,7 @@ public class Session implements NetSocket.Listener {
 		}
 		if (!othersBusy) return;
 		//a few at once, so that we do not have to wait for the network on every single turn
+		passCount += 3;
 		for (int i = 0; i < 3; i++) decideCommand( idx, Command.pass() );
 	}
 
@@ -518,7 +520,7 @@ public class Session implements NetSocket.Listener {
 	}
 
 	public String debugInfo() {
-		return host ? "H seq" + seq : "G ap" + lastApplied + (syncing ? " SYNC" : "") + " rtt" + rttMs + "ms";
+		return host ? "H seq" + seq + " rx" + rxCmds + " ps" + passCount + " dr" + droppedCmds : "G tx" + txCmds + " ap" + lastApplied + (syncing ? " SYNC" : "") + " rtt" + rttMs + "ms";
 	}
 
 	private int wdCounter = -1;
@@ -531,6 +533,7 @@ public class Session implements NetSocket.Listener {
 	 * carry any out, the game here is stuck, so ask the host for a fresh copy.
 	 */
 	private volatile long rttMs = 0;
+	private volatile int rxCmds = 0, passCount = 0, droppedCmds = 0, txCmds = 0;
 	private long lastPingAt = 0;
 
 	public void watchdog() {
@@ -948,7 +951,11 @@ public class Session implements NetSocket.Listener {
 				break;
 
 			case "cmd":
-				if (host) decideCommand( partyIndexOfPlayer( from ), Command.readFrom( b ) );
+				if (host) {
+					int who = partyIndexOfPlayer( from );
+					if (who < 0) droppedCmds++; else rxCmds++;
+					decideCommand( who, Command.readFrom( b ) );
+				}
 				break;
 
 			case "ans":
