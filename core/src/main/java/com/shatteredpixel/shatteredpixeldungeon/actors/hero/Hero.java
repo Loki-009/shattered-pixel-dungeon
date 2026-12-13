@@ -1054,12 +1054,21 @@ public class Hero extends Char {
 	}
 	
 	private void ready() {
+		if (Multiplayer.active && !isLocalHero()) {
+			//a hero of another player must not touch our own screen, but it still has to look for its next command
+			readyRemote();
+			next();
+			return;
+		}
 		if (sprite.looping()) sprite.idle();
 		curAction = null;
 		damageInterrupt = true;
 		waitOrPickup = false;
 		ready = true;
 		canSelfTrample = true;
+		//in multiplayer this is the moment the game must go looking for the next command,
+		//otherwise nothing would ever wake the game thread up again
+		if (Multiplayer.active) next();
 
 		AttackIndicator.updateState();
 		
