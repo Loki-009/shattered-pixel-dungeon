@@ -281,7 +281,12 @@ public class Game implements ApplicationListener {
 		Camera.updateAll();
 	}
 	
+	/** lets a mod see every reported exception (used by the multiplayer log) */
+	public interface ExceptionHook { void call( Throwable tr ); }
+	public static ExceptionHook exceptionHook = null;
+
 	public static void reportException( Throwable tr ) {
+		if (exceptionHook != null) exceptionHook.call( tr );
 		if (instance != null && Gdx.app != null) {
 			instance.logException(tr);
 		} else {
