@@ -892,6 +892,8 @@ public class GameScene extends PixelScene {
 
 		super.update();
 
+		com.watabou.utils.Random.renderThread = Multiplayer.active ? Thread.currentThread() : null;
+
 		//in multiplayer the screen always accepts input; commands wait in the queue for the hero's turn
 		if (Multiplayer.active && Dungeon.hero.isAlive() && !Dungeon.hero.mpDead && !Multiplayer.finished) {
 			Dungeon.hero.ready = true;

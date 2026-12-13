@@ -10,6 +10,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.multiplayer;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -516,6 +517,17 @@ public class Session implements NetSocket.Listener {
 		if (!host) return;
 		int idx = Multiplayer.partyIndexOf( h );
 		if (idx < 0) return;
+		//a hero in a fight is waited for, like in the normal game: the world must not carry on hitting
+		//them while somebody else walks. (Only if they stay away for a long time do we move on without them.)
+		if (idx < MAX_PLAYERS && h.mpInCombat()) {
+			long now = System.currentTimeMillis();
+			if (waitingForCommandSince[idx] == 0) waitingForCommandSince[idx] = now;
+			if (now - waitingForCommandSince[idx] < 20000) return;
+			waitingForCommandSince[idx] = now;
+			passCount++;
+			decideCommand( idx, Command.pass() );
+			return;
+		}
 		boolean othersBusy = false;
 		for (Hero o : Dungeon.heroes) {
 			if (o != h && o.isAlive() && !o.mpDead
@@ -611,6 +623,7 @@ public class Session implements NetSocket.Listener {
 
 	/** Called on the actor thread every few commands with a fingerprint of the game. */
 	public void noteHash( int n, long hash ) {
+		MpLog.add( "hash n" + n + " " + Multiplayer.hashParts() );
 		if (host) {
 			Bundle b = new Bundle();
 			b.put( "t", "hash" );
@@ -758,7 +771,15 @@ public class Session implements NetSocket.Listener {
 		}
 	}
 
+	private String[] savedQuick = null;
+
 	private void loadSnapshot( String all ) throws Exception {
+		//the snapshot comes from the host's phone and holds the host's quickslots; remember ours
+		savedQuick = new String[com.shatteredpixel.shatteredpixeldungeon.QuickSlot.SIZE];
+		for (int i = 0; i < savedQuick.length; i++) {
+			Item it = Dungeon.quickslot.getItem( i );
+			savedQuick[i] = it == null ? null : it.getClass().getName();
+		}
 		byte[] gz = Base64Coder.decode( all );
 		GZIPInputStream in = new GZIPInputStream( new ByteArrayInputStream( gz ) );
 		ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -795,6 +816,20 @@ public class Session implements NetSocket.Listener {
 		Bundle env = pendingSnapshot;
 		pendingSnapshot = null;
 		if (env == null) return;
+		if (savedQuick != null && Dungeon.hero != null) {
+			Dungeon.quickslot.reset();
+			boolean[] used = new boolean[savedQuick.length];
+			for (int slot = 0; slot < savedQuick.length; slot++) {
+				if (savedQuick[slot] == null) continue;
+				for (Item it : Dungeon.hero.belongings) {
+					if (it.getClass().getName().equals( savedQuick[slot] ) && Dungeon.quickslot.getSlot( it ) < 0) {
+						Dungeon.quickslot.setSlot( slot, it );
+						break;
+					}
+				}
+			}
+			savedQuick = null;
+		}
 		Random.setBaseState( env.getLong( "rng" ) );
 		Multiplayer.cmdCounter = env.getInt( "n" );
 		Multiplayer.offers.clear();

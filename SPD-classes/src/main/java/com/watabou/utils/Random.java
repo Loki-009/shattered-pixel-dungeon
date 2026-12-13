@@ -39,6 +39,17 @@ public class Random {
 		resetGenerators();
 	}
 
+	//Multiplayer: the screen's own random needs (particles, drips, flickers) must never draw numbers from the
+	//generator that decides the game, or the phones would drift apart. Code running on the render thread
+	//gets its own generator instead (unless a seeded generator was deliberately pushed).
+	public static volatile Thread renderThread = null;
+	private static final java.util.Random visualGen = new java.util.Random();
+
+	private static java.util.Random pick( boolean useGeneratorStack ) {
+		if (renderThread != null && Thread.currentThread() == renderThread && generators.size() == 1) return visualGen;
+		return useGeneratorStack ? generators.peekFirst() : generators.peekLast();
+	}
+
 	public static synchronized void resetGenerators(){
 		generators = new ArrayDeque<>();
 		generators.push(new java.util.Random());
@@ -127,8 +138,7 @@ public class Random {
 	}
 
 	public static synchronized float Float( boolean useGeneratorStack ) {
-		if (useGeneratorStack)  return generators.peekFirst().nextFloat();
-		else                    return generators.peekLast().nextFloat();
+		return pick( useGeneratorStack ).nextFloat();
 	}
 
 	//returns a uniformly distributed float in the range [0, max)
@@ -154,8 +164,7 @@ public class Random {
 	//returns a uniformly distributed int in the range [-2^31, 2^31)
 	//can either use the current generator in the stack, or force the first generator (pure random)
 	public static synchronized int Int( boolean useGeneratorStack ) {
-		if (useGeneratorStack)  return generators.peekFirst().nextInt();
-		else                    return generators.peekLast().nextInt();
+		return pick( useGeneratorStack ).nextInt();
 	}
 
 	//returns a uniformly distributed int in the range [0, max)
@@ -167,8 +176,7 @@ public class Random {
 	//can either use the current generator in the stack, or force the first generator (pure random)
 	public static synchronized int Int( int max, boolean useGeneratorStack ) {
 		if (max <= 0)                   return 0;
-		else if (useGeneratorStack)     return generators.peekFirst().nextInt(max);
-		else                            return generators.peekLast().nextInt(max);
+		return pick( useGeneratorStack ).nextInt(max);
 	}
 
 	//returns a uniformly distributed int in the range [min, max)
@@ -206,8 +214,7 @@ public class Random {
 	//returns a uniformly distributed long in the range [-2^63, 2^63)
 	//can either use the current generator in the stack, or force the first generator (pure random)
 	public static synchronized long Long( boolean useGeneratorStack ) {
-		if (useGeneratorStack)  return generators.peekFirst().nextLong();
-		else                    return generators.peekLast().nextLong();
+		return pick( useGeneratorStack ).nextLong();
 	}
 
 	//returns a mostly uniformly distributed long in the range [0, max)

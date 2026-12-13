@@ -605,6 +605,23 @@ public class Multiplayer {
 	public static volatile String tapInfo = "";
 	public static volatile int tapCount = 0;
 
+	/** The parts the hash is built from, so that two phones can be compared in the log. */
+	public static String hashParts() {
+		StringBuilder sb = new StringBuilder();
+		sb.append( "d" ).append( Dungeon.depth ).append( " g" ).append( Dungeon.gold );
+		sb.append( " rng" ).append( Long.toHexString( com.watabou.utils.Random.baseState() ) );
+		long posSum = 0, hpSum = 0;
+		int n = 0;
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.Char c : com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars()) {
+			n++;
+			posSum += (long) c.pos * (c.id() + 1);
+			hpSum += (long) c.HP * (c.id() + 1);
+		}
+		sb.append( " chars" ).append( n ).append( " pos" ).append( posSum ).append( " hp" ).append( hpSum );
+		sb.append( " heaps" ).append( Dungeon.level == null ? 0 : Dungeon.level.heaps.size() );
+		return sb.toString();
+	}
+
 	public static long stateHash() {
 		long h = 1469598103934665603L;
 		h = mix( h, Dungeon.depth );
