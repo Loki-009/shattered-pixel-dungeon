@@ -393,6 +393,7 @@ public class Session implements NetSocket.Listener {
 			b.put( "t", "cmd" );
 			c.writeTo( b );
 			txCmds++;
+			MpLog.add( "tx type" + c.type + " sock" + (socket != null && socket.isOpen() ? "open" : "CLOSED") );
 			send( b );
 		}
 	}
@@ -429,6 +430,7 @@ public class Session implements NetSocket.Listener {
 			b.put( "kind", "cmd" );
 			b.put( "p", idx );
 			b.put( "q", ++seq );
+			MpLog.add( "decide q" + seq + " hero" + idx + " type" + c.type );
 			c.writeTo( b );
 			send( b );
 			deliverCommand( idx, c );
@@ -457,6 +459,7 @@ public class Session implements NetSocket.Listener {
 			while (decideLog.size() > 3000) decideLog.pollFirstEntry();
 			if (syncing || q <= lastApplied) return;
 			lastApplied = q;
+			MpLog.add( "apply q" + q + " hero" + b.getInt( "p" ) );
 			applyDecision( b );
 		}
 	}
@@ -631,6 +634,7 @@ public class Session implements NetSocket.Listener {
 		myHashes.remove( n );
 		hostHashes.remove( n );
 		if (!mine.equals( theirs )) {
+			MpLog.add( "HASH MISMATCH at n" + n );
 			long now = System.currentTimeMillis();
 			if (now - lastDesyncReport > 15000) {
 				lastDesyncReport = now;
@@ -986,6 +990,7 @@ public class Session implements NetSocket.Listener {
 				if (host) {
 					int who = partyIndexOfPlayer( from );
 					if (who < 0) droppedCmds++; else rxCmds++;
+					MpLog.add( "rx from player" + who );
 					decideCommand( who, Command.readFrom( b ) );
 				}
 				break;

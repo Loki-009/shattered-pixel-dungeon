@@ -227,6 +227,7 @@ public class Hero extends Char {
 	//multiplayer: the screen accepts taps at any time (they are queued), so 'ready' is not a reliable sign of
 	//'my turn' there. These two flags take over its other jobs.
 	private boolean mpObserve = true;
+	private boolean mpLoggedWait = false;
 	private boolean mpReadyShown = false;
 	public boolean damageInterrupt = true;
 	public HeroAction curAction = null;
@@ -922,6 +923,8 @@ public class Hero extends Char {
 			Session session = Session.current;
 			if (command != null) {
 				if (session != null) session.noteCommandConsumed(this);
+				mpLoggedWait = false;
+				com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "consume hero" + Multiplayer.partyIndexOf( this ) + " type" + command.type + " t" + Actor.now() );
 				Multiplayer.apply(this, command);
 				Multiplayer.afterCommand(this);
 				if (curAction == null) {
@@ -932,6 +935,10 @@ public class Hero extends Char {
 					return false;
 				}
 			} else if (session != null) {
+				if (!mpLoggedWait) {
+					mpLoggedWait = true;
+					com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "hero" + Multiplayer.partyIndexOf( this ) + " waits for a command (t" + Actor.now() + ")" );
+				}
 				session.noteWaitingForCommand(this);
 				//a good moment to send the whole game to a phone that fell out of step
 				session.snapshotPoint();

@@ -158,6 +158,7 @@ public class CellSelector extends ScrollArea {
 		Multiplayer.tapInfo = "tap e" + (enabled ? 1 : 0) + " r" + (Dungeon.hero.ready ? 1 : 0)
 				+ " b" + (GameScene.interfaceBlockingHero() ? 1 : 0) + " l" + (listener == null ? 0 : 1) + " c" + cell;
 		Multiplayer.tapCount++;
+		if (mp) com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( Multiplayer.tapInfo );
 		if ((mp || (enabled && Dungeon.hero.ready)) && !GameScene.interfaceBlockingHero()
 				&& listener != null && cell != -1) {
 

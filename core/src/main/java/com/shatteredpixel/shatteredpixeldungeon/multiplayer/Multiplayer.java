@@ -178,6 +178,7 @@ public class Multiplayer {
 	// ------------------------------------------------------------------ screen -> commands
 
 	private static void submit( Command c ) {
+		MpLog.add( "submit type" + c.type + " cell" + c.cell + (finished ? " REFUSED finished" : "") + (Dungeon.hero != null && Dungeon.hero.mpDead ? " REFUSED dead" : "") );
 		if (finished || (Dungeon.hero != null && Dungeon.hero.mpDead)) return;
 		Session s = Session.current;
 		if (s != null) s.sendCommand( c );

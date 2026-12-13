@@ -39,6 +39,7 @@ public class PartyStrip extends Component {
 	private HashSet<Integer> shownOffers;
 	private Hero followed;
 	private RenderedTextBlock debug;
+	private RedButton copyLog;
 	private float debugTimer = 0;
 
 	@Override
@@ -47,6 +48,14 @@ public class PartyStrip extends Component {
 		shownOffers = new HashSet<>();
 		debug = PixelScene.renderTextBlock( 5 );
 		add( debug );
+		copyLog = new RedButton( "Copy log", 5 ) {
+			@Override
+			protected void onClick() {
+				com.badlogic.gdx.Gdx.app.getClipboard().setContents( com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.dump() );
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "Debug log copied. Paste it into the chat." );
+			}
+		};
+		add( copyLog );
 		for (Hero h : Dungeon.heroes) {
 			if (h == Dungeon.hero) continue;
 			Row r = new Row( h );
@@ -64,6 +73,7 @@ public class PartyStrip extends Component {
 		}
 		debug.maxWidth( 120 );
 		debug.setPos( x, y + 2 );
+		copyLog.setRect( x, y + 2 + 34, 40, 10 );
 		height = y - this.y;
 		width = WIDTH;
 	}
