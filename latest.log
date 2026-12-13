@@ -1,116 +1,312 @@
-commit: 44bc75d0ea61d7f76194986180b8366fe9d135e0
+commit: a82672eb07095814e644d2ba527c8f014a3aaa00
 branch: multiplayer-alpha
-gradle exit status: 0
-run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49097491269
+gradle exit status: 1
+run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49102772662
 ---- errors ----
+20:* What went wrong:
+386:* Exception is:
+387:org.gradle.api.ProjectConfigurationException: A problem occurred configuring root project 'shattered-pixel-dungeon'.
+388:	at org.gradle.configuration.project.LifecycleProjectEvaluator.wrapException(LifecycleProjectEvaluator.java:84)
+548:Caused by: org.gradle.api.internal.artifacts.ivyservice.TypedResolveException: Could not resolve all artifacts for configuration 'classpath'.
+549:	at org.gradle.api.internal.artifacts.ResolveExceptionMapper.mapFailures(ResolveExceptionMapper.java:62)
+603:Cause 1: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-stdlib:2.2.10.
+617:Cause 2: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.guava:guava:33.4.0-jre.
+625:Cause 3: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm:9.9.
+633:Cause 4: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.2.10.
+639:Cause 5: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.httpcomponents:httpmime:4.5.6.
+647:Cause 6: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find commons-io:commons-io:2.16.1.
+654:Cause 7: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm-analysis:9.9.
+660:Cause 8: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm-commons:9.9.
+667:Cause 9: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm-util:9.9.
+673:Cause 10: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.glassfish.jaxb:jaxb-runtime:2.3.2.
+683:Cause 11: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find net.sf.jopt-simple:jopt-simple:4.9.
+689:Cause 12: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.squareup:javapoet:1.13.0.
+696:Cause 13: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10.
+702:Cause 14: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.protobuf:protobuf-java:3.25.5.
+714:Cause 15: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.protobuf:protobuf-java-util:3.25.5.
+720:Cause 16: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.code.gson:gson:2.11.0.
+732:Cause 17: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.crypto.tink:tink:1.7.0.
+738:Cause 18: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.tensorflow:tensorflow-lite-metadata:0.2.0.
+744:Cause 19: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find net.sf.kxml:kxml2:2.3.0.
+753:Cause 20: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.10.
+765:Cause 21: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.bouncycastle:bcpkix-jdk18on:1.79.
+773:Cause 22: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.bouncycastle:bcprov-jdk18on:1.79.
+781:Cause 23: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find javax.inject:javax.inject:1.
+789:Cause 24: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.squareup:javawriter:2.5.0.
+795:Cause 25: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.guava:guava:33.4.0-jre.
+808:Cause 26: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.commons:commons-compress:1.27.1.
+816:Cause 27: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-reflect:2.2.10.
+822:Cause 28: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.httpcomponents:httpcore:4.4.16.
+829:Cause 29: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.jimfs:jimfs:1.1.
+835:Cause 30: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0.
+843:Cause 31: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains:annotations:23.0.0.
+850:Cause 32: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.auto.value:auto-value-annotations:1.6.2.
+856:Cause 33: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.errorprone:error_prone_annotations:2.3.1.
+862:Cause 34: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.guava:guava:33.4.0-jre.
+868:Cause 35: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.protobuf:protobuf-java:3.25.5.
+874:Cause 36: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.protobuf:protobuf-java-util:3.25.5.
+880:Cause 37: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.dagger:dagger:2.28.3.
+886:Cause 38: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.bitbucket.b_c:jose4j:0.9.5.
+892:Cause 39: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.slf4j:slf4j-api:1.7.30.
+898:Cause 40: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.httpcomponents:httpclient:4.5.14.
+904:Cause 41: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find net.java.dev.jna:jna-platform:5.6.0.
+911:Cause 42: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.googlecode.juniversalchardet:juniversalchardet:1.0.3.
+917:Cause 43: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm:9.9.
+923:Cause 44: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm-util:9.9.
+929:Cause 45: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm-commons:9.9.
+935:Cause 46: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jdom:jdom2:2.0.6.
+941:Cause 47: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-stdlib:2.2.10.
+948:Cause 48: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.code.gson:gson:2.11.0.
+954:Cause 49: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.code.findbugs:jsr305:3.0.2.
+962:BUILD FAILED in 9s
 ---- last 250 lines ----
-Fetching distribution.
-Downloading https://services.gradle.org/distributions/gradle-9.9.1-bin.zip
-............10%.............20%.............30%.............40%.............50%.............60%.............70%............80%.............90%.............100%
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:shared:32.3.3 > com.android.tools.analytics-library:protos:32.3.3
+Cause 15: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.protobuf:protobuf-java-util:3.25.5.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/protobuf/protobuf-java-util/3.25.5/protobuf-java-util-3.25.5.pom
+  - https://repo.maven.apache.org/maven2/com/google/protobuf/protobuf-java-util/3.25.5/protobuf-java-util-3.25.5.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3
+Cause 16: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.code.gson:gson:2.11.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom
+  - https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.build:manifest-merger:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdklib:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:shared:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > androidx.databinding:databinding-compiler-common:9.3.3
+Cause 17: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.crypto.tink:tink:1.7.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/crypto/tink/tink/1.7.0/tink-1.7.0.pom
+  - https://repo.maven.apache.org/maven2/com/google/crypto/tink/tink/1.7.0/tink-1.7.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3
+Cause 18: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.tensorflow:tensorflow-lite-metadata:0.2.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/tensorflow/tensorflow-lite-metadata/0.2.0/tensorflow-lite-metadata-0.2.0.pom
+  - https://repo.maven.apache.org/maven2/org/tensorflow/tensorflow-lite-metadata/0.2.0/tensorflow-lite-metadata-0.2.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3
+Cause 19: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find net.sf.kxml:kxml2:2.3.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/net/sf/kxml/kxml2/2.3.0/kxml2-2.3.0.pom
+  - https://repo.maven.apache.org/maven2/net/sf/kxml/kxml2/2.3.0/kxml2-2.3.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.lint:lint-model:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.ddms:ddmlib:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.layoutlib:layoutlib-api:32.3.3
+Cause 20: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.10.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/2.2.10/kotlin-stdlib-jdk8-2.2.10.pom
+  - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/2.2.10/kotlin-stdlib-jdk8-2.2.10.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.lint:lint-model:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:repository:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.analytics-library:tracker:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:shared:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > androidx.databinding:databinding-compiler-common:9.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3 > com.android.tools:common:32.3.3
+Cause 21: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.bouncycastle:bcpkix-jdk18on:1.79.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/bouncycastle/bcpkix-jdk18on/1.79/bcpkix-jdk18on-1.79.pom
+  - https://repo.maven.apache.org/maven2/org/bouncycastle/bcpkix-jdk18on/1.79/bcpkix-jdk18on-1.79.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.build:apkzlib:9.3.3
+Cause 22: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.bouncycastle:bcprov-jdk18on:1.79.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/bouncycastle/bcprov-jdk18on/1.79/bcprov-jdk18on-1.79.pom
+  - https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.79/bcprov-jdk18on-1.79.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.build:apkzlib:9.3.3
+Cause 23: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find javax.inject:javax.inject:1.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/javax/inject/javax.inject/1/javax.inject-1.pom
+  - https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 24: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.squareup:javawriter:2.5.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom
+  - https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3
+Cause 25: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.guava:guava:33.4.0-jre.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.pom
+  - https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:crash:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.analytics-library:tracker:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:shared:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.lint:lint-typedef-remover:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > androidx.databinding:databinding-compiler-common:9.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3 > com.android.tools:common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.build:apkzlib:9.3.3
+Cause 26: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.commons:commons-compress:1.27.1.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/apache/commons/commons-compress/1.27.1/commons-compress-1.27.1.pom
+  - https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.27.1/commons-compress-1.27.1.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdklib:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:repository:32.3.3
+Cause 27: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-reflect:2.2.10.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-reflect/2.2.10/kotlin-reflect-2.2.10.pom
+  - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.2.10/kotlin-reflect-2.2.10.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3
+Cause 28: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.httpcomponents:httpcore:4.4.16.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.pom
+  - https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdklib:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:crash:32.3.3
+Cause 29: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.jimfs:jimfs:1.1.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/jimfs/jimfs/1.1/jimfs-1.1.pom
+  - https://repo.maven.apache.org/maven2/com/google/jimfs/jimfs/1.1/jimfs-1.1.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:repository:32.3.3
+Cause 30: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.9.0/kotlinx-coroutines-core-1.9.0.pom
+  - https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.9.0/kotlinx-coroutines-core-1.9.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:repository:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.analytics-library:tracker:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:shared:32.3.3
+Cause 31: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains:annotations:23.0.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom
+  - https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.ddms:ddmlib:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.layoutlib:layoutlib-api:32.3.3
+Cause 32: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.auto.value:auto-value-annotations:1.6.2.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/auto/value/auto-value-annotations/1.6.2/auto-value-annotations-1.6.2.pom
+  - https://repo.maven.apache.org/maven2/com/google/auto/value/auto-value-annotations/1.6.2/auto-value-annotations-1.6.2.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 33: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.errorprone:error_prone_annotations:2.3.1.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/errorprone/error_prone_annotations/2.3.1/error_prone_annotations-2.3.1.pom
+  - https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.3.1/error_prone_annotations-2.3.1.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 34: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.guava:guava:33.4.0-jre.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.pom
+  - https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 35: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.protobuf:protobuf-java:3.25.5.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/protobuf/protobuf-java/3.25.5/protobuf-java-3.25.5.pom
+  - https://repo.maven.apache.org/maven2/com/google/protobuf/protobuf-java/3.25.5/protobuf-java-3.25.5.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 36: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.protobuf:protobuf-java-util:3.25.5.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/protobuf/protobuf-java-util/3.25.5/protobuf-java-util-3.25.5.pom
+  - https://repo.maven.apache.org/maven2/com/google/protobuf/protobuf-java-util/3.25.5/protobuf-java-util-3.25.5.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 37: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.dagger:dagger:2.28.3.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/dagger/dagger/2.28.3/dagger-2.28.3.pom
+  - https://repo.maven.apache.org/maven2/com/google/dagger/dagger/2.28.3/dagger-2.28.3.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 38: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.bitbucket.b_c:jose4j:0.9.5.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/bitbucket/b_c/jose4j/0.9.5/jose4j-0.9.5.pom
+  - https://repo.maven.apache.org/maven2/org/bitbucket/b_c/jose4j/0.9.5/jose4j-0.9.5.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 39: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.slf4j:slf4j-api:1.7.30.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.pom
+  - https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:bundletool:1.18.3
+Cause 40: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.httpcomponents:httpclient:4.5.14.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/apache/httpcomponents/httpclient/4.5.14/httpclient-4.5.14.pom
+  - https://repo.maven.apache.org/maven2/org/apache/httpcomponents/httpclient/4.5.14/httpclient-4.5.14.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:crash:32.3.3
+Cause 41: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find net.java.dev.jna:jna-platform:5.6.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/net/java/dev/jna/jna-platform/5.6.0/jna-platform-5.6.0.pom
+  - https://repo.maven.apache.org/maven2/net/java/dev/jna/jna-platform/5.6.0/jna-platform-5.6.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.analytics-library:shared:32.3.3
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools:sdk-common:32.3.3 > com.android.tools:common:32.3.3
+Cause 42: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.googlecode.juniversalchardet:juniversalchardet:1.0.3.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/googlecode/juniversalchardet/juniversalchardet/1.0.3/juniversalchardet-1.0.3.pom
+  - https://repo.maven.apache.org/maven2/com/googlecode/juniversalchardet/juniversalchardet/1.0.3/juniversalchardet-1.0.3.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > androidx.databinding:databinding-compiler-common:9.3.3
+Cause 43: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm:9.9.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm/9.9/asm-9.9.pom
+  - https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.9/asm-9.9.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+Cause 44: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm-util:9.9.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm-util/9.9/asm-util-9.9.pom
+  - https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.9/asm-util-9.9.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+Cause 45: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.ow2.asm:asm-commons:9.9.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/ow2/asm/asm-commons/9.9/asm-commons-9.9.pom
+  - https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.9/asm-commons-9.9.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+Cause 46: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jdom:jdom2:2.0.6.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/jdom/jdom2/2.0.6/jdom2-2.0.6.pom
+  - https://repo.maven.apache.org/maven2/org/jdom/jdom2/2.0.6/jdom2-2.0.6.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+Cause 47: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.jetbrains.kotlin:kotlin-stdlib:2.2.10.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom
+  - https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build.jetifier:jetifier-core:1.0.0-beta10
+Cause 48: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.code.gson:gson:2.11.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom
+  - https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build.jetifier:jetifier-core:1.0.0-beta10
+Cause 49: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find com.google.code.findbugs:jsr305:3.0.2.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+  - https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+Required by:
+    buildscript of root project 'shattered-pixel-dungeon' > com.android.tools.build:gradle:9.3.3 > com.android.tools.build:builder:9.3.3 > com.android.tools.build:apkzlib:9.3.3
 
-Welcome to Gradle 9.9.1!
 
-Here are the highlights of this release:
- - Performance improvements for Kotlin DSL compilation
- - Test filtering for non-method JUnit Platform tests
- - Wrapper settings preserved on upgrade
- - Predefined groups in the Problems API
-
-For more details see https://docs.gradle.org/9.9.1/release-notes.html
-
-To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
-Daemon will be stopped at the end of the build 
-> Task :services:updates:debugUpdates:processResources NO-SOURCE
-> Task :services:news:debugNews:processResources NO-SOURCE
-> Task :core:processResources NO-SOURCE
-> Task :services:compileJava
-> Task :services:processResources NO-SOURCE
-> Task :services:classes
-> Task :services:jar
-> Task :android:preBuild UP-TO-DATE
-> Task :android:preDebugBuild UP-TO-DATE
-> Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :android:generateDebugResources
-
-> Task :SPD-classes:compileJava
-Note: /home/runner/work/shattered-pixel-dungeon/shattered-pixel-dungeon/SPD-classes/src/main/java/com/watabou/noosa/TextInput.java uses or overrides a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-Note: Some input files use unchecked or unsafe operations.
-Note: Recompile with -Xlint:unchecked for details.
-
-> Task :android:packageDebugResources
-> Task :android:processDebugNavigationResources
-> Task :services:updates:debugUpdates:compileJava
-> Task :services:updates:debugUpdates:classes
-> Task :services:news:debugNews:compileJava
-> Task :services:news:debugNews:classes
-> Task :services:updates:debugUpdates:jar
-> Task :SPD-classes:processResources NO-SOURCE
-> Task :SPD-classes:classes
-> Task :services:news:debugNews:jar
-> Task :SPD-classes:jar
-> Task :android:javaPreCompileDebug
-> Task :android:generateDebugAssets UP-TO-DATE
-> Task :android:parseDebugLocalResources
-> Task :android:mergeDebugAssets
-> Task :android:generateDebugRFile
-> Task :android:compressDebugAssets
-> Task :android:generateDebugGlobalSynthetics
-> Task :android:checkDebugDuplicateClasses
-> Task :android:desugarDebugFileDependencies
-
-> Task :core:compileJava
-Note: /home/runner/work/shattered-pixel-dungeon/shattered-pixel-dungeon/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.java uses or overrides a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-Note: Some input files use unchecked or unsafe operations.
-Note: Recompile with -Xlint:unchecked for details.
-
-> Task :core:classes
-> Task :core:jar
-> Task :android:compileDebugKotlin NO-SOURCE
-> Task :android:mergeExtDexDebug
-
-> Task :android:compileDebugJavaWithJavac
-Note: Some input files use or override a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-
-> Task :android:processDebugJavaRes NO-SOURCE
-> Task :android:mapDebugSourceSetPaths
-> Task :android:checkDebugAarMetadata
-> Task :android:compileDebugNavigationResources
-> Task :android:mergeDebugJavaResource
-> Task :android:mergeLibDexDebug
-> Task :android:createDebugCompatibleScreenManifests
-> Task :android:extractDeepLinksDebug
-> Task :android:processDebugMainManifest
-> Task :android:mergeDebugResources
-> Task :android:processDebugManifest
-> Task :android:copyAndroidNatives
-> Task :android:processDebugManifestForPackage
-> Task :android:mergeDebugJniLibFolders
-> Task :android:mergeDebugNativeLibs
-> Task :android:processDebugResources
-> Task :android:validateSigningDebug
-> Task :android:dexBuilderDebug
-> Task :android:mergeProjectDexDebug
-> Task :android:writeDebugAppMetadata
-> Task :android:writeDebugSigningConfigVersions
-
-> Task :android:stripDebugDebugSymbols
-Unable to strip the following libraries, packaging them as they are: libgdx-freetype.so, libgdx.so. Run with --info option to learn more.
-
-> Task :android:packageDebug
-> Task :android:createDebugApkListingFileRedirect
-> Task :android:assembleDebug
-
-[Incubating] Problems report is available at: file:///home/runner/work/shattered-pixel-dungeon/shattered-pixel-dungeon/build/reports/problems/problems-report.html
-
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
-
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
-
-For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-
-BUILD SUCCESSFUL in 1m 26s
-46 actionable tasks: 46 executed
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
+BUILD FAILED in 9s
