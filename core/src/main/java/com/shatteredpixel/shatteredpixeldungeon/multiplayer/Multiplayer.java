@@ -618,7 +618,7 @@ public class Multiplayer {
 			hpSum += (long) c.HP * (c.id() + 1);
 		}
 		sb.append( " chars" ).append( n ).append( " pos" ).append( posSum ).append( " hp" ).append( hpSum );
-		sb.append( " heaps" ).append( Dungeon.level == null ? 0 : Dungeon.level.heaps.size() );
+		sb.append( " heaps" ).append( Dungeon.level == null ? 0 : Dungeon.level.heaps.valueList().size() );
 		return sb.toString();
 	}
 
