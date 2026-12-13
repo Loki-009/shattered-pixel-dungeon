@@ -596,6 +596,28 @@ public class Multiplayer {
 		return h;
 	}
 
+	/** A short line for the screen, so that a stuck game can be photographed and diagnosed. */
+	public static String debugText() {
+		StringBuilder sb = new StringBuilder();
+		Session s = Session.current;
+		sb.append( s == null ? "no session" : s.debugInfo() );
+		sb.append( " n" ).append( cmdCounter );
+		sb.append( " thr:" ).append( GameScene.actorThreadInfo() );
+		sb.append( " cur:" ).append( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.debugCurrent() );
+		if (finished) sb.append( " FIN" );
+		if (frozen) sb.append( " FROZEN" );
+		for (int i = 0; i < Dungeon.heroes.size(); i++) {
+			Hero h = Dungeon.heroes.get( i );
+			sb.append( "\n" ).append( i ).append( h == Dungeon.hero ? "*" : "" ).append( h.mpDead ? " dead" : "" )
+					.append( " c" ).append( h.queuedCommands.size() )
+					.append( " a" ).append( h.promptAnswers.size() )
+					.append( h.curAction == null ? "" : " " + h.curAction.getClass().getSimpleName() )
+					.append( h.resting ? " rest" : "" )
+					.append( " t" ).append( (int) h.cooldown() );
+		}
+		return sb.toString();
+	}
+
 	/** Called on the actor thread right after a hero carried out a command. */
 	public static void afterCommand( Hero hero ) {
 		cmdCounter++;

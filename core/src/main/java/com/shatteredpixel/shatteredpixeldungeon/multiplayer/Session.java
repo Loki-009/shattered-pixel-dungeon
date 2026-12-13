@@ -511,6 +511,40 @@ public class Session implements NetSocket.Listener {
 		}
 	}
 
+	public String debugInfo() {
+		return host ? "H seq" + seq : "G ap" + lastApplied + (syncing ? " SYNC" : "");
+	}
+
+	private int wdCounter = -1;
+	private int wdApplied = -1;
+	private long wdCounterAt = 0;
+	private long wdAppliedAt = 0;
+
+	/**
+	 * Guest only, called every frame by the screen. If the host keeps sending decisions but this phone does not
+	 * carry any out, the game here is stuck, so ask the host for a fresh copy.
+	 */
+	public void watchdog() {
+		if (host || !started || syncing || closed) return;
+		long now = System.currentTimeMillis();
+		if (Multiplayer.cmdCounter != wdCounter) {
+			wdCounter = Multiplayer.cmdCounter;
+			wdCounterAt = now;
+		}
+		int applied = lastApplied;
+		if (applied != wdApplied) {
+			wdApplied = applied;
+			wdAppliedAt = now;
+		}
+		if (now - wdAppliedAt < 3000 && now - wdCounterAt > 7000 && now - lastDesyncReport > 15000) {
+			lastDesyncReport = now;
+			Bundle b = new Bundle();
+			b.put( "t", "desync" );
+			send( b );
+			GLog.w( "This phone seems stuck. Repairing..." );
+		}
+	}
+
 	// ------------------------------------------------------------------ checking that phones agree
 
 	private static void trim( HashMap<Integer, Long> map ) {

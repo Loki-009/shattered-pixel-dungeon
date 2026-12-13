@@ -267,6 +267,15 @@ public abstract class Actor implements Bundlable {
 	
 	public static boolean keepActorThreadAlive = true;
 	
+	/** For the multiplayer debug line: who is acting, and whether it is waiting for an animation. */
+	public static String debugCurrent() {
+		Actor c = current;
+		if (c == null) return "-";
+		String s = c.getClass().getSimpleName();
+		if (c instanceof Char && ((Char) c).sprite != null && ((Char) c).sprite.isMoving) s += " moving";
+		return s;
+	}
+
 	public static void process() {
 		
 		boolean doNext;
@@ -307,7 +316,8 @@ public abstract class Actor implements Bundlable {
 					try {
 						synchronized (((Char)acting).sprite) {
 							if (((Char)acting).sprite.isMoving) {
-								((Char) acting).sprite.wait();
+								//(in multiplayer a stuck animation must never freeze the game for good)
+								((Char) acting).sprite.wait( Multiplayer.active ? 1500 : 0 );
 							}
 						}
 					} catch (InterruptedException e) {

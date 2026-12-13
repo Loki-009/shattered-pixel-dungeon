@@ -38,11 +38,15 @@ public class PartyStrip extends Component {
 	private ArrayList<Row> rows;
 	private HashSet<Integer> shownOffers;
 	private Hero followed;
+	private RenderedTextBlock debug;
+	private float debugTimer = 0;
 
 	@Override
 	protected void createChildren() {
 		rows = new ArrayList<>();
 		shownOffers = new HashSet<>();
+		debug = PixelScene.renderTextBlock( 5 );
+		add( debug );
 		for (Hero h : Dungeon.heroes) {
 			if (h == Dungeon.hero) continue;
 			Row r = new Row( h );
@@ -58,6 +62,8 @@ public class PartyStrip extends Component {
 			r.setRect( x, y, WIDTH, ROW - 1 );
 			y += ROW;
 		}
+		debug.maxWidth( 120 );
+		debug.setPos( x, y + 2 );
 		height = y - this.y;
 		width = WIDTH;
 	}
@@ -67,6 +73,14 @@ public class PartyStrip extends Component {
 		super.update();
 		Hero me = Dungeon.hero;
 		if (me == null) return;
+
+		com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session session = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
+		if (session != null) session.watchdog();
+		debugTimer -= com.watabou.noosa.Game.elapsed;
+		if (debugTimer <= 0) {
+			debugTimer = 0.5f;
+			debug.text( Multiplayer.debugText() );
+		}
 
 		int mine = Multiplayer.partyIndexOf( me );
 		for (final Multiplayer.Offer o : Multiplayer.offers) {
