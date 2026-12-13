@@ -224,6 +224,10 @@ public class Hero extends Char {
 	private int defenseSkill = 5;
 
 	public boolean ready = false;
+	//multiplayer: the screen accepts taps at any time (they are queued), so 'ready' is not a reliable sign of
+	//'my turn' there. These two flags take over its other jobs.
+	private boolean mpObserve = true;
+	private boolean mpReadyShown = false;
 	public boolean damageInterrupt = true;
 	public HeroAction curAction = null;
 	public HeroAction lastAction = null;
@@ -869,7 +873,8 @@ public class Hero extends Char {
 			buff(Endure.EndureTracker.class).endEnduring();
 		}
 		
-		if (!ready) {
+		if (!ready || (Multiplayer.active && mpObserve)) {
+			mpObserve = false;
 			if (!local || Multiplayer.active) {
 				//other players' heroes only need their own field of view, not our fog of war
 				Dungeon.level.updateFieldOfView(this, fieldOfView);
@@ -939,7 +944,7 @@ public class Hero extends Char {
 				next();
 			} else if (local) {
 				//(in multiplayer this branch runs again and again while waiting, only tell the screen once)
-				if (!Multiplayer.active || !ready) ready();
+				if (!Multiplayer.active || !mpReadyShown) { mpReadyShown = true; ready(); }
 			} else {
 				readyRemote();
 			}
@@ -965,6 +970,8 @@ public class Hero extends Char {
 			resting = false;
 			
 			ready = false;
+			mpObserve = true;
+			mpReadyShown = false;
 			
 			if (curAction instanceof HeroAction.Move) {
 				actResult = actMove( (HeroAction.Move)curAction );
@@ -1006,6 +1013,8 @@ public class Hero extends Char {
 	
 	public void busy() {
 		ready = false;
+		mpObserve = true;
+		mpReadyShown = false;
 	}
 
 	//quickslots of a hero controlled by another player (our own hero uses Dungeon.quickslot())

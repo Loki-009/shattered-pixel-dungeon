@@ -892,6 +892,11 @@ public class GameScene extends PixelScene {
 
 		super.update();
 
+		//in multiplayer the screen always accepts input; commands wait in the queue for the hero's turn
+		if (Multiplayer.active && Dungeon.hero.isAlive() && !Dungeon.hero.mpDead && !Multiplayer.finished) {
+			Dungeon.hero.ready = true;
+		}
+
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
 
 		if (!Emitter.freezeEmitters) {
