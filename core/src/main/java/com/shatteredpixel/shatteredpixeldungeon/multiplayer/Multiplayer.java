@@ -332,8 +332,28 @@ public class Multiplayer {
 	}
 
 	/** Waits (on the actor thread) for the next answer from this hero's player. */
+	/** what the game thread is waiting for right now (shown in the log header), or null */
+	public static volatile String waitReason = null;
+	public static volatile long waitSince = 0;
+
+	public static void setWait( String reason ) {
+		waitReason = reason;
+		waitSince = System.currentTimeMillis();
+	}
+
 	public static int awaitAnswer( Hero h ) {
 		int seq = h.mpPromptSeq;
+		setWait( "answer from hero" + partyIndexOf( h ) + " to question " + seq );
+		try {
+			return awaitAnswerInner( h, seq );
+		} finally {
+			long w = System.currentTimeMillis() - waitSince;
+			if (w > 10000) MpLog.add( "EVENT waited " + (w / 1000) + "s for " + waitReason );
+			waitReason = null;
+		}
+	}
+
+	private static int awaitAnswerInner( Hero h, int seq ) {
 		while (active) {
 			try {
 				Integer v = h.promptAnswers.poll( 200, TimeUnit.MILLISECONDS );
@@ -548,7 +568,16 @@ public class Multiplayer {
 	public static void onHeroDied( Hero h, Object cause ) {
 		h.mpDead = true;
 		h.curAction = null;
-		MpLog.add( "EVENT hero " + partyIndexOf( h ) + " died, depth " + Dungeon.depth + ", game time " + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
+		StringBuilder how = new StringBuilder();
+		StackTraceElement[] st = new Throwable().getStackTrace();
+		for (int i = 2; i < st.length && i < 9; i++) {
+			String c = st[i].getClassName();
+			how.append( c.substring( c.lastIndexOf( '.' ) + 1 ) ).append( '.' ).append( st[i].getMethodName() )
+					.append( ':' ).append( st[i].getLineNumber() ).append( i < 8 ? "<" : "" );
+		}
+		MpLog.add( "EVENT hero " + partyIndexOf( h ) + " died, depth " + Dungeon.depth + ", game time " + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now()
+				+ ", cause " + (cause == null ? "none" : cause instanceof Class ? ((Class<?>) cause).getSimpleName() : cause.getClass().getSimpleName())
+				+ " @" + h.pos + " thread " + Thread.currentThread().getName() + "\n        how: " + how );
 		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.n( nameOf( h ) + " has fallen." );
 		if (finished) return;
 
@@ -844,6 +873,8 @@ public class Multiplayer {
 		sb.append( " taps" ).append( tapCount ).append( ' ' ).append( tapInfo );
 		sb.append( " thr:" ).append( GameScene.actorThreadInfo() );
 		sb.append( " cur:" ).append( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.debugCurrent() );
+		String wr = waitReason;
+		if (wr != null) sb.append( " WAIT " ).append( (System.currentTimeMillis() - waitSince) / 1000 ).append( "s: " ).append( wr );
 		if (finished) sb.append( " FIN" );
 		if (frozen) sb.append( " FROZEN" );
 		for (int i = 0; i < Dungeon.heroes.size(); i++) {

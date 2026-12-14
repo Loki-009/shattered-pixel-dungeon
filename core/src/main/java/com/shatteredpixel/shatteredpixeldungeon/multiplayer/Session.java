@@ -571,6 +571,8 @@ public class Session implements NetSocket.Listener {
 		if (waitingForAnswerSince[idx] == 0) waitingForAnswerSince[idx] = now;
 		if (!playerConnected( idx ) || now - waitingForAnswerSince[idx] > ANSWER_TIMEOUT_MS) {
 			waitingForAnswerSince[idx] = 0;
+			MpLog.add( "EVENT no answer from player " + idx + " to question " + h.mpPromptSeq
+					+ (playerConnected( idx ) ? " for 60s" : " (not connected)") + ", cancelling it" );
 			decideAnswer( idx, Multiplayer.packAnswer( h.mpPromptSeq, Multiplayer.NO_ANSWER ) );
 		}
 	}
