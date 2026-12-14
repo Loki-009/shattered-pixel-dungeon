@@ -919,7 +919,6 @@ public class Hero extends Char {
 		
 		//In multiplayer a hero takes its next command from its queue, but only while it is waiting for input
 		//(never while resting or travelling: when a command happens to arrive must not change the game).
-		Multiplayer.checkHashTime();
 		boolean pollQueue = curAction == null && !resting && Multiplayer.takesQueuedActions(this);
 		if (pollQueue && (Multiplayer.finished || Multiplayer.frozen)) {
 			return false;

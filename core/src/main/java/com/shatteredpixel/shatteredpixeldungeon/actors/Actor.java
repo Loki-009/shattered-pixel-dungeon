@@ -314,6 +314,9 @@ public abstract class Actor implements Bundlable {
 			if  (current != null) {
 
 				now = current.time;
+				//multiplayer: the fingerprint of the game is taken here, between two actors, because this is the one
+				//moment that is exactly the same on every phone (no actor of the new time span has acted yet)
+				Multiplayer.checkHashTime();
 				Actor acting = current;
 
 				if (acting instanceof Char && ((Char) acting).sprite != null) {

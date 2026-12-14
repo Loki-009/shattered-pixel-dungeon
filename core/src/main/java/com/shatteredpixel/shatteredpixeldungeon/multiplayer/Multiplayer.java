@@ -881,7 +881,7 @@ public class Multiplayer {
 		int n = com.watabou.utils.Random.traceCount;
 		Object a = traceActor;
 		boolean isHero = a instanceof Hero;
-		if (n == 0 && !isHero) return; //mob turns that drew nothing cannot make the phones differ
+		if (n == 0) return; //turns that drew nothing cannot make the phones differ (hero polling is not the same on every phone)
 		//also note how long the turn took: when the phones disagree on that, the turn order drifts apart
 		String next = a instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Actor
 				? " nx" + Math.round( ((com.shatteredpixel.shatteredpixeldungeon.actors.Actor) a).cooldown() * 10 ) / 10f : "";
