@@ -733,6 +733,9 @@ public class Multiplayer {
 		if (maxX >= 0) {
 			com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.updateFog( minX, minY, maxX - minX + 1, maxY - minY + 1 );
 		}
+		//what a teammate's move uncovered (or what they just killed) shows up on this screen straight away,
+		//not only when our own hero next takes a turn
+		com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.afterObserve();
 	}
 
 	//what the last screen tap did (shown on the status line while we hunt for problems)
