@@ -239,6 +239,14 @@ public abstract class Actor implements Bundlable {
 		nextID = bundle.getInt( NEXTID );
 	}
 
+	public static int peekNextID(){
+		return nextID;
+	}
+
+	public static void setNextID( int id ){
+		nextID = id;
+	}
+
 	public static void resetNextID(){
 		nextID = 1;
 	}

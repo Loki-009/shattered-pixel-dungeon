@@ -894,6 +894,18 @@ public class GameScene extends PixelScene {
 		super.update();
 
 		com.watabou.utils.Random.routeRender = Multiplayer.active || Multiplayer.pendingParty != null;
+		if (com.watabou.noosa.MovieClip.completeGuard == null) {
+			com.watabou.noosa.MovieClip.completeGuard = new com.watabou.noosa.MovieClip.CompleteGuard() {
+				@Override
+				public void run( com.watabou.noosa.MovieClip clip, Runnable r ) {
+					if (clip instanceof CharSprite && ((CharSprite) clip).ch != null) {
+						Dungeon.runAsGame( ((CharSprite) clip).ch, r );
+					} else {
+						r.run();
+					}
+				}
+			};
+		}
 		if (Multiplayer.active) Multiplayer.watchStuckAnimation();
 
 		//in multiplayer the screen always accepts input; commands wait in the queue for the hero's turn

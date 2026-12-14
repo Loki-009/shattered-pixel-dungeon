@@ -85,7 +85,7 @@ public class Chains extends Group {
 
 			killAndErase();
 			if (callback != null) {
-				callback.call();
+				com.shatteredpixel.shatteredpixeldungeon.Dungeon.callAsGame( null, callback );
 			}
 
 		} else {

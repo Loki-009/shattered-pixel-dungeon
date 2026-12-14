@@ -194,6 +194,44 @@ public class Dungeon {
 	//the hero whose turn the game logic is resolving right now (only set on the actor thread)
 	public static volatile Hero simHero = null;
 	public static volatile Thread simThread = null;
+	//the same, for game logic the render thread runs at the end of an animation (see runAsGame)
+	public static volatile Hero renderSimHero = null;
+	public static volatile Thread renderSimThread = null;
+
+	/**
+	 * Multiplayer: an attack landing, a thrown item or a bolt arriving, a push ending... are game logic that SPD
+	 * runs on the render thread when the animation finishes. Run it as the acting character's turn, with random
+	 * numbers from the shared game generator, so every phone gets the same result.
+	 */
+	public static void callAsGame( com.shatteredpixel.shatteredpixeldungeon.actors.Actor actor, final com.watabou.utils.Callback cb ) {
+		if (cb == null) return;
+		runAsGame( actor, new Runnable() {
+			@Override
+			public void run() {
+				cb.call();
+			}
+		} );
+	}
+
+	public static void runAsGame( com.shatteredpixel.shatteredpixeldungeon.actors.Actor actor, Runnable r ) {
+		if (!Multiplayer.active || Thread.currentThread() != com.watabou.utils.Random.renderThread) {
+			r.run();
+			return;
+		}
+		if (actor == null) actor = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.currentActor();
+		Hero prevHero = renderSimHero;
+		Thread prevThread = renderSimThread;
+		renderSimHero = contextHeroFor( actor );
+		renderSimThread = Thread.currentThread();
+		com.watabou.utils.Random.simOnRender++;
+		try {
+			r.run();
+		} finally {
+			com.watabou.utils.Random.simOnRender--;
+			renderSimHero = prevHero;
+			renderSimThread = prevThread;
+		}
+	}
 	public static Level level;
 
 	//Game logic reads the hero through this, so that on the actor thread it sees the hero whose
@@ -201,6 +239,8 @@ public class Dungeon {
 	public static Hero hero() {
 		Hero s = simHero;
 		if (s != null && Thread.currentThread() == simThread) return s;
+		Hero r = renderSimHero;
+		if (r != null && Thread.currentThread() == renderSimThread) return r;
 		return hero;
 	}
 

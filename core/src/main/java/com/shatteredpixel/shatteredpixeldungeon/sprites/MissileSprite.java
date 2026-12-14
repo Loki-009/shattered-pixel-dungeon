@@ -181,7 +181,7 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 	public void onComplete( Tweener tweener ) {
 		kill();
 		if (callback != null) {
-			callback.call();
+			Dungeon.callAsGame( null, callback );
 		}
 	}
 }

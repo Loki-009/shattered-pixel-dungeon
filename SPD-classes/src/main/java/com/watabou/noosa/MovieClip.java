@@ -71,7 +71,17 @@ public class MovieClip extends Image {
 					}
 					finished = true;
 					if (listener != null) {
-						listener.onComplete( curAnim );
+						if (completeGuard != null) {
+							final Animation done = curAnim;
+							completeGuard.run( this, new Runnable() {
+								@Override
+								public void run() {
+									listener.onComplete( done );
+								}
+							} );
+						} else {
+							listener.onComplete( curAnim );
+						}
 						// This check can probably be removed
 						if (curAnim == null) {
 							return;
@@ -143,4 +153,10 @@ public class MovieClip extends Image {
 	public interface Listener {
 		void onComplete( Animation anim );
 	}
+
+	/** lets the game run what an animation triggers at its end as game logic (set by multiplayer) */
+	public interface CompleteGuard {
+		void run( MovieClip clip, Runnable r );
+	}
+	public static volatile CompleteGuard completeGuard = null;
 }

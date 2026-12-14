@@ -602,7 +602,13 @@ public class Multiplayer {
 		ch.sprite.mpAttackAt = 0;
 		MpLog.add( "EVENT stuck attack animation of " + ch.getClass().getSimpleName() + ", finishing it by hand" );
 		try {
-			ch.onAttackComplete();
+			final com.shatteredpixel.shatteredpixeldungeon.actors.Char stuck = ch;
+			Dungeon.runAsGame( stuck, new Runnable() {
+				@Override
+				public void run() {
+					stuck.onAttackComplete();
+				}
+			} );
 		} catch (RuntimeException e) {
 			MpLog.recordCrash( e );
 		}

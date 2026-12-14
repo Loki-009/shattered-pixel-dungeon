@@ -719,6 +719,8 @@ public class Session implements NetSocket.Listener {
 		env.put( "tb", Multiplayer.timeBase );
 		env.put( "gt", Multiplayer.timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		env.put( "gn", com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
+		//(saving hands out ids to actors that had none yet, after the game file noted the next id)
+		env.put( "nid", com.shatteredpixel.shatteredpixeldungeon.actors.Actor.peekNextID() );
 
 		//what is still waiting in the queues of every hero
 		synchronized (lock) {
@@ -864,6 +866,7 @@ public class Session implements NetSocket.Listener {
 			savedQuick = null;
 		}
 		Random.setBaseState( env.getLong( "rng" ) );
+		if (env.contains( "nid" )) com.shatteredpixel.shatteredpixeldungeon.actors.Actor.setNextID( env.getInt( "nid" ) );
 		Multiplayer.epoch = snapshotCounterReceived;
 		Multiplayer.resetHashClock();
 		MpLog.add( "RESTORED q" + env.getInt( "q" ) + " n" + env.getInt( "n" ) + " now" + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );

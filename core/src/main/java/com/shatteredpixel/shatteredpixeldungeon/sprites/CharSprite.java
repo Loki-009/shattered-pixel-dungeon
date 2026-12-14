@@ -578,7 +578,13 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	@Override
 	public void update() {
 		if (paused && ch != null && curAnim != null && !curAnim.looped && !finished){
-			listener.onComplete(curAnim);
+			final Animation done = curAnim;
+			Dungeon.runAsGame( ch, new Runnable() {
+				@Override
+				public void run() {
+					listener.onComplete(done);
+				}
+			} );
 			finished = true;
 		}
 		
@@ -816,7 +822,16 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	}
 
 	@Override
-	public void onComplete( Tweener tweener ) {
+	public void onComplete( final Tweener tweener ) {
+		Dungeon.runAsGame( ch, new Runnable() {
+			@Override
+			public void run() {
+				tweenerDone( tweener );
+			}
+		} );
+	}
+
+	private void tweenerDone( Tweener tweener ) {
 		if (tweener == jumpTweener) {
 
 			if (visible && Dungeon.level.water[ch.pos] && !ch.flying) {

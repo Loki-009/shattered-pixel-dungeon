@@ -45,6 +45,9 @@ public class Random {
 	public static volatile Thread renderThread = null;
 	//true from the moment a multiplayer game is being set up until it ends
 	public static volatile boolean routeRender = false;
+	//>0 while the render thread runs game logic (an attack landing, a thrown item arriving...): those draws
+	//belong to the game and must come from the shared generator. Only the render thread touches this.
+	public static volatile int simOnRender = 0;
 	private static final java.util.Random visualGen = new java.util.Random();
 
 	//Multiplayer debugging: while an actor takes its turn, remember how many numbers it drew and from where.
@@ -72,7 +75,7 @@ public class Random {
 
 	private static java.util.Random pick( boolean useGeneratorStack ) {
 		if (traceThread != null && Thread.currentThread() == traceThread) traceDraw();
-		if (routeRender && renderThread != null && Thread.currentThread() == renderThread && generators.size() == 1) return visualGen;
+		if (routeRender && simOnRender == 0 && renderThread != null && Thread.currentThread() == renderThread && generators.size() == 1) return visualGen;
 		return useGeneratorStack ? generators.peekFirst() : generators.peekLast();
 	}
 
