@@ -232,6 +232,15 @@ public class Multiplayer {
 		//the question this action may ask comes back after a round trip to the host: a tap on the map in the
 		//meantime is the answer to it, not a command to walk there
 		//(only for actions that ask for a target; eating or drinking never needs a tap on the map)
+		//one item action at a time: while the last one has not come back from the host, more presses would only
+		//pile up commands (and their questions) that get answered in the wrong order
+		long nowMs = System.currentTimeMillis();
+		if (pendingExec && nowMs - pendingExecSince < 10000) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Still waiting for your last action..." );
+			return;
+		}
+		pendingExec = true;
+		pendingExecSince = nowMs;
 		boolean asksForTarget = "THROW".equals( a ) || "ZAP".equals( a ) || "CAST".equals( a ) || "SHOOT".equals( a );
 		execPendingUntil = asksForTarget ? System.currentTimeMillis() + 1500 : 0;
 		earlyCell = -1;
@@ -239,6 +248,8 @@ public class Multiplayer {
 	}
 
 	public static volatile long execPendingUntil = 0;
+	public static volatile boolean pendingExec = false;
+	public static volatile long pendingExecSince = 0;
 	public static volatile int earlyCell = -1;
 
 	/** Called for a tap on the map while no question is on screen. Returns true if the tap was kept for the coming question. */
@@ -356,8 +367,12 @@ public class Multiplayer {
 				@Override
 				public void call() {
 					GameScene.selectCell( new CellSelector.Listener() {
+						private boolean answered = false;
 						@Override
 						public void onSelect( Integer cell ) {
+							//(after a tap the screen puts the normal tap handler back, which "cancels" this one too)
+							if (answered) return;
+							answered = true;
 							sendAnswer( cell == null ? NO_ANSWER : cell, seq );
 						}
 

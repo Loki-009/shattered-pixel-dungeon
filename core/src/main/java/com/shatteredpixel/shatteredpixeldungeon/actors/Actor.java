@@ -359,8 +359,14 @@ public abstract class Actor implements Bundlable {
 					try {
 						synchronized (((Char)acting).sprite) {
 							if (((Char)acting).sprite.isMoving) {
+								long w0 = System.currentTimeMillis();
 								//(in multiplayer a stuck animation must never freeze the game for good)
 								((Char) acting).sprite.wait( Multiplayer.active ? 1500 : 0 );
+								long w = System.currentTimeMillis() - w0;
+								if (Multiplayer.active && w > 1000) {
+									com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "EVENT waited " + w + "ms for "
+											+ acting.getClass().getSimpleName() + "#" + acting.id + " to finish moving" );
+								}
 							}
 						}
 					} catch (InterruptedException e) {
@@ -405,10 +411,19 @@ public abstract class Actor implements Bundlable {
 					//signals to the gamescene that actor processing is finished for now
 					Thread.currentThread().notify();
 					
+					Actor waitingOn = current;
+					long w0 = System.currentTimeMillis();
 					try {
 						Thread.currentThread().wait();
 					} catch (InterruptedException e) {
 						interrupted = true;
+					}
+					long w = System.currentTimeMillis() - w0;
+					//(heroes waiting for their player are normal; anything else waiting this long is an animation)
+					if (Multiplayer.active && w > 2000 && waitingOn != null
+							&& !(waitingOn instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero)) {
+						com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "EVENT game waited " + w + "ms on "
+								+ waitingOn.getClass().getSimpleName() + "#" + waitingOn.id );
 					}
 				}
 			}

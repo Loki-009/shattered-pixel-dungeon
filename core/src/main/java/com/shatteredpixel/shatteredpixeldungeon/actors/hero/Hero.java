@@ -932,6 +932,7 @@ public class Hero extends Char {
 				mpLoggedWait = false;
 				com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "consume#" + Multiplayer.cmdCounter + " hero" + Multiplayer.partyIndexOf( this ) + " type" + command.type + " t" + Actor.now() + " @" + pos + " r" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ));
 				Multiplayer.checkHashAtCommand();
+				if (command.type == Command.EXEC && this == Dungeon.hero) Multiplayer.pendingExec = false;
 				Multiplayer.apply(this, command);
 				Multiplayer.afterCommand(this);
 				if (curAction == null) {
