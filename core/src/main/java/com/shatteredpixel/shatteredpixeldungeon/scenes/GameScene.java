@@ -781,7 +781,8 @@ public class GameScene extends PixelScene {
 		fadeIn();
 
 		//re-show WndResurrect if needed
-		if (!Dungeon.hero.isAlive()){
+		//(in multiplayer a fallen hero keeps watching; the party decides when the run is over)
+		if (!Dungeon.hero.isAlive() && !Multiplayer.active){
 			//check if hero has an unblessed ankh
 			Ankh ankh = null;
 			for (Ankh i : Dungeon.hero.belongings.getAllItems(Ankh.class)){

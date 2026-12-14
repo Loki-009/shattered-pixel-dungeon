@@ -202,6 +202,8 @@ public abstract class Actor implements Bundlable {
 		if (Dungeon.hero() != null && all.contains( Dungeon.hero() )) {
 			Statistics.duration += min;
 		}
+		//multiplayer: remember how much was taken off, so that game time stays comparable between phones
+		Multiplayer.timeBase += min;
 		now -= min;
 	}
 	

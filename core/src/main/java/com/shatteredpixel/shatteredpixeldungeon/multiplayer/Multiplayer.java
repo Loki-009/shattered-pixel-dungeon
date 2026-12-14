@@ -144,6 +144,7 @@ public class Multiplayer {
 		}
 
 		myPlayerId = p.myIndex;
+		timeBase = 0;
 		finished = false;
 		restoring = false;
 		frozen = false;
@@ -559,6 +560,7 @@ public class Multiplayer {
 	private static boolean confirmStairs( Hero taker, com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition ) {
 		boolean down = transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_EXIT
 				|| transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT;
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "Waiting for everybody to say yes at the stairs..." );
 		final String question = nameOf( taker ) + " is at the " + (down ? "stairs down" : "stairs up")
 				+ ". The whole party goes with them. Is everybody ready?";
 		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
@@ -631,9 +633,10 @@ public class Multiplayer {
 			@Override
 			public void call() {
 				if (!(com.watabou.noosa.Game.scene() instanceof GameScene)) return;
-				GameScene.show( new WndOptions( "Game over", message, "Back to the menu" ) {
+				GameScene.show( new WndOptions( "Game over", message, "Keep watching", "Back to the menu" ) {
 					@Override
 					protected void onSelect( int index ) {
+						if (index == 0) return;
 						end();
 						ShatteredPixelDungeon.switchNoFade( com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene.class );
 					}
@@ -784,6 +787,12 @@ public class Multiplayer {
 		cmdCounter++;
 	}
 
+	/**
+	 * Game time that was taken off by Actor.fixTime (on floor changes and repairs). timeBase + Actor.now() is the
+	 * same number on every phone, even though each phone's own clock may have been shifted by different amounts.
+	 */
+	public static volatile float timeBase = 0;
+
 	private static int lastHashBucket = -1;
 	/** counts the snapshots that were sent; a check is only compared with the same count on the other phone */
 	public static volatile int epoch = 0;
@@ -795,7 +804,7 @@ public class Multiplayer {
 	public static void checkHashTime() {
 		Session s = Session.current;
 		if (!active || s == null || frozen || restoring) return;
-		int bucket = (int) (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() / 20f);
+		int bucket = (int) ((timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now()) / 20f);
 		if (lastHashBucket < 0) {
 			//after a floor change or a repair: start counting from here, nothing is compared yet
 			lastHashBucket = bucket;

@@ -88,6 +88,8 @@ public class Session implements NetSocket.Listener {
 
 	private final HashMap<Integer, Long> myHashes = new HashMap<>();
 	private final HashMap<Integer, Long> hostHashes = new HashMap<>();
+	private final HashMap<Integer, String> myParts = new HashMap<>();
+	private final HashMap<Integer, String> hostParts = new HashMap<>();
 	private long lastDesyncReport = 0;
 
 	private volatile boolean snapshotPending = false;
@@ -629,16 +631,19 @@ public class Session implements NetSocket.Listener {
 
 	/** Called on the actor thread every few commands with a fingerprint of the game. */
 	public void noteHash( int n, long hash ) {
-		MpLog.add( "hash n" + n + " " + Multiplayer.hashParts() );
+		final String parts = Multiplayer.hashParts();
+		MpLog.add( "hash n" + n + " " + parts );
 		if (host) {
 			Bundle b = new Bundle();
 			b.put( "t", "hash" );
 			b.put( "n", n );
 			b.put( "h", hash );
+			b.put( "p", parts );
 			send( b );
 		} else {
 			synchronized (lock) {
 				myHashes.put( n, hash );
+				myParts.put( n, parts );
 				trim( myHashes );
 				compareHash( n );
 			}
@@ -653,7 +658,7 @@ public class Session implements NetSocket.Listener {
 		myHashes.remove( n );
 		hostHashes.remove( n );
 		if (!mine.equals( theirs )) {
-			MpLog.add( "HASH MISMATCH at n" + n );
+			MpLog.add( "HASH MISMATCH at n" + n + "\n        mine: " + myParts.get( n ) + "\n        host: " + hostParts.get( n ) );
 			long now = System.currentTimeMillis();
 			if (now - lastDesyncReport > 15000) {
 				lastDesyncReport = now;
@@ -700,6 +705,7 @@ public class Session implements NetSocket.Listener {
 		env.put( "level", FileUtils.bundleFromFile( GamesInProgress.depthFile( slot, Dungeon.depth, Dungeon.branch ) ) );
 		env.put( "rng", Random.baseState() );
 		env.put( "n", Multiplayer.cmdCounter );
+		env.put( "tb", Multiplayer.timeBase );
 
 		//what is still waiting in the queues of every hero
 		synchronized (lock) {
@@ -811,6 +817,8 @@ public class Session implements NetSocket.Listener {
 		FileUtils.bundleToFile( GamesInProgress.gameFile( slot ), game );
 		FileUtils.bundleToFile( GamesInProgress.depthFile( slot, game.getInt( "depth" ), game.getInt( "branch" ) ), env.getBundle( "level" ) );
 		pendingSnapshot = env;
+		//the repair shifts this phone's clock the same way the host's was shifted
+		Multiplayer.timeBase = env.getFloat( "tb" );
 
 		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 			@Override
@@ -849,6 +857,8 @@ public class Session implements NetSocket.Listener {
 		synchronized (lock) {
 			myHashes.clear();
 			hostHashes.clear();
+			myParts.clear();
+			hostParts.clear();
 			for (int i = 0; i < Dungeon.heroes.size(); i++) {
 				Hero h = Dungeon.heroes.get( i );
 				String[] cmds = env.getStringArray( "c" + i );
@@ -958,6 +968,14 @@ public class Session implements NetSocket.Listener {
 					if (p != null) {
 						if (started) {
 							p.connected = false;
+							final String who = p.name;
+							MpLog.add( "EVENT player left: " + who );
+							ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+								@Override
+								public void call() {
+									GLog.n( who + " lost the connection. The game goes on without them." );
+								}
+							} );
 						} else {
 							players.remove( p );
 						}
@@ -1055,6 +1073,7 @@ public class Session implements NetSocket.Listener {
 				if (!host) {
 					synchronized (lock) {
 						hostHashes.put( b.getInt( "n" ), b.getLong( "h" ) );
+						if (b.contains( "p" )) hostParts.put( b.getInt( "n" ), b.getString( "p" ) );
 						compareHash( b.getInt( "n" ) );
 						trim( hostHashes );
 					}
