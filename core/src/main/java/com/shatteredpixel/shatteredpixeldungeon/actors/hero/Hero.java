@@ -1994,7 +1994,9 @@ public class Hero extends Char {
 			else if (path.getLast() != target)
 				newPath = true;
 			else {
-				if (!Dungeon.level.passable[path.get(0)] || Actor.findChar(path.get(0)) != null) {
+				Char inTheWay = Actor.findChar(path.get(0));
+				if (!Dungeon.level.passable[path.get(0)]
+						|| (inTheWay != null && !Multiplayer.walkThrough(this, inTheWay))) {
 					newPath = true;
 				}
 			}

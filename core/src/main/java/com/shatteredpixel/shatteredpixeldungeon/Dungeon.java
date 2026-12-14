@@ -1224,6 +1224,8 @@ public class Dungeon {
 
 		if (chars) {
 			for (Char c : Actor.chars()) {
+				//co-op: heroes can walk through each other
+				if (Multiplayer.walkThrough( ch, c )) continue;
 				if (vis[c.pos]) {
 					passable[c.pos] = false;
 				}

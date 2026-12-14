@@ -490,6 +490,12 @@ public class Multiplayer {
 		return active && p != null && p.mode == MODE_COOP;
 	}
 
+	/** co-op: a hero may step onto a cell a teammate stands on (but never stop there on purpose) */
+	public static boolean walkThrough( com.shatteredpixel.shatteredpixeldungeon.actors.Char mover,
+									   com.shatteredpixel.shatteredpixeldungeon.actors.Char other ) {
+		return mover != other && mover instanceof Hero && other instanceof Hero && coop();
+	}
+
 	public static boolean pvp() {
 		Party p = party;
 		return active && p != null && p.mode != MODE_COOP;
