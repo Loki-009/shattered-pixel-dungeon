@@ -879,7 +879,8 @@ public class Hero extends Char {
 			buff(Endure.EndureTracker.class).endEnduring();
 		}
 		
-		if (!ready || (Multiplayer.active && mpObserve)) {
+		//(multiplayer: every turn, so it never depends on what happened before a repair)
+		if (!ready || Multiplayer.active) {
 			mpObserve = false;
 			if (!local || Multiplayer.active) {
 				//other players' heroes only need their own field of view, not our fog of war
@@ -1052,6 +1053,59 @@ public class Hero extends Char {
 	}
 
 	//like ready(), but for a hero controlled by another player: nothing on our screen changes
+	/** multiplayer repair: what this hero is in the middle of, which a save file does not keep */
+	public void mpSaveState( com.watabou.utils.Bundle b, String k ) {
+		if (curAction != null) {
+			b.put( k + "act", curAction.getClass().getSimpleName() );
+			b.put( k + "dst", curAction.dst );
+			Char c = curAction instanceof HeroAction.Interact ? ((HeroAction.Interact) curAction).ch
+					: curAction instanceof HeroAction.Attack ? ((HeroAction.Attack) curAction).target : null;
+			if (c != null) b.put( k + "ch", c.id() );
+		}
+		b.put( k + "rest", resting );
+		b.put( k + "cst", canSelfTrample );
+		b.put( k + "di", damageInterrupt );
+		b.put( k + "wp", waitOrPickup );
+		int[] ve = new int[visibleEnemies.size()];
+		for (int i = 0; i < ve.length; i++) ve[i] = visibleEnemies.get( i ).id();
+		b.put( k + "ve", ve );
+	}
+
+	public void mpRestoreState( com.watabou.utils.Bundle b, String k ) {
+		if (!b.contains( k + "rest" )) return;
+		curAction = null;
+		if (b.contains( k + "act" )) {
+			String a = b.getString( k + "act" );
+			int dst = b.getInt( k + "dst" );
+			Char c = b.contains( k + "ch" ) ? (Char) Actor.findById( b.getInt( k + "ch" ) ) : null;
+			switch (a) {
+				case "Move": curAction = new HeroAction.Move( dst ); break;
+				case "PickUp": curAction = new HeroAction.PickUp( dst ); break;
+				case "OpenChest": curAction = new HeroAction.OpenChest( dst ); break;
+				case "Buy": curAction = new HeroAction.Buy( dst ); break;
+				case "Unlock": curAction = new HeroAction.Unlock( dst ); break;
+				case "LvlTransition": curAction = new HeroAction.LvlTransition( dst ); break;
+				case "Mine": curAction = new HeroAction.Mine( dst ); break;
+				case "Alchemy": curAction = new HeroAction.Alchemy( dst ); break;
+				case "Interact": if (c != null) curAction = new HeroAction.Interact( c ); break;
+				case "Attack": if (c != null) curAction = new HeroAction.Attack( c ); break;
+			}
+		}
+		resting = b.getBoolean( k + "rest" );
+		canSelfTrample = b.getBoolean( k + "cst" );
+		damageInterrupt = b.getBoolean( k + "di" );
+		waitOrPickup = b.getBoolean( k + "wp" );
+		ArrayList<Mob> ve = new ArrayList<>();
+		int[] ids = b.getIntArray( k + "ve" );
+		if (ids != null) {
+			for (int id : ids) {
+				Actor m = Actor.findById( id );
+				if (m instanceof Mob) ve.add( (Mob) m );
+			}
+		}
+		visibleEnemies = ve;
+	}
+
 	private void readyRemote() {
 		if (sprite != null && sprite.looping()) sprite.idle();
 		curAction = null;
@@ -1990,6 +2044,10 @@ public class Hero extends Char {
 		} else {
 
 			boolean newPath = false;
+			if (Multiplayer.active) {
+				//a remembered route is not copied when a phone is repaired, so always plan afresh
+				path = null;
+			}
 			if (path == null || path.isEmpty() || !Dungeon.level.adjacent(pos, path.getFirst()))
 				newPath = true;
 			else if (path.getLast() != target)

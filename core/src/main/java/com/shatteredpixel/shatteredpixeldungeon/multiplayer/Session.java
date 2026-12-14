@@ -719,6 +719,7 @@ public class Session implements NetSocket.Listener {
 		env.put( "tb", Multiplayer.timeBase );
 		env.put( "gt", Multiplayer.timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		env.put( "gn", com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpStoreTimes( env );
 		//(saving hands out ids to actors that had none yet, after the game file noted the next id)
 		env.put( "nid", com.shatteredpixel.shatteredpixeldungeon.actors.Actor.peekNextID() );
 
@@ -739,6 +740,7 @@ public class Session implements NetSocket.Listener {
 				for (Integer a : h.promptAnswers) answers[k++] = a;
 				env.put( "a" + i, answers );
 				env.put( "ps" + i, h.mpPromptSeq );
+				h.mpSaveState( env, "h" + i );
 			}
 		}
 
@@ -848,8 +850,9 @@ public class Session implements NetSocket.Listener {
 		Bundle env = pendingSnapshot;
 		pendingSnapshot = null;
 		if (env == null) return;
+		//every actor's turn time, and the clock itself, exactly as on the host
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpRestoreTimes( env );
 		//game time must read the same as on the host: absolute host time minus this phone's own clock
-		//Actor.now() is not set yet here, so use the host's own reading of it
 		Multiplayer.timeBase = env.getFloat( "gt" ) - env.getFloat( "gn" );
 		if (savedQuick != null && Dungeon.hero != null) {
 			Dungeon.quickslot.reset();
@@ -891,6 +894,7 @@ public class Session implements NetSocket.Listener {
 					}
 				}
 				if (env.contains( "ps" + i )) h.mpPromptSeq = env.getInt( "ps" + i );
+				h.mpRestoreState( env, "h" + i );
 				int[] answers = env.getIntArray( "a" + i );
 				if (answers != null) {
 					for (int a : answers) h.promptAnswers.add( a );

@@ -658,6 +658,9 @@ public abstract class Mob extends Char {
 
 			}
 
+			//multiplayer: a remembered route is not copied when a phone is repaired, so always plan afresh
+			if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) newPath = true;
+
 			//checks if the next cell along the current path can be stepped into
 			if (!newPath) {
 				int nextCell = path.removeFirst();

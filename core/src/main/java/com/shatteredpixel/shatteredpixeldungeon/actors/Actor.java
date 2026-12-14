@@ -239,6 +239,32 @@ public abstract class Actor implements Bundlable {
 		nextID = bundle.getInt( NEXTID );
 	}
 
+	/** multiplayer repair: every actor's exact turn time, so the repaired phone schedules turns like the host */
+	public static synchronized void mpStoreTimes( com.watabou.utils.Bundle b ){
+		java.util.ArrayList<Actor> list = new java.util.ArrayList<>();
+		for (Actor a : all) if (a.id > 0) list.add( a );
+		int[] idArr = new int[list.size()];
+		float[] timeArr = new float[list.size()];
+		for (int i = 0; i < list.size(); i++) {
+			idArr[i] = list.get( i ).id;
+			timeArr[i] = list.get( i ).time;
+		}
+		b.put( "tids", idArr );
+		b.put( "ttimes", timeArr );
+		b.put( "tnow", now );
+	}
+
+	public static synchronized void mpRestoreTimes( com.watabou.utils.Bundle b ){
+		if (!b.contains( "tids" )) return;
+		int[] idArr = b.getIntArray( "tids" );
+		float[] timeArr = b.getFloatArray( "ttimes" );
+		for (int i = 0; i < idArr.length && i < timeArr.length; i++) {
+			Actor a = ids.get( idArr[i] );
+			if (a != null && all.contains( a )) a.time = timeArr[i];
+		}
+		now = b.getFloat( "tnow" );
+	}
+
 	public static int peekNextID(){
 		return nextID;
 	}
