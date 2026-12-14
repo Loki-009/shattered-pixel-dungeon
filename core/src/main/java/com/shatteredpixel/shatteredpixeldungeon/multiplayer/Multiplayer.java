@@ -935,18 +935,27 @@ public class Multiplayer {
 		return "same for the first " + n + " entries (mine " + a.length + ", host " + b.length + ")";
 	}
 
+	/** old game-time based check: no longer used (phones could land one step apart at a time boundary) */
 	public static void checkHashTime() {
+	}
+
+	/**
+	 * Called the moment a hero picks up a command, before applying it. Every phone has played exactly the same
+	 * commands in the same order by then, so the game must look identical everywhere at this point.
+	 */
+	public static void checkHashAtCommand() {
 		Session s = Session.current;
 		if (!active || s == null || frozen || restoring) return;
-		int bucket = (int) ((timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now()) / 20f);
+		int n = cmdCounter;
 		if (lastHashBucket < 0) {
 			//after a floor change or a repair: start counting from here, nothing is compared yet
-			lastHashBucket = bucket;
+			lastHashBucket = n / 15;
 			return;
 		}
+		int bucket = n / 15;
 		if (bucket == lastHashBucket) return;
 		lastHashBucket = bucket;
-		if (bucket > 0) s.noteHash( epoch * 10000000 + Dungeon.depth * 100000 + bucket, stateHash() );
+		s.noteHash( epoch * 10000000 + Dungeon.depth * 100000 + bucket, stateHash() );
 	}
 
 	/** call after a level change or a resync, when game time restarts or jumps */

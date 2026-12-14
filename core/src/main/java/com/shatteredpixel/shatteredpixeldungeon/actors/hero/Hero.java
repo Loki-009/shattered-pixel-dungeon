@@ -930,6 +930,7 @@ public class Hero extends Char {
 				if (session != null) session.noteCommandConsumed(this);
 				mpLoggedWait = false;
 				com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "consume hero" + Multiplayer.partyIndexOf( this ) + " type" + command.type + " t" + Actor.now() );
+				Multiplayer.checkHashAtCommand();
 				Multiplayer.apply(this, command);
 				Multiplayer.afterCommand(this);
 				if (curAction == null) {
