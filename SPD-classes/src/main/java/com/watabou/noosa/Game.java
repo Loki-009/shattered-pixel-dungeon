@@ -266,6 +266,7 @@ public class Game implements ApplicationListener {
 	}
 
 	protected void update() {
+		com.watabou.utils.Random.renderThread = Thread.currentThread();
 		//game will not process more than 200ms of graphics time per frame
 		float frameDelta = Math.min(0.2f, Gdx.graphics.getDeltaTime());
 		Game.elapsed = Game.timeScale * frameDelta;

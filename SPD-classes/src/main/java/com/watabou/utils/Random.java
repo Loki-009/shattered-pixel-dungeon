@@ -43,6 +43,8 @@ public class Random {
 	//generator that decides the game, or the phones would drift apart. Code running on the render thread
 	//gets its own generator instead (unless a seeded generator was deliberately pushed).
 	public static volatile Thread renderThread = null;
+	//true from the moment a multiplayer game is being set up until it ends
+	public static volatile boolean routeRender = false;
 	private static final java.util.Random visualGen = new java.util.Random();
 
 	//Multiplayer debugging: while an actor takes its turn, remember how many numbers it drew and from where.
@@ -70,7 +72,7 @@ public class Random {
 
 	private static java.util.Random pick( boolean useGeneratorStack ) {
 		if (traceThread != null && Thread.currentThread() == traceThread) traceDraw();
-		if (renderThread != null && Thread.currentThread() == renderThread && generators.size() == 1) return visualGen;
+		if (routeRender && renderThread != null && Thread.currentThread() == renderThread && generators.size() == 1) return visualGen;
 		return useGeneratorStack ? generators.peekFirst() : generators.peekLast();
 	}
 

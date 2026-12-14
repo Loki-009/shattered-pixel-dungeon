@@ -363,6 +363,7 @@ public class Session implements NetSocket.Listener {
 	private void beginGame( final Multiplayer.Party party ) {
 		started = true;
 		status = "Starting...";
+		com.watabou.utils.Random.routeRender = true;
 		Multiplayer.pendingParty = party;
 		bump();
 		ShatteredPixelDungeon.runOnRenderThread( new Callback() {

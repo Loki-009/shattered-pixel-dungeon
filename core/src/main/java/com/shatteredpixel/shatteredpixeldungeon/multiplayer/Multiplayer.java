@@ -168,6 +168,7 @@ public class Multiplayer {
 	}
 
 	public static void end() {
+		com.watabou.utils.Random.routeRender = false;
 		active = false;
 		finished = false;
 		restoring = false;
