@@ -231,7 +231,9 @@ public class Multiplayer {
 		if (index < 0) return;
 		//the question this action may ask comes back after a round trip to the host: a tap on the map in the
 		//meantime is the answer to it, not a command to walk there
-		execPendingUntil = System.currentTimeMillis() + 1500;
+		//(only for actions that ask for a target; eating or drinking never needs a tap on the map)
+		boolean asksForTarget = "THROW".equals( a ) || "ZAP".equals( a ) || "CAST".equals( a ) || "SHOOT".equals( a );
+		execPendingUntil = asksForTarget ? System.currentTimeMillis() + 1500 : 0;
 		earlyCell = -1;
 		submit( Command.exec( index, a ) );
 	}
