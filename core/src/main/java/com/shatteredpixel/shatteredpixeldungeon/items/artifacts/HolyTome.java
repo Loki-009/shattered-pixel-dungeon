@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.ClericSpell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.GuidingLight;
@@ -89,7 +90,21 @@ public class HolyTome extends Artifact {
 			else if (cursed)       GLog.i( Messages.get(this, "cursed") );
 			else {
 
-				GameScene.show(new WndClericSpells(this, hero, false));
+				if (Multiplayer.active) {
+					//(windows must be built on the render thread, and only the owner gets one)
+					if (hero.isLocalHero()) {
+						final HolyTome tome = this;
+						final Hero h = hero;
+						com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.runOnRenderThread( new com.watabou.utils.Callback() {
+							@Override
+							public void call() {
+								GameScene.show(new WndClericSpells(tome, h, false));
+							}
+						} );
+					}
+				} else {
+					GameScene.show(new WndClericSpells(this, hero, false));
+				}
 
 			}
 
