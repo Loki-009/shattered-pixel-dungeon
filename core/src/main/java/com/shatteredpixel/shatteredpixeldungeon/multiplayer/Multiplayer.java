@@ -822,6 +822,9 @@ public class Multiplayer {
 	//Every actor turn leaves one entry: game time, who acted, where, and the random generator before > after.
 	//When the phones disagree, the first entry that differs says which turn drew a different number of random values.
 	private static final java.util.ArrayList<String> trace = new java.util.ArrayList<>();
+	private static final java.util.ArrayList<String> traceSiteList = new java.util.ArrayList<>();
+	/** The call sites that go with the entries of the trace last handed out by takeTrace (this phone only). */
+	public static java.util.ArrayList<String> lastTakenSites = new java.util.ArrayList<>();
 
 	public static String traceBefore( Object actor ) {
 		if (!active) return null;
@@ -833,16 +836,25 @@ public class Multiplayer {
 		if (actor instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Char) {
 			pos = ((com.shatteredpixel.shatteredpixeldungeon.actors.Char) actor).pos;
 		}
+		com.watabou.utils.Random.traceSites.clear();
+		com.watabou.utils.Random.traceCount = 0;
+		com.watabou.utils.Random.traceThread = Thread.currentThread();
 		return Math.round( (timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now()) * 10 ) / 10f
 				+ " " + who + "#" + id + "@" + pos + " " + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL );
 	}
 
 	public static void traceAfter( String mark ) {
+		com.watabou.utils.Random.traceThread = null;
 		if (mark == null) return;
-		String e = mark + ">" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL );
+		int n = com.watabou.utils.Random.traceCount;
+		if (n == 0) return; //turns that drew nothing cannot make the phones differ
+		String e = mark + ">" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ) + " n" + n;
+		StringBuilder sites = new StringBuilder();
+		for (String x : com.watabou.utils.Random.traceSites) sites.append( x ).append( " | " );
 		synchronized (trace) {
 			trace.add( e );
-			if (trace.size() > 400) trace.remove( 0 );
+			traceSiteList.add( sites.toString() );
+			if (trace.size() > 3000) { trace.remove( 0 ); traceSiteList.remove( 0 ); }
 		}
 	}
 
@@ -851,13 +863,15 @@ public class Multiplayer {
 		synchronized (trace) {
 			StringBuilder sb = new StringBuilder();
 			for (String e : trace) sb.append( e ).append( ';' );
+			lastTakenSites = new java.util.ArrayList<>( traceSiteList );
 			trace.clear();
+			traceSiteList.clear();
 			return sb.toString();
 		}
 	}
 
 	/** Describes where two traces first disagree. */
-	public static String compareTraces( String mine, String host ) {
+	public static String compareTraces( String mine, String host, java.util.ArrayList<String> mySites ) {
 		if (mine == null || host == null) return "(no trace to compare)";
 		String[] a = mine.split( ";" ), b = host.split( ";" );
 		int n = Math.min( a.length, b.length );
@@ -866,6 +880,7 @@ public class Multiplayer {
 				StringBuilder sb = new StringBuilder( "first difference at entry " + i + " of " + a.length + "/" + b.length + ":\n" );
 				for (int j = Math.max( 0, i - 2 ); j <= Math.min( n - 1, i + 1 ); j++) {
 					sb.append( "          mine: " ).append( a[j] ).append( "\n" );
+					if (j == i && mySites != null && j < mySites.size()) sb.append( "                my draws: " ).append( mySites.get( j ) ).append( "\n" );
 					sb.append( "          host: " ).append( b[j] ).append( "\n" );
 				}
 				return sb.toString();
@@ -891,7 +906,7 @@ public class Multiplayer {
 	/** call after a level change or a resync, when game time restarts or jumps */
 	public static void resetHashClock() {
 		lastHashBucket = -1;
-		synchronized (trace) { trace.clear(); }
+		synchronized (trace) { trace.clear(); traceSiteList.clear(); }
 	}
 
 	// ------------------------------------------------------------------ trading items between heroes

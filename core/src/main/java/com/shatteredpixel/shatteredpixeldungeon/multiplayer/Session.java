@@ -91,6 +91,7 @@ public class Session implements NetSocket.Listener {
 	private final HashMap<Integer, String> myParts = new HashMap<>();
 	private final HashMap<Integer, String> hostParts = new HashMap<>();
 	private final HashMap<Integer, String> myTrace = new HashMap<>();
+	private final HashMap<Integer, java.util.ArrayList<String>> mySites = new HashMap<>();
 	private final HashMap<Integer, String> hostTrace = new HashMap<>();
 	private long lastDesyncReport = 0;
 
@@ -649,6 +650,8 @@ public class Session implements NetSocket.Listener {
 				myHashes.put( n, hash );
 				myParts.put( n, parts );
 				myTrace.put( n, tr );
+				mySites.put( n, Multiplayer.lastTakenSites );
+				if (mySites.size() > 12) mySites.clear();
 				if (myTrace.size() > 12) myTrace.clear();
 				trim( myHashes );
 				compareHash( n );
@@ -665,7 +668,7 @@ public class Session implements NetSocket.Listener {
 		hostHashes.remove( n );
 		if (!mine.equals( theirs )) {
 			MpLog.add( "HASH MISMATCH at n" + n + "\n        mine: " + myParts.get( n ) + "\n        host: " + hostParts.get( n )
-					+ "\n        trace: " + Multiplayer.compareTraces( myTrace.get( n ), hostTrace.get( n ) ) );
+					+ "\n        trace: " + Multiplayer.compareTraces( myTrace.get( n ), hostTrace.get( n ), mySites.get( n ) ) );
 			long now = System.currentTimeMillis();
 			if (now - lastDesyncReport > 15000) {
 				lastDesyncReport = now;

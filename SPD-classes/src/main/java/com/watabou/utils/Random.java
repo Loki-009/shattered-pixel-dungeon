@@ -45,7 +45,31 @@ public class Random {
 	public static volatile Thread renderThread = null;
 	private static final java.util.Random visualGen = new java.util.Random();
 
+	//Multiplayer debugging: while an actor takes its turn, remember how many numbers it drew and from where.
+	public static volatile Thread traceThread = null;
+	public static int traceCount = 0;
+	public static final java.util.ArrayList<String> traceSites = new java.util.ArrayList<>();
+
+	private static void traceDraw() {
+		traceCount++;
+		if (traceSites.size() >= 60) return;
+		StackTraceElement[] st = new Throwable().getStackTrace();
+		StringBuilder sb = new StringBuilder();
+		int taken = 0;
+		for (StackTraceElement e : st) {
+			String c = e.getClassName();
+			if (c.startsWith( "com.watabou.utils.Random" )) continue;
+			int dot = c.lastIndexOf( '.' );
+			sb.append( dot >= 0 ? c.substring( dot + 1 ) : c ).append( '.' ).append( e.getMethodName() )
+					.append( ':' ).append( e.getLineNumber() );
+			if (++taken >= 3) break;
+			sb.append( '<' );
+		}
+		traceSites.add( sb.toString() );
+	}
+
 	private static java.util.Random pick( boolean useGeneratorStack ) {
+		if (traceThread != null && Thread.currentThread() == traceThread) traceDraw();
 		if (renderThread != null && Thread.currentThread() == renderThread && generators.size() == 1) return visualGen;
 		return useGeneratorStack ? generators.peekFirst() : generators.peekLast();
 	}
