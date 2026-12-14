@@ -156,7 +156,20 @@ public class Item implements Bundlable {
 	
 	public void execute( Hero hero, String action ) {
 
-		GameScene.cancel();
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+			//the hero using the item is idle already (commands are only taken then); only the screen of
+			//its own player needs its targeting cursor reset, and that happens on the render thread
+			if (hero.isLocalHero()) {
+				com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.runOnRenderThread( new com.watabou.utils.Callback() {
+					@Override
+					public void call() {
+						GameScene.cancelCellSelector();
+					}
+				} );
+			}
+		} else {
+			GameScene.cancel();
+		}
 		curUser = hero;
 		curItem = this;
 		

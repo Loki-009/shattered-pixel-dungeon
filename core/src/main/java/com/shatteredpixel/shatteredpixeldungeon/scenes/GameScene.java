@@ -1660,8 +1660,19 @@ public class GameScene extends PixelScene {
 		cellSelector.select( cell, PointerEvent.LEFT );
 	}
 	
-	public static void selectCell( CellSelector.Listener listener ) {
-		if (Multiplayer.interceptCell( listener )) return;
+	public static void selectCell( final CellSelector.Listener listener ) {
+		if (Multiplayer.active && listener == defaultCellListener) {
+			//putting the normal tap handler back is a screen matter, never a question for the game
+			if (Thread.currentThread() != com.watabou.utils.Random.renderThread) {
+				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+					@Override
+					public void call() {
+						selectCell( listener );
+					}
+				} );
+				return;
+			}
+		} else if (Multiplayer.interceptCell( listener )) return;
 		if (cellSelector.listener != null && cellSelector.listener != defaultCellListener){
 			cellSelector.listener.onSelect(null);
 		}
@@ -1871,7 +1882,8 @@ public class GameScene extends PixelScene {
 	private static final CellSelector.Listener defaultCellListener = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer cell ) {
-			if (cell != null && Multiplayer.holdTapForQuestion( cell )) return;
+			if (cell == null) return;
+			if (Multiplayer.holdTapForQuestion( cell )) return;
 			if (Multiplayer.handle( cell )) {
 				Dungeon.hero.next();
 			}
