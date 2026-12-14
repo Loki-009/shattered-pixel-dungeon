@@ -77,6 +77,7 @@ public class WndOptions extends Window {
 
 	//multiplayer: when true, the choice is sent over the network instead of acting right away
 	public boolean mpPending = false;
+	public int mpSeq = 0;
 
 	public void mpSelect( int index ) {
 		onSelect( index );

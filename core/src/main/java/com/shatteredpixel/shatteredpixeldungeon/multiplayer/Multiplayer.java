@@ -286,17 +286,31 @@ public class Multiplayer {
 		return replaying.get();
 	}
 
-	public static void sendAnswer( int value ) {
+	/** An answer travels as (number of the question, value), so a late or repeated answer cannot be mistaken for the next one. */
+	public static int packAnswer( int seq, int value ) {
+		return (seq << 16) | (value == NO_ANSWER || value < 0 || value > 0xFFFE ? 0xFFFF : value);
+	}
+
+	public static void sendAnswer( int value, int seq ) {
 		Session s = Session.current;
-		if (s != null) s.sendAnswer( value );
+		if (s != null) s.sendAnswer( packAnswer( seq, value ) );
 	}
 
 	/** Waits (on the actor thread) for the next answer from this hero's player. */
 	public static int awaitAnswer( Hero h ) {
+		int seq = h.mpPromptSeq;
 		while (active) {
 			try {
 				Integer v = h.promptAnswers.poll( 200, TimeUnit.MILLISECONDS );
-				if (v != null) return v;
+				if (v != null) {
+					if ((v >>> 16) < seq) {
+						//an answer to an older question that was already settled
+						MpLog.add( "dropped stale answer to question " + (v >>> 16) + " (now " + seq + ")" );
+						continue;
+					}
+					int low = v & 0xFFFF;
+					return low == 0xFFFF ? NO_ANSWER : low;
+				}
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 				return NO_ANSWER;
@@ -311,6 +325,7 @@ public class Multiplayer {
 	public static boolean interceptCell( final CellSelector.Listener listener ) {
 		final Hero h = promptingHero();
 		if (h == null) return false;
+		final int seq = ++h.mpPromptSeq;
 
 		if (h.isLocalHero()) {
 			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
@@ -319,7 +334,7 @@ public class Multiplayer {
 					GameScene.selectCell( new CellSelector.Listener() {
 						@Override
 						public void onSelect( Integer cell ) {
-							sendAnswer( cell == null ? NO_ANSWER : cell );
+							sendAnswer( cell == null ? NO_ANSWER : cell, seq );
 						}
 
 						@Override
@@ -341,6 +356,7 @@ public class Multiplayer {
 	public static boolean interceptItem( final WndBag.ItemSelector listener ) {
 		final Hero h = promptingHero();
 		if (h == null) return false;
+		final int seq = ++h.mpPromptSeq;
 
 		if (h.isLocalHero()) {
 			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
@@ -369,7 +385,7 @@ public class Multiplayer {
 
 						@Override
 						public void onSelect( Item item ) {
-							sendAnswer( item == null ? NO_ANSWER : itemIndex( h, item ) );
+							sendAnswer( item == null ? NO_ANSWER : itemIndex( h, item ), seq );
 						}
 					} );
 				}
@@ -389,6 +405,7 @@ public class Multiplayer {
 
 		if (wnd instanceof WndOptions) {
 			final WndOptions options = (WndOptions) wnd;
+			options.mpSeq = ++h.mpPromptSeq;
 			if (h.isLocalHero()) {
 				options.mpPending = true;
 				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
@@ -423,7 +440,7 @@ public class Multiplayer {
 	public static boolean routeOption( WndOptions wnd, int index ) {
 		if (!wnd.mpPending) return false;
 		wnd.mpPending = false;
-		sendAnswer( index );
+		sendAnswer( index, wnd.mpSeq );
 		return true;
 	}
 

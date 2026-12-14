@@ -1042,6 +1042,8 @@ public class Hero extends Char {
 	//commands for this hero, in the order they must be carried out. Filled from the network.
 	public final java.util.concurrent.ConcurrentLinkedQueue<Command> queuedCommands = new java.util.concurrent.ConcurrentLinkedQueue<>();
 	//answers to questions asked while a command is carried out (target cell, item, option...)
+	/** counts the questions this hero has asked; answers carry the number of the question they belong to */
+	public volatile int mpPromptSeq = 0;
 	public final java.util.concurrent.LinkedBlockingQueue<Integer> promptAnswers = new java.util.concurrent.LinkedBlockingQueue<>();
 
 	//true for the hero this phone controls (and always true in a solo game)

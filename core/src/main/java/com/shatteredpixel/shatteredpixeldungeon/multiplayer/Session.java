@@ -567,7 +567,7 @@ public class Session implements NetSocket.Listener {
 		if (waitingForAnswerSince[idx] == 0) waitingForAnswerSince[idx] = now;
 		if (!playerConnected( idx ) || now - waitingForAnswerSince[idx] > ANSWER_TIMEOUT_MS) {
 			waitingForAnswerSince[idx] = 0;
-			decideAnswer( idx, Multiplayer.NO_ANSWER );
+			decideAnswer( idx, Multiplayer.packAnswer( h.mpPromptSeq, Multiplayer.NO_ANSWER ) );
 		}
 	}
 
@@ -723,6 +723,7 @@ public class Session implements NetSocket.Listener {
 				int k = 0;
 				for (Integer a : h.promptAnswers) answers[k++] = a;
 				env.put( "a" + i, answers );
+				env.put( "ps" + i, h.mpPromptSeq );
 			}
 		}
 
@@ -870,6 +871,7 @@ public class Session implements NetSocket.Listener {
 						}
 					}
 				}
+				if (env.contains( "ps" + i )) h.mpPromptSeq = env.getInt( "ps" + i );
 				int[] answers = env.getIntArray( "a" + i );
 				if (answers != null) {
 					for (int a : answers) h.promptAnswers.add( a );
