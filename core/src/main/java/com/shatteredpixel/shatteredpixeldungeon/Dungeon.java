@@ -378,7 +378,10 @@ public class Dungeon {
 		simThread = Thread.currentThread();
 		simHero = heroes.get( 0 );
 		try {
-			return newLevelInner();
+			Multiplayer.rngStage( "before level " + depth );
+			Level made = newLevelInner();
+			Multiplayer.rngStage( "after level " + depth );
+			return made;
 		} finally {
 			simHero = prevHero;
 			simThread = prevThread;

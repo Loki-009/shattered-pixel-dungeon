@@ -107,6 +107,11 @@ public class Multiplayer {
 	// ------------------------------------------------------------------ setting up a run
 
 	/** Creates every hero of the party, in player order, with the starting kit of its class. */
+	public static void rngStage( String what ) {
+		if (!active && pendingParty == null && party == null) return;
+		MpLog.add( "EVENT rng " + what + " " + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ) );
+	}
+
 	public static void setupParty() {
 		Party p = pendingParty;
 		pendingParty = null;
@@ -118,6 +123,7 @@ public class Multiplayer {
 
 		//everything that is random during play must come out the same on every phone
 		com.watabou.utils.Random.seedBase( p.seed + 7919L );
+		rngStage( "after seed" );
 		//challenges are a setting of this phone, not of the room
 		Dungeon.challenges = 0;
 
@@ -143,6 +149,7 @@ public class Multiplayer {
 			Dungeon.simThread = prevThread;
 		}
 
+		rngStage( "after heroes" );
 		myPlayerId = p.myIndex;
 		timeBase = 0;
 		finished = false;
