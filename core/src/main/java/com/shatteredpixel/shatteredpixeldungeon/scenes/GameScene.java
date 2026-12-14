@@ -1859,6 +1859,7 @@ public class GameScene extends PixelScene {
 	private static final CellSelector.Listener defaultCellListener = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer cell ) {
+			if (cell != null && Multiplayer.holdTapForQuestion( cell )) return;
 			if (Multiplayer.handle( cell )) {
 				Dungeon.hero.next();
 			}

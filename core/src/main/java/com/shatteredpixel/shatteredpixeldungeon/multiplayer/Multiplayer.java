@@ -229,7 +229,21 @@ public class Multiplayer {
 		if (a == null) return;
 		int index = itemIndex( Dungeon.hero, item );
 		if (index < 0) return;
+		//the question this action may ask comes back after a round trip to the host: a tap on the map in the
+		//meantime is the answer to it, not a command to walk there
+		execPendingUntil = System.currentTimeMillis() + 1500;
+		earlyCell = -1;
 		submit( Command.exec( index, a ) );
+	}
+
+	public static volatile long execPendingUntil = 0;
+	public static volatile int earlyCell = -1;
+
+	/** Called for a tap on the map while no question is on screen. Returns true if the tap was kept for the coming question. */
+	public static boolean holdTapForQuestion( int cell ) {
+		if (!active || System.currentTimeMillis() > execPendingUntil) return false;
+		earlyCell = cell;
+		return true;
 	}
 
 	public static int itemIndex( Hero hero, Item item ) {
@@ -350,6 +364,11 @@ public class Multiplayer {
 							return listener.prompt();
 						}
 					} );
+					//the player already tapped the target while the question was on its way
+					int early = earlyCell;
+					earlyCell = -1;
+					execPendingUntil = 0;
+					if (early >= 0) GameScene.handleCell( early );
 				}
 			} );
 		}
