@@ -268,6 +268,10 @@ public abstract class Actor implements Bundlable {
 	public static boolean keepActorThreadAlive = true;
 	
 	/** For the multiplayer debug line: who is acting, and whether it is waiting for an animation. */
+	public static Actor currentActor() {
+		return current;
+	}
+
 	public static String debugCurrent() {
 		Actor c = current;
 		if (c == null) return "-";

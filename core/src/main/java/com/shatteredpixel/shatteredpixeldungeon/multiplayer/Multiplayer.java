@@ -535,6 +535,26 @@ public class Multiplayer {
 		return false;
 	}
 
+	/**
+	 * Render thread, every frame. The game waits for an attack animation to finish before the next actor goes.
+	 * If that animation was cut short (its character died, or its sprite was replaced) the wait never ends and
+	 * this phone freezes while the others play on. After a few seconds, finish the attack by hand.
+	 */
+	public static void watchStuckAnimation() {
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor cur = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.currentActor();
+		if (!(cur instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Char)) return;
+		com.shatteredpixel.shatteredpixeldungeon.actors.Char ch = (com.shatteredpixel.shatteredpixeldungeon.actors.Char) cur;
+		if (ch.sprite == null || ch.sprite.mpAttackAt == 0) return;
+		if (System.currentTimeMillis() - ch.sprite.mpAttackAt < 3000) return;
+		ch.sprite.mpAttackAt = 0;
+		MpLog.add( "EVENT stuck attack animation of " + ch.getClass().getSimpleName() + ", finishing it by hand" );
+		try {
+			ch.onAttackComplete();
+		} catch (RuntimeException e) {
+			MpLog.recordCrash( e );
+		}
+	}
+
 	/** Asks every living player (in player order, so every phone asks in the same order) if the party may go. */
 	private static boolean confirmStairs( Hero taker, com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition ) {
 		boolean down = transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_EXIT
@@ -544,15 +564,34 @@ public class Multiplayer {
 		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
 			if (!h.isAlive() || h.mpDead) continue;
 			final int[] result = { -1 };
+			//windows hold text, which can only be measured on the render thread
+			final WndOptions[] made = new WndOptions[1];
+			final java.util.concurrent.CountDownLatch built = new java.util.concurrent.CountDownLatch( 1 );
+			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+				@Override
+				public void call() {
+					try {
+						made[0] = new WndOptions( "Stairs", question, "Yes, go", "Wait" ) {
+							@Override
+							protected void onSelect( int index ) {
+								result[0] = index;
+							}
+						};
+					} finally {
+						built.countDown();
+					}
+				}
+			} );
+			try {
+				built.await( 5, java.util.concurrent.TimeUnit.SECONDS );
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			if (made[0] == null) return true;
 			Hero before = replaying.get();
 			replaying.set( h );
 			try {
-				GameScene.show( new WndOptions( "Stairs", question, "Yes, go", "Wait" ) {
-					@Override
-					protected void onSelect( int index ) {
-						result[0] = index;
-					}
-				} );
+				GameScene.show( made[0] );
 			} finally {
 				replaying.set( before );
 			}

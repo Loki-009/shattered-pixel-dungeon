@@ -257,7 +257,11 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		attack( cell, null );
 	}
 	
+	/** multiplayer watchdog: when an attack animation started (0 = none running) */
+	public volatile long mpAttackAt = 0;
+
 	public synchronized void attack( int cell, Callback callback ) {
+		mpAttackAt = System.currentTimeMillis();
 		animCallback = callback;
 		turnTo( ch.pos, cell );
 		play( attack );
@@ -842,6 +846,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	@Override
 	public synchronized void onComplete( Animation anim ) {
 		
+		if (anim == attack) mpAttackAt = 0;
 		if (animCallback != null) {
 			Callback executing = animCallback;
 			animCallback = null;
