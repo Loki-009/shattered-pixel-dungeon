@@ -571,9 +571,14 @@ public class Multiplayer {
 		if (party.deathMode == DEATH_REVIVE_BOSS && (Dungeon.depth < 5 || Dungeon.depth % 5 != 0)) return;
 		for (Hero h : Dungeon.heroes) {
 			if (h.mpDead) {
+				MpLog.add( "EVENT reviving hero " + partyIndexOf( h ) + " on depth " + Dungeon.depth );
 				h.mpDead = false;
 				h.HP = Math.max( 1, h.HT / 2 );
-				h.live();
+				try {
+					h.live();
+				} catch (RuntimeException e) {
+					MpLog.recordCrash( e );
+				}
 				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( nameOf( h ) + " is back on their feet." );
 			}
 		}
