@@ -1,7 +1,7 @@
-commit: 19ee67b298d3a9e142b07377dc7479dd443b99f8
+commit: 97497eeecc04bb261415258633f1918578995fc0
 branch: multiplayer-alpha
 gradle exit status: 0
-run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49311285328
+run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49315639585
 ---- errors ----
 ---- last 250 lines ----
 Fetching distribution.
@@ -21,12 +21,17 @@ For more details see https://docs.gradle.org/9.9.1/release-notes.html
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :services:updates:debugUpdates:processResources NO-SOURCE
-> Task :services:compileJava
 > Task :services:news:debugNews:processResources NO-SOURCE
 > Task :core:processResources NO-SOURCE
+> Task :services:compileJava
 > Task :services:processResources NO-SOURCE
 > Task :services:classes
 > Task :services:jar
+> Task :android:preBuild UP-TO-DATE
+> Task :android:preDebugBuild UP-TO-DATE
+> Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :android:generateDebugResources
+> Task :android:packageDebugResources
 
 > Task :SPD-classes:compileJava
 Note: /home/runner/work/shattered-pixel-dungeon/shattered-pixel-dungeon/SPD-classes/src/main/java/com/watabou/noosa/TextInput.java uses or overrides a deprecated API.
@@ -34,21 +39,16 @@ Note: Recompile with -Xlint:deprecation for details.
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
 
+> Task :android:processDebugNavigationResources
 > Task :services:updates:debugUpdates:compileJava
 > Task :services:updates:debugUpdates:classes
 > Task :services:news:debugNews:compileJava
 > Task :services:news:debugNews:classes
-> Task :services:news:debugNews:jar
 > Task :services:updates:debugUpdates:jar
 > Task :SPD-classes:processResources NO-SOURCE
 > Task :SPD-classes:classes
+> Task :services:news:debugNews:jar
 > Task :SPD-classes:jar
-> Task :android:preBuild UP-TO-DATE
-> Task :android:preDebugBuild UP-TO-DATE
-> Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :android:generateDebugResources
-> Task :android:packageDebugResources
-> Task :android:processDebugNavigationResources
 > Task :android:javaPreCompileDebug
 > Task :android:generateDebugAssets UP-TO-DATE
 > Task :android:parseDebugLocalResources
@@ -66,7 +66,9 @@ Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
 
 > Task :core:classes
+> Task :android:checkDebugAarMetadata
 > Task :core:jar
+> Task :android:mapDebugSourceSetPaths
 > Task :android:compileDebugKotlin NO-SOURCE
 > Task :android:mergeExtDexDebug
 
@@ -75,30 +77,28 @@ Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 
 > Task :android:processDebugJavaRes NO-SOURCE
-> Task :android:mapDebugSourceSetPaths
-> Task :android:checkDebugAarMetadata
 > Task :android:compileDebugNavigationResources
 > Task :android:mergeDebugJavaResource
-> Task :android:mergeLibDexDebug
 > Task :android:createDebugCompatibleScreenManifests
 > Task :android:extractDeepLinksDebug
 > Task :android:processDebugMainManifest
 > Task :android:mergeDebugResources
 > Task :android:processDebugManifest
 > Task :android:copyAndroidNatives
-> Task :android:processDebugManifestForPackage
 > Task :android:mergeDebugJniLibFolders
+> Task :android:processDebugManifestForPackage
 > Task :android:mergeDebugNativeLibs
-> Task :android:validateSigningDebug
-> Task :android:writeDebugAppMetadata
-> Task :android:processDebugResources
-> Task :android:writeDebugSigningConfigVersions
 
 > Task :android:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libgdx-freetype.so, libgdx.so. Run with --info option to learn more.
 
+> Task :android:validateSigningDebug
+> Task :android:writeDebugAppMetadata
+> Task :android:writeDebugSigningConfigVersions
+> Task :android:processDebugResources
 > Task :android:dexBuilderDebug
 > Task :android:mergeProjectDexDebug
+> Task :android:mergeLibDexDebug
 > Task :android:packageDebug
 > Task :android:createDebugApkListingFileRedirect
 > Task :android:assembleDebug
@@ -111,6 +111,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 18s
+BUILD SUCCESSFUL in 1m 1s
 46 actionable tasks: 46 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
