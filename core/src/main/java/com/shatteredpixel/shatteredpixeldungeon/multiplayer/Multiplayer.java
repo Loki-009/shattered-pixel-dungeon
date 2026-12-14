@@ -834,8 +834,11 @@ public class Multiplayer {
 	/** The call sites that go with the entries of the trace last handed out by takeTrace (this phone only). */
 	public static java.util.ArrayList<String> lastTakenSites = new java.util.ArrayList<>();
 
+	private static Object traceActor;
+
 	public static String traceBefore( Object actor ) {
 		if (!active) return null;
+		traceActor = actor;
 		String who = actor.getClass().getSimpleName();
 		int id = -1, pos = -1;
 		if (actor instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Actor) {
@@ -855,8 +858,13 @@ public class Multiplayer {
 		com.watabou.utils.Random.traceThread = null;
 		if (mark == null) return;
 		int n = com.watabou.utils.Random.traceCount;
-		if (n == 0) return; //turns that drew nothing cannot make the phones differ
-		String e = mark + ">" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ) + " n" + n;
+		Object a = traceActor;
+		boolean isHero = a instanceof Hero;
+		if (n == 0 && !isHero) return; //mob turns that drew nothing cannot make the phones differ
+		//also note how long the turn took: when the phones disagree on that, the turn order drifts apart
+		String next = a instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Actor
+				? " nx" + Math.round( ((com.shatteredpixel.shatteredpixeldungeon.actors.Actor) a).cooldown() * 10 ) / 10f : "";
+		String e = mark + ">" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ) + " n" + n + next;
 		StringBuilder sites = new StringBuilder();
 		for (String x : com.watabou.utils.Random.traceSites) sites.append( x ).append( " | " );
 		synchronized (trace) {
