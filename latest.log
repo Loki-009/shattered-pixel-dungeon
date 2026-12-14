@@ -1,7 +1,7 @@
-commit: 651753ff5644ed99319e3fc2ddc0ac3fb4a4043b
+commit: ebf79ff4a5c37244199bf23e5162a71e3de60f59
 branch: multiplayer-alpha
 gradle exit status: 0
-run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49338206834
+run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49340880440
 ---- errors ----
 ---- last 250 lines ----
 Fetching distribution.
@@ -22,8 +22,8 @@ To honour the JVM settings for this build a single-use Daemon process will be fo
 Daemon will be stopped at the end of the build 
 > Task :services:updates:debugUpdates:processResources NO-SOURCE
 > Task :services:compileJava
-> Task :core:processResources NO-SOURCE
 > Task :services:news:debugNews:processResources NO-SOURCE
+> Task :core:processResources NO-SOURCE
 > Task :services:processResources NO-SOURCE
 > Task :services:classes
 > Task :services:jar
@@ -34,20 +34,20 @@ Note: Recompile with -Xlint:deprecation for details.
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
 
-> Task :android:preBuild UP-TO-DATE
-> Task :android:preDebugBuild UP-TO-DATE
-> Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :android:generateDebugResources
-> Task :android:packageDebugResources
 > Task :services:updates:debugUpdates:compileJava
 > Task :services:updates:debugUpdates:classes
+> Task :services:updates:debugUpdates:jar
+> Task :android:preBuild UP-TO-DATE
+> Task :android:preDebugBuild UP-TO-DATE
+> Task :SPD-classes:processResources NO-SOURCE
+> Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :SPD-classes:classes
+> Task :android:generateDebugResources
+> Task :SPD-classes:jar
 > Task :services:news:debugNews:compileJava
 > Task :services:news:debugNews:classes
-> Task :services:updates:debugUpdates:jar
-> Task :SPD-classes:processResources NO-SOURCE
-> Task :SPD-classes:classes
 > Task :services:news:debugNews:jar
-> Task :SPD-classes:jar
+> Task :android:packageDebugResources
 > Task :android:processDebugNavigationResources
 > Task :android:javaPreCompileDebug
 > Task :android:generateDebugAssets UP-TO-DATE
@@ -79,12 +79,12 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :android:checkDebugAarMetadata
 > Task :android:compileDebugNavigationResources
 > Task :android:mergeDebugJavaResource
+> Task :android:mergeLibDexDebug
 > Task :android:createDebugCompatibleScreenManifests
 > Task :android:extractDeepLinksDebug
-> Task :android:mergeDebugResources
 > Task :android:processDebugMainManifest
+> Task :android:mergeDebugResources
 > Task :android:processDebugManifest
-> Task :android:mergeLibDexDebug
 > Task :android:copyAndroidNatives
 > Task :android:mergeDebugJniLibFolders
 > Task :android:processDebugManifestForPackage
