@@ -339,10 +339,12 @@ public abstract class Actor implements Bundlable {
 				} else {
 					Dungeon.simThread = Thread.currentThread();
 					Dungeon.simHero = Dungeon.contextHeroFor( acting );
+					String traceMark = Multiplayer.traceBefore( acting );
 					try {
 						doNext = acting.act();
 					} finally {
 						Dungeon.simHero = null;
+						Multiplayer.traceAfter( traceMark );
 					}
 					if (doNext && !Dungeon.anyHeroAlive()) {
 						doNext = false;

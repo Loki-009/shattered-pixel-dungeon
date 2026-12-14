@@ -818,6 +818,62 @@ public class Multiplayer {
 	 * The phones compare their games every 20 game turns. Using game time (not "number of commands") means both
 	 * phones check at exactly the same moment of the game, however late a message arrives.
 	 */
+	// ------------------------------------------------------------------ per-turn random number trace
+	//Every actor turn leaves one entry: game time, who acted, where, and the random generator before > after.
+	//When the phones disagree, the first entry that differs says which turn drew a different number of random values.
+	private static final java.util.ArrayList<String> trace = new java.util.ArrayList<>();
+
+	public static String traceBefore( Object actor ) {
+		if (!active) return null;
+		String who = actor.getClass().getSimpleName();
+		int id = -1, pos = -1;
+		if (actor instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Actor) {
+			id = ((com.shatteredpixel.shatteredpixeldungeon.actors.Actor) actor).id();
+		}
+		if (actor instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Char) {
+			pos = ((com.shatteredpixel.shatteredpixeldungeon.actors.Char) actor).pos;
+		}
+		return Math.round( (timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now()) * 10 ) / 10f
+				+ " " + who + "#" + id + "@" + pos + " " + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL );
+	}
+
+	public static void traceAfter( String mark ) {
+		if (mark == null) return;
+		String e = mark + ">" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL );
+		synchronized (trace) {
+			trace.add( e );
+			if (trace.size() > 400) trace.remove( 0 );
+		}
+	}
+
+	/** Returns the entries since the last call and starts a new list. */
+	public static String takeTrace() {
+		synchronized (trace) {
+			StringBuilder sb = new StringBuilder();
+			for (String e : trace) sb.append( e ).append( ';' );
+			trace.clear();
+			return sb.toString();
+		}
+	}
+
+	/** Describes where two traces first disagree. */
+	public static String compareTraces( String mine, String host ) {
+		if (mine == null || host == null) return "(no trace to compare)";
+		String[] a = mine.split( ";" ), b = host.split( ";" );
+		int n = Math.min( a.length, b.length );
+		for (int i = 0; i < n; i++) {
+			if (!a[i].equals( b[i] )) {
+				StringBuilder sb = new StringBuilder( "first difference at entry " + i + " of " + a.length + "/" + b.length + ":\n" );
+				for (int j = Math.max( 0, i - 2 ); j <= Math.min( n - 1, i + 1 ); j++) {
+					sb.append( "          mine: " ).append( a[j] ).append( "\n" );
+					sb.append( "          host: " ).append( b[j] ).append( "\n" );
+				}
+				return sb.toString();
+			}
+		}
+		return "same for the first " + n + " entries (mine " + a.length + ", host " + b.length + ")";
+	}
+
 	public static void checkHashTime() {
 		Session s = Session.current;
 		if (!active || s == null || frozen || restoring) return;
@@ -835,6 +891,7 @@ public class Multiplayer {
 	/** call after a level change or a resync, when game time restarts or jumps */
 	public static void resetHashClock() {
 		lastHashBucket = -1;
+		synchronized (trace) { trace.clear(); }
 	}
 
 	// ------------------------------------------------------------------ trading items between heroes

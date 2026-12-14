@@ -90,6 +90,8 @@ public class Session implements NetSocket.Listener {
 	private final HashMap<Integer, Long> hostHashes = new HashMap<>();
 	private final HashMap<Integer, String> myParts = new HashMap<>();
 	private final HashMap<Integer, String> hostParts = new HashMap<>();
+	private final HashMap<Integer, String> myTrace = new HashMap<>();
+	private final HashMap<Integer, String> hostTrace = new HashMap<>();
 	private long lastDesyncReport = 0;
 
 	private volatile boolean snapshotPending = false;
@@ -633,17 +635,21 @@ public class Session implements NetSocket.Listener {
 	public void noteHash( int n, long hash ) {
 		final String parts = Multiplayer.hashParts();
 		MpLog.add( "hash n" + n + " " + parts );
+		final String tr = Multiplayer.takeTrace();
 		if (host) {
 			Bundle b = new Bundle();
 			b.put( "t", "hash" );
 			b.put( "n", n );
 			b.put( "h", hash );
 			b.put( "p", parts );
+			b.put( "tr", tr );
 			send( b );
 		} else {
 			synchronized (lock) {
 				myHashes.put( n, hash );
 				myParts.put( n, parts );
+				myTrace.put( n, tr );
+				if (myTrace.size() > 12) myTrace.clear();
 				trim( myHashes );
 				compareHash( n );
 			}
@@ -658,7 +664,8 @@ public class Session implements NetSocket.Listener {
 		myHashes.remove( n );
 		hostHashes.remove( n );
 		if (!mine.equals( theirs )) {
-			MpLog.add( "HASH MISMATCH at n" + n + "\n        mine: " + myParts.get( n ) + "\n        host: " + hostParts.get( n ) );
+			MpLog.add( "HASH MISMATCH at n" + n + "\n        mine: " + myParts.get( n ) + "\n        host: " + hostParts.get( n )
+					+ "\n        trace: " + Multiplayer.compareTraces( myTrace.get( n ), hostTrace.get( n ) ) );
 			long now = System.currentTimeMillis();
 			if (now - lastDesyncReport > 15000) {
 				lastDesyncReport = now;
@@ -861,6 +868,8 @@ public class Session implements NetSocket.Listener {
 			hostHashes.clear();
 			myParts.clear();
 			hostParts.clear();
+			myTrace.clear();
+			hostTrace.clear();
 			for (int i = 0; i < Dungeon.heroes.size(); i++) {
 				Hero h = Dungeon.heroes.get( i );
 				String[] cmds = env.getStringArray( "c" + i );
@@ -1077,6 +1086,10 @@ public class Session implements NetSocket.Listener {
 					synchronized (lock) {
 						hostHashes.put( b.getInt( "n" ), b.getLong( "h" ) );
 						if (b.contains( "p" )) hostParts.put( b.getInt( "n" ), b.getString( "p" ) );
+						if (b.contains( "tr" )) {
+							hostTrace.put( b.getInt( "n" ), b.getString( "tr" ) );
+							if (hostTrace.size() > 12) hostTrace.clear();
+						}
 						compareHash( b.getInt( "n" ) );
 						trim( hostHashes );
 					}
