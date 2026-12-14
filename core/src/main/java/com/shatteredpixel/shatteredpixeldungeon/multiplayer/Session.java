@@ -718,6 +718,7 @@ public class Session implements NetSocket.Listener {
 		env.put( "n", Multiplayer.cmdCounter );
 		env.put( "tb", Multiplayer.timeBase );
 		env.put( "gt", Multiplayer.timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
+		env.put( "gn", com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 
 		//what is still waiting in the queues of every hero
 		synchronized (lock) {
@@ -846,7 +847,8 @@ public class Session implements NetSocket.Listener {
 		pendingSnapshot = null;
 		if (env == null) return;
 		//game time must read the same as on the host: absolute host time minus this phone's own clock
-		Multiplayer.timeBase = env.getFloat( "gt" ) - com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now();
+		//Actor.now() is not set yet here, so use the host's own reading of it
+		Multiplayer.timeBase = env.getFloat( "gt" ) - env.getFloat( "gn" );
 		if (savedQuick != null && Dungeon.hero != null) {
 			Dungeon.quickslot.reset();
 			boolean[] used = new boolean[savedQuick.length];
