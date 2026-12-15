@@ -1003,7 +1003,7 @@ public class Session implements NetSocket.Listener {
 							if (host) {
 								//give them a moment to come back; after that their hero leaves the game
 								final int pid = p.id;
-								Thread t = new Thread() {
+								Thread leaveTimer = new Thread() {
 									@Override
 									public void run() {
 										try {
@@ -1019,8 +1019,8 @@ public class Session implements NetSocket.Listener {
 										if (idx >= 0 && !closed) decideCommand( idx, Command.leave() );
 									}
 								};
-								t.setDaemon( true );
-								t.start();
+								leaveTimer.setDaemon( true );
+								leaveTimer.start();
 							}
 							ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 								@Override
