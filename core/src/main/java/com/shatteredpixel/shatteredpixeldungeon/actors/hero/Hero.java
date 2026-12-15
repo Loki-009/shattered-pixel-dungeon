@@ -446,6 +446,7 @@ public class Hero extends Char {
 		info.ht = bundle.getInt( Char.TAG_HT );
 		info.shld = bundle.getInt( Char.TAG_SHLD );
 		info.heroClass = bundle.getEnum( CLASS, HeroClass.class );
+		info.look = bundle.contains( "mp_look" ) ? bundle.getString( "mp_look" ) : "";
 		info.subClass = bundle.getEnum( SUBCLASS, HeroSubClass.class );
 		Belongings.preview( info, bundle );
 	}

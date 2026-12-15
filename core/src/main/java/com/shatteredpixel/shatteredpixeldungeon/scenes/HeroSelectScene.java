@@ -574,7 +574,9 @@ public class HeroSelectScene extends PixelScene {
 
 			this.cl = cl;
 
-			icon(new Image(cl.spritesheet(), 0, 90, 12, 15));
+			//the player's own character in this class's armour
+			icon(new Image(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.sheet(
+					com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.mine(), cl), 0, 90, 12, 15));
 
 		}
 

@@ -158,6 +158,7 @@ public class GamesInProgress {
 		info.ht = Dungeon.hero().HT;
 		info.shld = Dungeon.hero().shielding();
 		info.heroClass = Dungeon.hero().heroClass;
+		info.look = Dungeon.hero().mpLook;
 		info.subClass = Dungeon.hero().subClass;
 		info.armorTier = Dungeon.hero().tier();
 		
@@ -196,6 +197,8 @@ public class GamesInProgress {
 		public int ht;
 		public int shld;
 		public HeroClass heroClass;
+		/** the player's character in that run (see HeroLook); empty for the class's own look */
+		public String look = "";
 		public HeroSubClass subClass;
 		public int armorTier;
 		
