@@ -29,7 +29,7 @@ public class MultiplayerScene extends PixelScene {
 	private RenderedTextBlock title;
 	private RenderedTextBlock info;
 	private RenderedTextBlock playerList;
-	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath;
+	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait;
 
 	private int shownVersion = -1;
 	private boolean inRoom = false;
@@ -184,6 +184,15 @@ public class MultiplayerScene extends PixelScene {
 		};
 		add( btnDeath );
 
+		btnWait = new RedButton( "Fight wait", 6 ) {
+			@Override
+			protected void onClick() {
+				Session s = Session.current;
+				if (s != null && s.host) s.cycleFightWait();
+			}
+		};
+		add( btnWait );
+
 		btnStart = new RedButton( "Start game" ) {
 			@Override
 			protected void onClick() {
@@ -265,6 +274,7 @@ public class MultiplayerScene extends PixelScene {
 		btnStart.visible = btnStart.active = inRoom && hostSession;
 		btnMode.visible = btnMode.active = inRoom && hostSession;
 		btnDeath.visible = btnDeath.active = inRoom && hostSession;
+		btnWait.visible = btnWait.active = inRoom && hostSession;
 		btnLeave.visible = btnLeave.active = inRoom;
 		playerList.visible = playerList.active = inRoom;
 
@@ -289,6 +299,8 @@ public class MultiplayerScene extends PixelScene {
 			if (hostSession) {
 				btnStart.setRect( x, by - 18, bw, 18 );
 				by -= 20;
+				btnWait.setRect( x, by - 14, bw, 14 );
+				by -= 16;
 				btnDeath.setRect( x, by - 14, bw, 14 );
 				by -= 16;
 				btnMode.setRect( x, by - 14, bw, 14 );
@@ -315,6 +327,7 @@ public class MultiplayerScene extends PixelScene {
 			info.text( lobbyInfo( s ) );
 			btnMode.text( "Mode: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
 			btnDeath.text( "Death: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
+			btnWait.text( "Wait for idle teammates: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.FIGHT_WAIT_NAMES[s.fightWait] );
 			StringBuilder sb = new StringBuilder();
 			ArrayList<Session.Player> ps = s.playersSnapshot();
 			HeroClass[] all = HeroClass.values();
@@ -325,6 +338,7 @@ public class MultiplayerScene extends PixelScene {
 			}
 			sb.append( "\nMode: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
 			sb.append( "\nDeath: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
+			sb.append( "\nIn a fight, an idle teammate's turn passes after: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.FIGHT_WAIT_NAMES[s.fightWait] );
 			playerList.text( sb.toString() );
 			layoutAll();
 			info.text( lobbyInfo( s ) );

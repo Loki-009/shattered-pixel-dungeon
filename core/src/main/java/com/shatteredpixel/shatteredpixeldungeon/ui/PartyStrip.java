@@ -196,7 +196,11 @@ public class PartyStrip extends Component {
 			if (hero == null) return;
 			String status = hero.mpLeft ? "left" : hero.mpFell ? "below" : (hero.mpDead || !hero.isAlive()) ? "down" : null;
 			int hp = Math.max( 0, hero.HP );
-			String key = status + "|" + hp + "|" + hero.HT + "|" + hero.lvl + "|" + watched + "|" + hero.tier();
+			//on the same clock as us: our turns wait for each other
+			boolean shared = status == null && Dungeon.hero != null && com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.on()
+					&& com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.sameClock(
+							Multiplayer.partyIndexOf( Dungeon.hero ), Multiplayer.partyIndexOf( hero ) );
+			String key = status + "|" + hp + "|" + hero.HT + "|" + hero.lvl + "|" + watched + "|" + hero.tier() + "|" + shared;
 			if (key.equals( shown )) return;
 			shown = key;
 
@@ -220,8 +224,8 @@ public class PartyStrip extends Component {
 			name.setPos( tx, y + 1 );
 			PixelScene.align( name );
 
-			info.text( status != null ? status : "Lv " + hero.lvl );
-			info.hardlight( 0xAAAAAA );
+			info.text( status != null ? status : shared ? "with you" : "Lv " + hero.lvl );
+			info.hardlight( shared ? 0xFFAA33 : 0xAAAAAA );
 			info.setPos( x + width - info.width() - 2, y + 1.5f );
 			PixelScene.align( info );
 
@@ -236,7 +240,7 @@ public class PartyStrip extends Component {
 			hpBar.size( Math.max( 0, barW * frac ), 2 );
 			//green when healthy, yellow when hurt, red when in danger
 			hpBar.color( frac > 0.6f ? 0xFF44BB44 : frac > 0.3f ? 0xFFDDBB22 : 0xFFCC2222 );
-			edge.color( watched ? 0xFFFFFF44 : status == null ? 0xFF44BB44 : 0xFF5A5A5A );
+			edge.color( watched ? 0xFFFFFF44 : shared ? 0xFFFFAA33 : status == null ? 0xFF44BB44 : 0xFF5A5A5A );
 		}
 
 		@Override
@@ -256,7 +260,10 @@ public class PartyStrip extends Component {
 			if (Dungeon.hero.mpDead || hero.mpDead || hero.mpFell || hero.mpLeft) return;
 			final int target = Multiplayer.partyIndexOf( hero );
 			GameScene.show( new WndOptions( Multiplayer.nameOf( hero ),
-					"Health: " + Math.max( 0, hero.HP ) + "/" + hero.HT + "\nLevel: " + hero.lvl,
+					"Health: " + Math.max( 0, hero.HP ) + "/" + hero.HT + "\nLevel: " + hero.lvl
+							+ (com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.sameClock(
+									Multiplayer.partyIndexOf( Dungeon.hero ), Multiplayer.partyIndexOf( hero ) )
+							? "\nIn the same fight as you: you take turns together." : ""),
 					"Offer an item", "Close" ) {
 				@Override
 				protected void onSelect( int index ) {

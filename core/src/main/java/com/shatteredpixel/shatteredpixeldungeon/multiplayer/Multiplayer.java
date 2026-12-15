@@ -57,6 +57,20 @@ public class Multiplayer {
 		public int mode;
 		public int deathMode;
 		public int[] teams;
+		/** how long a fight waits for an idle teammate (index into FIGHT_WAIT_SECONDS) */
+		public int fightWait = FIGHT_WAIT_DEFAULT;
+	}
+
+	//how long heroes who share a clock wait for an idle teammate before it lets a turn pass (0 = no limit)
+	public static final int[] FIGHT_WAIT_SECONDS = { 5, 8, 15, 30, 0 };
+	public static final String[] FIGHT_WAIT_NAMES = { "5 seconds", "8 seconds", "15 seconds", "30 seconds", "No limit" };
+	public static final int FIGHT_WAIT_DEFAULT = 1;
+
+	/** Milliseconds a fight waits for an idle teammate, or 0 for no limit. */
+	public static long fightWaitMs() {
+		int i = party != null ? party.fightWait : FIGHT_WAIT_DEFAULT;
+		if (i < 0 || i >= FIGHT_WAIT_SECONDS.length) i = FIGHT_WAIT_DEFAULT;
+		return FIGHT_WAIT_SECONDS[i] * 1000L;
 	}
 
 	public static final int MODE_COOP = 0;

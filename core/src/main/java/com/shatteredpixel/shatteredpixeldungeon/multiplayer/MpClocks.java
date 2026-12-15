@@ -94,6 +94,20 @@ public class MpClocks {
 		return nowOf( c );
 	}
 
+	/** True if heroes i and j are on the same clock right now. */
+	public static boolean sameClock( int i, int j ) {
+		if (i < 0 || j < 0 || i >= MAX || j >= MAX || !playing[i] || !playing[j]) return false;
+		return group[i] == group[j];
+	}
+
+	/** The heroes (party indexes) that share hero idx's clock, not counting idx itself. */
+	public static ArrayList<Integer> clockMates( int idx ) {
+		ArrayList<Integer> out = new ArrayList<>();
+		if (!on() || idx < 0 || idx >= MAX || !playing[idx]) return out;
+		for (int j = 0; j < MAX; j++) if (j != idx && playing[j] && group[j] == group[idx]) out.add( j );
+		return out;
+	}
+
 	public static boolean sharesClock( int idx ) {
 		if (idx < 0 || idx >= MAX || !playing[idx]) return false;
 		for (int j = 0; j < MAX; j++) if (j != idx && playing[j] && group[j] == group[idx]) return true;
@@ -228,7 +242,7 @@ public class MpClocks {
 			for (Actor a : all) a.mpClk = NONE;
 		}
 
-		//who shares a clock: heroes with a monster within 2 tiles of both (in PvP: heroes who see each other)
+		//who shares a clock: heroes with a fighting monster within 2 tiles (or melee reach) of both (in PvP: heroes who see each other)
 		int[] p = new int[MAX];
 		for (int i = 0; i < MAX; i++) p[i] = i;
 		ArrayList<Mob> hostiles = null;
@@ -256,7 +270,11 @@ public class MpClocks {
 						}
 					}
 					for (Mob m : hostiles) {
-						if (Dungeon.level.distance( m.pos, a.pos ) <= ra && Dungeon.level.distance( m.pos, b.pos ) <= rb) {
+						//only a monster that is actually fighting: hunting someone, or right next to one of the two
+						//(one wandering past, or ignoring the heroes, keeps them on their own clocks)
+						int da = Dungeon.level.distance( m.pos, a.pos ), db = Dungeon.level.distance( m.pos, b.pos );
+						if (m.state != m.HUNTING && da > 1 && db > 1) continue;
+						if (da <= ra && db <= rb) {
 							link = true;
 							break;
 						}

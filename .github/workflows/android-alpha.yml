@@ -64,7 +64,7 @@ jobs:
           gh release create alpha-latest android/build/outputs/apk/debug/*.apk \
             --prerelease \
             --title "Multiplayer alpha (latest build)" \
-            --notes "Built from commit $GITHUB_SHA"
+            --notes "Built from commit $GITHUB_SHA. Android: android-debug.apk. Windows: unzip spd-multiplayer-windows.zip and run the .exe inside. Linux: extract spd-multiplayer-linux.tar.gz and run the program in its bin folder. (The Windows and Linux files appear a few minutes after the APK.)"
 
       - name: Push log to ci-logs branch
         if: always()
@@ -137,13 +137,78 @@ jobs:
           } > ../windows.log
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
-          git fetch origin ci-logs
-          git checkout -f -B ci-logs origin/ci-logs
-          cp ../windows.log windows.log
-          git add windows.log
-          git commit -m "windows build log for $GITHUB_SHA" || true
-          git push origin ci-logs
+          for i in 1 2 3; do
+            git fetch origin ci-logs
+            git checkout -f -B ci-logs origin/ci-logs
+            cp ../windows.log windows.log
+            git add windows.log
+            git commit -m "windows build log for $GITHUB_SHA" || true
+            git push origin ci-logs && break
+            sleep 7
+          done
 
       - name: Fail the run if the build failed
         if: steps.win.outputs.status != '0'
+        run: exit 1
+
+  linux:
+    needs: build
+    if: github.ref_name == 'multiplayer-alpha'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build Linux app (with its own Java inside)
+        id: lin
+        run: |
+          set +e
+          chmod +x gradlew
+          ./gradlew :desktop:jpackageImage --stacktrace --no-daemon --console=plain > linbuild.log 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          tail -n 80 linbuild.log
+          ls -la desktop/build/jpackage || true
+          exit 0
+
+      - name: Pack it
+        if: steps.lin.outputs.status == '0'
+        run: |
+          cd desktop/build/jpackage
+          tar -czf "$GITHUB_WORKSPACE/spd-multiplayer-linux.tar.gz" *
+
+      - name: Add it to the release (alpha-latest)
+        if: steps.lin.outputs.status == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload alpha-latest spd-multiplayer-linux.tar.gz --clobber
+
+      - name: Push log to ci-logs branch
+        if: always()
+        run: |
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "linux gradle exit status: ${{ steps.lin.outputs.status }}"
+            echo "---- errors ----"
+            grep -nE "error:|FAILED|What went wrong|Exception" linbuild.log | head -n 100 || true
+            echo "---- last 120 lines ----"
+            tail -n 120 linbuild.log
+          } > ../linux.log
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch origin ci-logs
+            git checkout -f -B ci-logs origin/ci-logs
+            cp ../linux.log linux.log
+            git add linux.log
+            git commit -m "linux build log for $GITHUB_SHA" || true
+            git push origin ci-logs && break
+            sleep 5
+          done
+
+      - name: Fail the run if the build failed
+        if: steps.lin.outputs.status != '0'
         run: exit 1

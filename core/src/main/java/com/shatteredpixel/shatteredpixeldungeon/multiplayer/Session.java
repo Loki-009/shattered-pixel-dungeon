@@ -83,6 +83,7 @@ public class Session implements NetSocket.Listener {
 	public int myClass = 0;
 	public volatile int gameMode = 0;
 	public volatile int deathMode = Multiplayer.DEATH_REVIVE_BOSS;
+	public volatile int fightWait = Multiplayer.FIGHT_WAIT_DEFAULT;
 
 	private final Object lock = new Object();
 	//host: number of the last decision handed out. guest: number of the last one applied
@@ -294,6 +295,7 @@ public class Session implements NetSocket.Listener {
 		b.put( "t", "lobby" );
 		b.put( "gm", gameMode );
 		b.put( "dm", deathMode );
+		b.put( "fw", fightWait );
 		b.put( "ids", ids );
 		b.put( "cls", cls );
 		b.put( "names", names );
@@ -310,6 +312,13 @@ public class Session implements NetSocket.Listener {
 	public void cycleDeathMode() {
 		if (!host || started) return;
 		deathMode = (deathMode + 1) % Multiplayer.DEATH_NAMES.length;
+		broadcastLobby();
+		bump();
+	}
+
+	public void cycleFightWait() {
+		if (!host || started) return;
+		fightWait = (fightWait + 1) % Multiplayer.FIGHT_WAIT_NAMES.length;
 		broadcastLobby();
 		bump();
 	}
@@ -349,6 +358,7 @@ public class Session implements NetSocket.Listener {
 		party.seed = DungeonSeed.randomSeed();
 		party.mode = mode;
 		party.deathMode = deathMode;
+		party.fightWait = fightWait;
 		int[] teams = new int[n];
 		for (int i = 0; i < n; i++) teams[i] = teamFor( mode, i );
 		party.teams = teams;
@@ -358,6 +368,7 @@ public class Session implements NetSocket.Listener {
 		b.put( "seed", party.seed );
 		b.put( "mode", mode );
 		b.put( "dm", deathMode );
+		b.put( "fw", fightWait );
 		b.put( "teams", teams );
 		b.put( "ids", ids );
 		b.put( "cls", cls );
@@ -375,6 +386,7 @@ public class Session implements NetSocket.Listener {
 		party.seed = b.getLong( "seed" );
 		party.mode = b.getInt( "mode" );
 		party.deathMode = b.getInt( "dm" );
+		if (b.contains( "fw" )) party.fightWait = b.getInt( "fw" );
 		party.teams = b.getIntArray( "teams" );
 		party.playerIds = ids;
 		party.names = names;
@@ -570,6 +582,7 @@ public class Session implements NetSocket.Listener {
 		b.put( "seed", party.seed );
 		b.put( "mode", party.mode );
 		b.put( "dm", party.deathMode );
+		b.put( "fw", party.fightWait );
 		b.put( "teams", teams );
 		b.put( "ids", ids );
 		b.put( "cls", clsArr );
@@ -592,6 +605,7 @@ public class Session implements NetSocket.Listener {
 		party.seed = b.getLong( "seed" );
 		party.mode = b.getInt( "mode" );
 		party.deathMode = b.getInt( "dm" );
+		if (b.contains( "fw" )) party.fightWait = b.getInt( "fw" );
 		party.teams = b.getIntArray( "teams" );
 		party.playerIds = ids;
 		party.names = names;
@@ -731,12 +745,27 @@ public class Session implements NetSocket.Listener {
 				if (idx < MAX_PLAYERS) waitingForCommandSince[idx] = 0;
 				return;
 			}
+			//(only while a teammate in the same fight has something to do: two idle heroes just wait)
+			boolean teammateWaits = false;
+			for (int j = 0; j < Dungeon.heroes.size() && j < MAX_PLAYERS; j++) {
+				if (j == idx || !MpClocks.sameClock( idx, j )) continue;
+				Hero o = Dungeon.heroes.get( j );
+				if (o.isAlive() && !o.mpDead && (o.curAction != null || o.resting || hasRealCommand( o ))) {
+					teammateWaits = true;
+					break;
+				}
+			}
+			long limit = Multiplayer.fightWaitMs();
+			if (!teammateWaits || limit <= 0) {
+				waitingForCommandSince[idx] = 0;
+				return;
+			}
 			long now = System.currentTimeMillis();
 			if (waitingForCommandSince[idx] == 0) waitingForCommandSince[idx] = now;
-			if (now - waitingForCommandSince[idx] < 20000) return;
+			if (now - waitingForCommandSince[idx] < limit) return;
 			waitingForCommandSince[idx] = now;
 			passCount++;
-			MpLog.add( "EVENT hero" + idx + " kept the fight waiting for 20s: it lets a turn pass" );
+			MpLog.add( "EVENT hero" + idx + " kept the fight waiting for " + (limit / 1000) + "s: it lets a turn pass" );
 			decideCommand( idx, Command.pass() );
 			return;
 		}
@@ -1375,6 +1404,7 @@ public class Session implements NetSocket.Listener {
 				if (!host) {
 					gameMode = b.getInt( "gm" );
 					deathMode = b.getInt( "dm" );
+					if (b.contains( "fw" )) fightWait = b.getInt( "fw" );
 					int[] ids = b.getIntArray( "ids" );
 					int[] cls = b.getIntArray( "cls" );
 					String[] names = b.getStringArray( "names" );
