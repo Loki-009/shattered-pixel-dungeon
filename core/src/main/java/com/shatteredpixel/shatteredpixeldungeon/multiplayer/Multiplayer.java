@@ -195,6 +195,112 @@ public class Multiplayer {
 		if (s != null) s.sendCommand( c );
 	}
 
+	/** From the alchemy window: brew ("b:idx:idx/recipe") or turn an item into energy ("e:idx/1 for one, /0 for all"). */
+	public static void alchemy( String spec ) {
+		if (!active) return;
+		submit( Command.alchemy( spec ) );
+	}
+
+	private static boolean nearAlchemyPot( Hero h ) {
+		if (Dungeon.level == null) return false;
+		for (int n : com.watabou.utils.PathFinder.NEIGHBOURS9) {
+			int cell = h.pos + n;
+			if (cell >= 0 && cell < Dungeon.level.length()
+					&& Dungeon.level.map[cell] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.ALCHEMY) return true;
+		}
+		return false;
+	}
+
+	private static boolean wholeStack( Item it ) {
+		return it instanceof com.shatteredpixel.shatteredpixeldungeon.items.LiquidMetal
+				|| it instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+	}
+
+	private static void giveBack( Hero hero, ArrayList<Item> items ) {
+		for (Item i : items) {
+			if (i.quantity() > 0 && !i.collect()) Dungeon.level.drop( i, hero.pos );
+		}
+	}
+
+	/** Carried out on every phone: everything is checked again here, the window only made the request. */
+	private static void applyAlchemy( Hero hero, Command c ) {
+		String spec = c.action;
+		if (spec == null || spec.length() < 2) return;
+		if (!nearAlchemyPot( hero )) {
+			MpLog.add( "EVENT hero" + partyIndexOf( hero ) + " tried alchemy away from a pot" );
+			return;
+		}
+		Hero prevMsg = personalBegin( hero );
+		try {
+			if (spec.startsWith( "e:" )) {
+				String[] p = spec.substring( 2 ).split( "/" );
+				Item it = itemAt( hero, Integer.parseInt( p[0] ) );
+				boolean one = p.length > 1 && "1".equals( p[1] );
+				if (it == null || it.isEquipped( hero ) || it.energyVal() <= 0) return;
+				Item part = (one && it.quantity() > 1) ? it.detach( hero.belongings.backpack ) : it.detachAll( hero.belongings.backpack );
+				if (part == null) return;
+				int gain = part.energyVal();
+				Dungeon.energy += gain;
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( "You turned " + part.name() + " into " + gain + " energy." );
+				return;
+			}
+			if (!spec.startsWith( "b" )) return;
+			String body = spec.substring( 1 );
+			int slash = body.lastIndexOf( '/' );
+			if (slash < 0) return;
+			int recipeIdx = Integer.parseInt( body.substring( slash + 1 ) );
+			ArrayList<Item> refs = new ArrayList<>();
+			for (String s : body.substring( 0, slash ).split( ":" )) {
+				if (s.isEmpty()) continue;
+				Item it = itemAt( hero, Integer.parseInt( s ) );
+				if (it == null || it.isEquipped( hero )) return;
+				refs.add( it );
+			}
+			if (refs.isEmpty() || refs.size() > 3) return;
+			for (Item it : refs) {
+				int uses = 0;
+				for (Item o : refs) if (o == it) uses++;
+				if (wholeStack( it ) ? uses > 1 : uses > it.quantity()) return;
+			}
+			ArrayList<Item> ing = new ArrayList<>();
+			for (Item it : refs) {
+				Item part = wholeStack( it ) ? it.detachAll( hero.belongings.backpack ) : it.detach( hero.belongings.backpack );
+				if (part == null) {
+					giveBack( hero, ing );
+					return;
+				}
+				ing.add( part );
+			}
+			java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.items.Recipe> recipes =
+					com.shatteredpixel.shatteredpixeldungeon.items.Recipe.findRecipes( ing );
+			if (recipeIdx < 0 || recipeIdx >= recipes.size()) {
+				giveBack( hero, ing );
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Nothing can be made from these." );
+				return;
+			}
+			com.shatteredpixel.shatteredpixeldungeon.items.Recipe r = recipes.get( recipeIdx );
+			int cost = r.cost( ing );
+			if (cost > Dungeon.energy) {
+				giveBack( hero, ing );
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Not enough energy." );
+				return;
+			}
+			Dungeon.energy -= cost;
+			Item result = r.brew( ing );
+			if (result != null) {
+				String name = result.name();
+				if (!result.collect()) Dungeon.level.drop( result, hero.pos );
+				com.shatteredpixel.shatteredpixeldungeon.Statistics.itemsCrafted++;
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( "You made: " + name );
+			}
+			giveBack( hero, ing );
+		} catch (NumberFormatException e) {
+			MpLog.add( "EVENT bad alchemy request " + spec );
+		} finally {
+			personalEnd( prevMsg );
+		}
+	}
+
 	public static boolean handle( int cell ) {
 		if (!active) return Dungeon.hero.handle( cell );
 		if (cell == -1) return false;
@@ -305,6 +411,9 @@ public class Multiplayer {
 							personalEnd( prevMsg );
 						}
 					}
+					break;
+				case Command.ALCHEMY:
+					applyAlchemy( hero, c );
 					break;
 				case Command.CONTINUE:
 					//(handled by the hero itself: carry on with the walk or rest)

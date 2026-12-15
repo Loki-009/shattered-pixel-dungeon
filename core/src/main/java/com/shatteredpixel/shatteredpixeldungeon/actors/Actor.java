@@ -365,10 +365,14 @@ public abstract class Actor implements Bundlable {
 			if (clocks && !interrupted && !Game.switchingScene() && !Multiplayer.frozen) {
 				//multiplayer: every hero on its own clock (see MpClocks)
 				java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero> stalled = new java.util.ArrayList<>();
+				java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero> idle = new java.util.ArrayList<>();
 				synchronized (Actor.class) {
-					current = com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.next( all, stalled );
+					current = com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.next( all, stalled, idle );
 				}
-				if (current == null) {
+				if (current == null && !idle.isEmpty()) {
+					for (com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero h : idle) h.mpBecomeIdle();
+					retry = true;
+				} else if (current == null) {
 					//(outside the lock: the host may decide things for the heroes that wait, which can take a moment)
 					retry = Multiplayer.heroesWaiting( stalled );
 				}

@@ -234,6 +234,19 @@ public class Hero extends Char {
 	//multiplayer: an item use started an animation that ends this hero's turn (see Hero.act after a command)
 	public volatile boolean mpBusyFlag = false;
 	public volatile long mpBusySince = 0;
+	//multiplayer: the hero has been told it is waiting for its player (screen updated, attack button shown...)
+	public boolean mpIdleDone = true;
+
+	/** Multiplayer: the hero's walk or rest was stopped outside its own turn (a monster showed up): it now waits for its player. */
+	public void mpBecomeIdle() {
+		if (Multiplayer.active && isLocalHero()) {
+			mpReadyShown = true;
+			ready();
+		} else {
+			readyRemote();
+		}
+		mpIdleDone = true;
+	}
 	private boolean mpReadyShown = false;
 	public boolean damageInterrupt = true;
 	public HeroAction curAction = null;
@@ -874,6 +887,7 @@ public class Hero extends Char {
 		
 		final boolean local = isLocalHero();
 		mpBusyFlag = false;
+		mpIdleDone = false;
 
 		//calls to dungeon.observe will also update hero's local FOV.
 		if (local && !Multiplayer.active) {
@@ -1164,6 +1178,7 @@ public class Hero extends Char {
 	}
 
 	private void readyRemote() {
+		mpIdleDone = true;
 		if (sprite != null && sprite.looping()) sprite.idle();
 		curAction = null;
 		damageInterrupt = true;
@@ -1197,6 +1212,7 @@ public class Hero extends Char {
 			next();
 			return;
 		}
+		mpIdleDone = true;
 		if (sprite.looping()) sprite.idle();
 		curAction = null;
 		damageInterrupt = true;
@@ -1363,8 +1379,16 @@ public class Hero extends Char {
 			}
 
 			if (Multiplayer.active) {
-				//(a separate screen for one player, while the game goes on for everyone: not supported yet)
-				GLog.w( "Alchemy is not available in multiplayer yet." );
+				//a window over the game for this hero's player, the game goes on for everyone else
+				if (isLocalHero()) {
+					final Hero me = this;
+					Multiplayer.postPlain( new com.watabou.utils.Callback() {
+						@Override
+						public void call() {
+							GameScene.show( new com.shatteredpixel.shatteredpixeldungeon.windows.WndMpAlchemy( me ) );
+						}
+					} );
+				}
 				return false;
 			}
 			AlchemyScene.clearToolkit();

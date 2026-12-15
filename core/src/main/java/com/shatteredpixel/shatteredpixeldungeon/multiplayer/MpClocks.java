@@ -346,10 +346,11 @@ public class MpClocks {
 	 * The next actor to act, or null if every clock waits for a command. Heroes that are waiting are put in
 	 * stalled. Decisions the host already made are handed to heroes here, one at a time, in order.
 	 */
-	public static Actor next( HashSet<Actor> all, ArrayList<Hero> stalled ) {
+	public static Actor next( HashSet<Actor> all, ArrayList<Hero> stalled, ArrayList<Hero> idle ) {
 		while (true) {
 			refresh( all );
 			stalled.clear();
+			idle.clear();
 			Actor floorFirst = null;
 			for (Actor a : all) if (a.mpClk == FLOOR && before( a, floorFirst )) floorFirst = a;
 			for (int g = 0; g < MAX; g++) {
@@ -366,11 +367,15 @@ public class MpClocks {
 					cand = floorFirst;
 				}
 				if (cand instanceof Hero && waitsForCommand( (Hero) cand )) {
-					stalled.add( (Hero) cand );
+					Hero h = (Hero) cand;
+					//stopped outside its own turn: it still has to be told it is waiting (on every phone, before anything else)
+					if (h.curAction == null && !h.resting && !h.mpIdleDone) idle.add( h );
+					stalled.add( h );
 					continue;
 				}
 				return cand;
 			}
+			if (!idle.isEmpty()) return null;
 			//nobody can move: hand out the next decision, if there is one
 			if (!Multiplayer.deliverNext()) return null;
 		}
