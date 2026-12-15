@@ -462,6 +462,14 @@ public class GameScene extends PixelScene {
 		menu.setPos( menuBarMaxLeft, screentop);
 		add(menu);
 
+		//multiplayer: party chat, under the journal and menu buttons
+		if (Multiplayer.active && Dungeon.heroes.size() > 1) {
+			com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton chatBtn = new com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton();
+			chatBtn.camera = uiCamera;
+			chatBtn.place( menuBarMaxLeft + MenuPane.WIDTH - 1, screentop + 29 );
+			add( chatBtn );
+		}
+
 		float extraRight = uiCamera.width - (menuBarMaxLeft + MenuPane.WIDTH);
 		if (extraRight > 0){
 			SkinnedBlock bar = new SkinnedBlock(extraRight, 20, TextureCache.createSolid(0x88000000));

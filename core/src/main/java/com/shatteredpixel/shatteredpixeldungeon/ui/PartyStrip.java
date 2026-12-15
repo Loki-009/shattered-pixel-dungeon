@@ -19,7 +19,6 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndChat;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
@@ -31,7 +30,7 @@ import java.util.HashSet;
 
 /**
  * The other heroes of the party: portrait, name, level and health. Tap one to offer them an item, or, while
- * spectating, to watch them. Below it, the party chat button. Also shows offers made to us.
+ * spectating, to watch them. Also shows offers made to us.
  */
 public class PartyStrip extends Component {
 
@@ -42,8 +41,6 @@ public class PartyStrip extends Component {
 	private HashSet<Integer> shownOffers;
 	private Hero followed;
 	private static Hero wanted;
-	private RedButton chat;
-	private int shownUnread = -1;
 
 	@Override
 	protected void createChildren() {
@@ -55,13 +52,6 @@ public class PartyStrip extends Component {
 			rows.add( r );
 			add( r );
 		}
-		chat = new RedButton( "Chat", 6 ) {
-			@Override
-			protected void onClick() {
-				GameScene.show( new WndChat() );
-			}
-		};
-		add( chat );
 	}
 
 	@Override
@@ -71,8 +61,7 @@ public class PartyStrip extends Component {
 			r.setRect( x, y, WIDTH, ROW - 2 );
 			y += ROW;
 		}
-		chat.setRect( x, y, 34, 12 );
-		height = y + 12 - this.y;
+		height = y - this.y;
 		width = WIDTH;
 	}
 
@@ -99,13 +88,6 @@ public class PartyStrip extends Component {
 		com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session session = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
 		if (session != null) session.watchdog();
 
-		int unread = Multiplayer.chatUnread;
-		if (unread != shownUnread) {
-			shownUnread = unread;
-			chat.text( unread > 0 ? "Chat (" + unread + ")" : "Chat" );
-			chat.textColor( unread > 0 ? 0xFFFF44 : 0xFFFFFF );
-			chat.setRect( chat.left(), chat.top(), unread > 0 ? 44 : 34, 12 );
-		}
 
 		int mine = Multiplayer.partyIndexOf( me );
 		for (final Multiplayer.Offer o : Multiplayer.offers) {
