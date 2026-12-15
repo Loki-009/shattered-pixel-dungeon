@@ -1,4 +1,4 @@
-commit: bc14b880217ee6488842fdd597d26880fa57090f
+commit: 5611976c2293bfaff7c753ea56c1c3fec7d30167
 linux gradle exit status: 0
 ---- errors ----
 ---- last 120 lines ----
@@ -38,8 +38,8 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :SPD-classes:jar
 > Task :services:updates:debugUpdates:compileJava
 > Task :services:updates:debugUpdates:classes
-> Task :services:updates:debugUpdates:jar
 > Task :services:news:debugNews:compileJava
+> Task :services:updates:debugUpdates:jar
 > Task :services:news:debugNews:classes
 > Task :services:news:debugNews:jar
 
