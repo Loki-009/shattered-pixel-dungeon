@@ -939,6 +939,10 @@ public class GameScene extends PixelScene {
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
 
+		//multiplayer: a phone that is behind the host (decisions waiting to be played) plays its animations
+		//faster until it has caught up, so the delay does not keep growing
+		Game.timeScale = Multiplayer.catchUpSpeed();
+
 		if (!Emitter.freezeEmitters) {
 			waterOfs -= 5 * Game.elapsed;
 			water.offsetTo( 0, waterOfs );
@@ -1350,6 +1354,8 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static void pickUp( Item item, int pos ) {
+		//multiplayer: the item flies into the bag only on the screen of the player who picked it up
+		if (Multiplayer.active && Dungeon.hero() != Dungeon.hero) return;
 		if (scene != null) scene.toolbar.pickup( item, pos );
 	}
 
@@ -1957,6 +1963,12 @@ public class GameScene extends PixelScene {
 		public void onSelect( Integer cell ) {
 			if (cell == null) return;
 			if (Multiplayer.holdTapForQuestion( cell )) return;
+			//online, the hero only moves once the host has heard about the tap: mark the tile straight away,
+			//so the tap visibly landed
+			if (Multiplayer.active && com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current != null && !com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current.host
+					&& cell >= 0 && Dungeon.level != null && cell < Dungeon.level.length()) {
+				checkedCell( cell, cell );
+			}
 			if (Multiplayer.handle( cell )) {
 				Dungeon.hero.next();
 			}

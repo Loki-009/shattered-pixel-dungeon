@@ -45,6 +45,18 @@ export class Room {
     this.env = env;
   }
 
+  // which Cloudflare data centre this room runs in (for the players' network diagnostics)
+  learnColo() {
+    this.colo = "";
+    fetch("https://www.cloudflare.com/cdn-cgi/trace")
+      .then((r) => r.text())
+      .then((t) => {
+        const m = t.match(/^colo=(\w+)$/m);
+        if (m) this.colo = m[1];
+      })
+      .catch(() => {});
+  }
+
   players() {
     const out = [];
     for (const ws of this.state.getWebSockets()) {
@@ -169,6 +181,12 @@ export class Room {
     let msg;
     try { msg = JSON.parse(message); } catch (e) { return; }
     if (!msg || typeof msg !== "object" || typeof msg.t !== "string") return;
+    if (msg.t === "rping") {
+      // answered by the room server itself: measures the trip to the server alone, and says where it runs
+      try { ws.send(JSON.stringify({ t: "rpong", ts: msg.ts, colo: this.colo || "" })); } catch (e) { /* closing */ }
+      if (this.colo === undefined) this.learnColo();
+      return;
+    }
     msg.from = a.id; // never trust a client-supplied sender
 
     const hostId = await this.hostId();

@@ -832,7 +832,30 @@ public class Session implements NetSocket.Listener {
 	}
 
 	public String debugInfo() {
-		return host ? "H seq" + seq + " rx" + rxCmds + " ps" + passCount + " dr" + droppedCmds : "G tx" + txCmds + " ap" + lastApplied + (syncing ? " SYNC" : "") + " rtt" + rttMs + "ms";
+		String relay = relayRttMs > 0 ? " relay" + relayRttMs + "ms" + (relayColo.isEmpty() ? "" : "@" + relayColo) : "";
+		return (host ? "H seq" + seq + " rx" + rxCmds + " ps" + passCount + " dr" + droppedCmds : "G tx" + txCmds + " ap" + lastApplied + (syncing ? " SYNC" : "") + " rtt" + rttMs + "ms") + relay;
+	}
+
+	//time to the room server and back (online rooms only), and where the room server is
+	private volatile long relayRttMs = 0;
+	private volatile String relayColo = "";
+	private long lastRelayPingAt = 0;
+	private long lastRelayLogAt = 0;
+
+	/** Every few seconds: measures the trip to the room server alone (the rest of the delay is the host's side). */
+	private void relayPing( long now ) {
+		if (lan || closed || now - lastRelayPingAt < 3000) return;
+		lastRelayPingAt = now;
+		Bundle pb = new Bundle();
+		pb.put( "t", "rping" );
+		pb.put( "ts", now );
+		send( pb );
+		if (now - lastRelayLogAt > 30000 && relayRttMs > 0) {
+			lastRelayLogAt = now;
+			MpLog.add( "EVENT network: to the room server and back " + relayRttMs + "ms"
+					+ (relayColo.isEmpty() ? "" : " (server at " + relayColo + ")")
+					+ (host ? "" : ", to the host and back " + rttMs + "ms") );
+		}
 	}
 
 	private int wdCounter = -1;
@@ -849,6 +872,7 @@ public class Session implements NetSocket.Listener {
 	private long lastPingAt = 0;
 
 	public void watchdog() {
+		if (started && !closed) relayPing( System.currentTimeMillis() );
 		if (host || !started || syncing || closed) return;
 		long now = System.currentTimeMillis();
 		if (now - lastPingAt > 2000) {
@@ -1375,6 +1399,14 @@ public class Session implements NetSocket.Listener {
 					pong.put( "to", from );
 					pong.put( "ts", b.getLong( "ts" ) );
 					send( pong );
+				}
+				break;
+
+			case "rpong":
+				{
+					long d = System.currentTimeMillis() - b.getLong( "ts" );
+					relayRttMs = relayRttMs == 0 ? d : (relayRttMs * 3 + d) / 4;
+					if (b.contains( "colo" )) relayColo = b.getString( "colo" );
 				}
 				break;
 

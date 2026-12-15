@@ -66,6 +66,19 @@ public class Multiplayer {
 	public static final String[] FIGHT_WAIT_NAMES = { "5 seconds", "8 seconds", "15 seconds", "30 seconds", "No limit" };
 	public static final int FIGHT_WAIT_DEFAULT = 1;
 
+	/**
+	 * How fast this phone plays animations: 1 normally, more when decisions from the host pile up here
+	 * (a guest that fell behind, after a network hiccup for example).
+	 */
+	public static float catchUpSpeed() {
+		Session s = Session.current;
+		if (!active || s == null || s.host || finished) return 1f;
+		int backlog = inbox.size();
+		for (Hero h : Dungeon.heroes) backlog += h.queuedCommands.size();
+		if (backlog <= 2) return 1f;
+		return Math.min( 3f, 1f + 0.4f * (backlog - 2) );
+	}
+
 	/** Milliseconds a fight waits for an idle teammate, or 0 for no limit. */
 	public static long fightWaitMs() {
 		int i = party != null ? party.fightWait : FIGHT_WAIT_DEFAULT;
