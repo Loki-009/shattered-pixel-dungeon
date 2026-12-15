@@ -119,8 +119,8 @@ public class MpClocks {
 			if (!playing[i]) continue;
 			Hero h = hs.get( i );
 			int d = Dungeon.level.distance( ch.pos, h.pos );
-			boolean reach = ally || d <= 8 || enemy == h
-					|| (h.fieldOfView != null && ch.pos < h.fieldOfView.length && h.fieldOfView[ch.pos]);
+			//(distance only: a field of view can be refreshed by the screen at a different moment on each phone)
+			boolean reach = ally || d <= 8 || enemy == h;
 			if (reach && d < bestD) {
 				bestD = d;
 				best = i;
@@ -242,9 +242,7 @@ public class MpClocks {
 				if (a.invisible > 0 || b.invisible > 0) continue;
 				int ra = fightRange( a ), rb = fightRange( b );
 				if (Multiplayer.hostile( a, b )) {
-					link = Dungeon.level.distance( a.pos, b.pos ) <= 2
-							|| (a.fieldOfView != null && b.pos < a.fieldOfView.length && a.fieldOfView[b.pos])
-							|| (b.fieldOfView != null && a.pos < b.fieldOfView.length && b.fieldOfView[a.pos]);
+					link = Dungeon.level.distance( a.pos, b.pos ) <= 8;
 				}
 				if (!link) {
 					if (hostiles == null) {
