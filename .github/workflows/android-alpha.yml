@@ -131,7 +131,7 @@ jobs:
             echo "commit: $GITHUB_SHA"
             echo "windows gradle exit status: ${{ steps.win.outputs.status }}"
             echo "---- errors ----"
-            grep -nE "error:|FAILED|What went wrong|Exception" winbuild.log | head -n 100
+            grep -nE "error:|FAILED|What went wrong|Exception" winbuild.log | head -n 100 || true
             echo "---- last 120 lines ----"
             tail -n 120 winbuild.log
           } > ../windows.log
