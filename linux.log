@@ -1,4 +1,4 @@
-commit: 5611976c2293bfaff7c753ea56c1c3fec7d30167
+commit: 9059211965bfee1acf4d567b856ec8f4766de2d9
 linux gradle exit status: 0
 ---- errors ----
 ---- last 120 lines ----
@@ -38,8 +38,8 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :SPD-classes:jar
 > Task :services:updates:debugUpdates:compileJava
 > Task :services:updates:debugUpdates:classes
-> Task :services:news:debugNews:compileJava
 > Task :services:updates:debugUpdates:jar
+> Task :services:news:debugNews:compileJava
 > Task :services:news:debugNews:classes
 > Task :services:news:debugNews:jar
 
@@ -70,5 +70,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 11s
+BUILD SUCCESSFUL in 1m 2s
 18 actionable tasks: 18 executed
