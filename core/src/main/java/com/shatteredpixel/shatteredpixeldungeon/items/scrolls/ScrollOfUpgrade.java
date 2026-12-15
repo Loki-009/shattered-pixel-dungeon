@@ -150,6 +150,7 @@ public class ScrollOfUpgrade extends InventoryScroll {
 
 		Badges.validateItemLevelAquired( item );
 		Statistics.upgradesUsed++;
+		if (Dungeon.hero() != null) Dungeon.hero().mpUpgrades++;
 		Badges.validateMageUnlock();
 
 		Catalog.countUse(item.getClass());

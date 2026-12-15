@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -972,25 +973,56 @@ public class Badges {
 		unlock(Badge.FOUND_RATMOGRIFY);
 	}
 	
+	//multiplayer: a hero unlock goes only to the player whose own hero did it, counting only what that hero did
+	//(every phone runs every hero's game, so without this everybody would unlock from anybody's deeds)
+	private static Hero unlockHero( Hero doer ){
+		if (!com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) return Dungeon.hero;
+		if (doer == null) doer = Dungeon.hero();
+		return doer != null && doer.isLocalHero() ? doer : null;
+	}
+
 	public static void validateMageUnlock(){
-		if (Statistics.upgradesUsed >= 1 && !isUnlocked(Badge.UNLOCK_MAGE)){
+		validateMageUnlock( null );
+	}
+
+	public static void validateMageUnlock( Hero doer ){
+		boolean mp = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active;
+		Hero h = unlockHero( doer );
+		if (h == null) return;
+		int used = mp ? h.mpUpgrades : Statistics.upgradesUsed;
+		if (used >= 1 && !isUnlocked(Badge.UNLOCK_MAGE)){
 			displayBadge( Badge.UNLOCK_MAGE );
 		}
 	}
 	
 	public static void validateRogueUnlock(){
-		if (Statistics.sneakAttacks >= 10 && !isUnlocked(Badge.UNLOCK_ROGUE)){
+		validateRogueUnlock( null );
+	}
+
+	public static void validateRogueUnlock( Hero doer ){
+		boolean mp = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active;
+		Hero h = unlockHero( doer );
+		if (h == null) return;
+		if ((mp ? h.mpSneaks : Statistics.sneakAttacks) >= 10 && !isUnlocked(Badge.UNLOCK_ROGUE)){
 			displayBadge( Badge.UNLOCK_ROGUE );
 		}
 	}
 	
 	public static void validateHuntressUnlock(){
-		if (Statistics.thrownAttacks >= 10 && !isUnlocked(Badge.UNLOCK_HUNTRESS)){
+		validateHuntressUnlock( null );
+	}
+
+	public static void validateHuntressUnlock( Hero doer ){
+		boolean mp = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active;
+		Hero h = unlockHero( doer );
+		if (h == null) return;
+		if ((mp ? h.mpThrows : Statistics.thrownAttacks) >= 10 && !isUnlocked(Badge.UNLOCK_HUNTRESS)){
 			displayBadge( Badge.UNLOCK_HUNTRESS );
 		}
 	}
 
 	public static void validateDuelistUnlock(){
+		if (unlockHero( null ) == null) return;
 		if (!isUnlocked(Badge.UNLOCK_DUELIST) && Dungeon.hero() != null
 				&& Dungeon.hero().belongings.weapon instanceof MeleeWeapon
 				&& ((MeleeWeapon) Dungeon.hero().belongings.weapon).tier >= 2
@@ -1008,6 +1040,11 @@ public class Badges {
 	}
 
 	public static void validateClericUnlock(){
+		validateClericUnlock( null );
+	}
+
+	public static void validateClericUnlock( Hero doer ){
+		if (unlockHero( doer ) == null) return;
 		if (!isUnlocked(Badge.UNLOCK_CLERIC)){
 			displayBadge( Badge.UNLOCK_CLERIC );
 		}

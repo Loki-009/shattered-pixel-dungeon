@@ -242,6 +242,8 @@ public class Hero extends Char {
 	public boolean mpFell = false;
 	//multiplayer: how this hero was when its player left (to bring it back the same way)
 	public boolean mpLeftAlive = false;
+	//multiplayer: what this hero did towards unlocking other heroes (each player unlocks from their own hero only)
+	public int mpSneaks = 0, mpThrows = 0, mpUpgrades = 0;
 	public int mpLeftHP = 0;
 	public int mpFallPos = -1;
 	public boolean mpFallPit = false;
@@ -374,6 +376,9 @@ public class Hero extends Char {
 		bundle.put( "mp_dead", mpDead );
 		bundle.put( "mp_fell", mpFell );
 		bundle.put( "mp_leftalive", mpLeftAlive );
+		bundle.put( "mp_sneaks", mpSneaks );
+		bundle.put( "mp_throws", mpThrows );
+		bundle.put( "mp_upgrades", mpUpgrades );
 		bundle.put( "mp_lefthp", mpLeftHP );
 		bundle.put( "mp_fallpos", mpFallPos );
 		bundle.put( "mp_fallpit", mpFallPit );
@@ -408,6 +413,9 @@ public class Hero extends Char {
 		mpDead = bundle.getBoolean( "mp_dead" );
 		mpFell = bundle.getBoolean( "mp_fell" );
 		mpLeftAlive = bundle.getBoolean( "mp_leftalive" );
+		mpSneaks = bundle.getInt( "mp_sneaks" );
+		mpThrows = bundle.getInt( "mp_throws" );
+		mpUpgrades = bundle.getInt( "mp_upgrades" );
 		mpLeftHP = bundle.getInt( "mp_lefthp" );
 		mpFallPos = bundle.contains( "mp_fallpos" ) ? bundle.getInt( "mp_fallpos" ) : -1;
 		mpFallPit = bundle.getBoolean( "mp_fallpit" );

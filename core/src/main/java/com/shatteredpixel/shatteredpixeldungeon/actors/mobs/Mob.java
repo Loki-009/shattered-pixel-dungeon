@@ -858,12 +858,14 @@ public abstract class Mob extends Char {
 		if (enemy instanceof Hero
 				&& ((Hero) enemy).belongings.attackingWeapon() instanceof MissileWeapon){
 			Statistics.thrownAttacks++;
-			Badges.validateHuntressUnlock();
+			((Hero) enemy).mpThrows++;
+			Badges.validateHuntressUnlock( (Hero) enemy );
 		}
 		
 		if (surprisedBy(enemy)) {
 			Statistics.sneakAttacks++;
-			Badges.validateRogueUnlock();
+			if (enemy instanceof Hero) ((Hero) enemy).mpSneaks++;
+			Badges.validateRogueUnlock( enemy instanceof Hero ? (Hero) enemy : null );
 			//TODO this is somewhat messy, it would be nicer to not have to manually handle delays here
 			// playing the strong hit sound might work best as another property of weapon?
 			if (Dungeon.hero().belongings.attackingWeapon() instanceof SpiritBow.SpiritArrow
