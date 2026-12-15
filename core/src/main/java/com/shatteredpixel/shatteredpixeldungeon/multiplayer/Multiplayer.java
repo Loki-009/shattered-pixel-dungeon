@@ -1933,9 +1933,9 @@ public class Multiplayer {
 		}
 		sb.append( " hs" ).append( Long.toHexString( heapSig & 0xFFFFFFL ) );
 		for (Hero hero : Dungeon.heroes) {
-			int n = 0;
-			for (Item i : hero.belongings) n += i.quantity();
-			sb.append( " H" ).append( hero.lvl ).append( '/' ).append( hero.exp ).append( '/' ).append( n );
+			int items = 0;
+			for (Item i : hero.belongings) items += i.quantity();
+			sb.append( " H" ).append( hero.lvl ).append( '/' ).append( hero.exp ).append( '/' ).append( items );
 		}
 		sb.append( " [" );
 		for (com.shatteredpixel.shatteredpixeldungeon.actors.Char c : com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars()) {
