@@ -117,8 +117,17 @@ public class Session implements NetSocket.Listener {
 	private final long[] waitingForCommandSince = new long[MAX_PLAYERS];
 	private final long[] waitingForAnswerSince = new long[MAX_PLAYERS];
 
+	/** True on the phone that opened the room. Only it may kick players (not a guest who took over hosting). */
+	public final boolean createdRoom;
+
+	/** Kick buttons are for the player who opened the room, while they still host it. */
+	public boolean canKick() {
+		return host && createdRoom && !closed;
+	}
+
 	public Session( boolean host, String relayUrl, String code, String name ) {
 		this.host = host;
+		this.createdRoom = host;
 		this.relayUrl = relayUrl;
 		this.code = code.toUpperCase();
 		this.name = name;
@@ -447,18 +456,34 @@ public class Session implements NetSocket.Listener {
 
 	/** Party chat: not part of the game, so it goes straight to everyone (through the host). */
 	public void sendChat( String text ) {
-		Multiplayer.Party party = Multiplayer.party;
-		int me = party == null ? -1 : party.myIndex;
-		Multiplayer.chatShow( me, text, true );
+		text = Multiplayer.cleanChat( text );
+		if (text.isEmpty()) return;
+		Multiplayer.chatShow( chatName( myId ), text, true );
 		Bundle b = new Bundle();
 		if (host || solo) {
 			b.put( "t", "chatb" );
-			b.put( "p", me );
+			b.put( "pid", myId );
+			b.put( "n", chatName( myId ) );
 		} else {
 			b.put( "t", "chat" );
 		}
 		b.put( "text", text );
 		send( b );
+	}
+
+	/** The name shown in the chat for a player of the room (in the lobby there are no heroes yet). */
+	private String chatName( int pid ) {
+		Multiplayer.Party party = Multiplayer.party;
+		if (party != null && party.playerIds != null && party.names != null) {
+			for (int i = 0; i < party.playerIds.length && i < party.names.length; i++) {
+				if (party.playerIds[i] == pid && party.names[i] != null) return party.names[i];
+			}
+		}
+		synchronized (this) {
+			Player p = findPlayer( pid );
+			if (p != null) return p.name;
+		}
+		return pid == myId ? name : "Someone";
 	}
 
 	public void sendAnswer( int value ) {
@@ -480,7 +505,7 @@ public class Session implements NetSocket.Listener {
 
 	/** Host only: removes a player from the room (and their hero from the game). They cannot come back. */
 	public void kick( int pid ) {
-		if (!host || pid == myId || closed) return;
+		if (!canKick() || pid == myId) return;
 		String name;
 		synchronized (this) {
 			Player p = findPlayer( pid );
@@ -1545,12 +1570,14 @@ public class Session implements NetSocket.Listener {
 
 			case "chat":
 				if (host) {
-					int who = partyIndexOfPlayer( from );
-					String tx = b.getString( "text" );
+					String tx = Multiplayer.cleanChat( b.getString( "text" ) );
+					if (tx.isEmpty()) break;
+					String who = chatName( from );
 					Multiplayer.chatShow( who, tx, false );
 					Bundle o = new Bundle();
 					o.put( "t", "chatb" );
-					o.put( "p", who );
+					o.put( "pid", from );
+					o.put( "n", who );
 					o.put( "text", tx );
 					send( o );
 				}
@@ -1558,9 +1585,9 @@ public class Session implements NetSocket.Listener {
 
 			case "chatb":
 				if (!host) {
-					int who = b.getInt( "p" );
-					Multiplayer.Party pt = Multiplayer.party;
-					if (pt == null || who != pt.myIndex) Multiplayer.chatShow( who, b.getString( "text" ), false );
+					if (b.contains( "pid" ) && b.getInt( "pid" ) == myId) break; //(our own line, already shown)
+					String who = b.contains( "n" ) ? b.getString( "n" ) : "Someone";
+					Multiplayer.chatShow( who, b.getString( "text" ), false );
 				}
 				break;
 

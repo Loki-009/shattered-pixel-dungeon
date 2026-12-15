@@ -1010,13 +1010,38 @@ public class Multiplayer {
 		}
 	}
 
-	/** A chat line from the player at this party index (also our own). Not part of the game: no command, no sync. */
-	public static void chatShow( int idx, String text, boolean mine ) {
-		if (text == null) return;
-		text = text.replace( '\n', ' ' ).trim();
+	/**
+	 * Keeps only what the game's fonts can draw: letters, digits, spaces and punctuation. Emoji and other symbols
+	 * are dropped (the computer version crashed on them).
+	 */
+	public static String cleanChat( String text ) {
+		if (text == null) return "";
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt( i );
+			if (Character.isSurrogate( c )) continue;
+			if (Character.isLetterOrDigit( c )) { sb.append( c ); continue; }
+			if (c == '\n' || c == '\t' || Character.isSpaceChar( c )) { sb.append( ' ' ); continue; }
+			switch (Character.getType( c )) {
+				case Character.CONNECTOR_PUNCTUATION: case Character.DASH_PUNCTUATION:
+				case Character.START_PUNCTUATION: case Character.END_PUNCTUATION:
+				case Character.INITIAL_QUOTE_PUNCTUATION: case Character.FINAL_QUOTE_PUNCTUATION:
+				case Character.OTHER_PUNCTUATION: case Character.MATH_SYMBOL: case Character.CURRENCY_SYMBOL:
+					if (c < 0x2000) sb.append( c );
+					break;
+				default:
+					break;
+			}
+		}
+		String out = sb.toString().trim();
+		return out.length() > 160 ? out.substring( 0, 160 ) : out;
+	}
+
+	/** A chat line (also our own). Not part of the game: no command, no sync. Works in the lobby too. */
+	public static void chatShow( String name, String text, boolean mine ) {
+		text = cleanChat( text );
 		if (text.isEmpty()) return;
-		if (text.length() > 160) text = text.substring( 0, 160 );
-		String name = idx >= 0 && idx < Dungeon.heroes.size() ? nameOf( Dungeon.heroes.get( idx ) ) : "Someone";
+		if (name == null || name.isEmpty()) name = "Someone";
 		final String line = name + ": " + text;
 		synchronized (chat) {
 			chat.add( line );

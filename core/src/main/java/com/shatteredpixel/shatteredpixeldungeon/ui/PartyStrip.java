@@ -147,7 +147,7 @@ public class PartyStrip extends Component {
 	private static int kickablePlayerId( Hero h ) {
 		com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session s = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
 		Multiplayer.Party party = Multiplayer.party;
-		if (s == null || !s.host || s.closed || party == null || party.playerIds == null || h == null || h.mpLeft) return -1;
+		if (s == null || !s.canKick() || party == null || party.playerIds == null || h == null || h.mpLeft) return -1;
 		int idx = Multiplayer.partyIndexOf( h );
 		if (idx < 0 || idx >= party.playerIds.length) return -1;
 		int pid = party.playerIds[idx];
@@ -163,7 +163,7 @@ public class PartyStrip extends Component {
 			@Override
 			protected void onSelect( int index ) {
 				com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session s = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
-				if (index == 0 && s != null && s.host && kickablePlayerId( h ) == pid) s.kick( pid );
+				if (index == 0 && s != null && s.canKick() && kickablePlayerId( h ) == pid) s.kick( pid );
 			}
 		} );
 	}

@@ -32,6 +32,7 @@ public class MultiplayerScene extends PixelScene {
 	//one line per player in the room; the host gets a "Kick" button beside each guest
 	private final ArrayList<RenderedTextBlock> playerRows = new ArrayList<>();
 	private final ArrayList<RedButton> kickButtons = new ArrayList<>();
+	private com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton chatButton;
 	private static final float ROW_H = 13;
 	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait;
 
@@ -229,6 +230,11 @@ public class MultiplayerScene extends PixelScene {
 		exit.setPos( w - exit.width(), 0 );
 		add( exit );
 
+		//party chat, while waiting in the room
+		chatButton = new com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton();
+		chatButton.place( w - 2, exit.bottom() + 2 );
+		add( chatButton );
+
 		Session existing = Session.current;
 		inRoom = existing != null && !existing.closed;
 		layoutAll();
@@ -281,6 +287,7 @@ public class MultiplayerScene extends PixelScene {
 		btnWait.visible = btnWait.active = inRoom && hostSession;
 		btnLeave.visible = btnLeave.active = inRoom;
 		playerList.visible = playerList.active = inRoom;
+		if (chatButton != null) chatButton.visible = chatButton.active = inRoom;
 		for (RenderedTextBlock r : playerRows) r.visible = inRoom;
 		for (RedButton b : kickButtons) if (b != null) b.visible = b.active = inRoom;
 
@@ -370,7 +377,7 @@ public class MultiplayerScene extends PixelScene {
 			add( row );
 			playerRows.add( row );
 			RedButton kb = null;
-			if (s.host && p.id != s.myId) {
+			if (s.canKick() && p.id != s.myId) {
 				final int pid = p.id;
 				final String pname = p.name;
 				kb = new RedButton( "Kick", 6 ) {
@@ -392,7 +399,7 @@ public class MultiplayerScene extends PixelScene {
 			@Override
 			protected void onSelect( int index ) {
 				Session cur = Session.current;
-				if (index == 0 && cur != null && cur.host) cur.kick( pid );
+				if (index == 0 && cur != null && cur.canKick()) cur.kick( pid );
 			}
 		} );
 	}

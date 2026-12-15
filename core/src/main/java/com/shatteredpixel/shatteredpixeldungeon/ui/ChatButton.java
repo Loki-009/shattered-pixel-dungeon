@@ -33,7 +33,12 @@ public class ChatButton extends RedButton {
 
 	@Override
 	protected void onClick() {
-		GameScene.show( new WndChat() );
+		if (com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.scene() instanceof GameScene) {
+			GameScene.show( new WndChat() );
+		} else {
+			//(in the lobby)
+			com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.scene().addToFront( new WndChat() );
+		}
 	}
 
 	@Override
