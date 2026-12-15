@@ -213,4 +213,14 @@ public class HeroSprite extends CharSprite {
 		
 		return avatar;
 	}
+
+	/** Head and shoulders only (for small icons), from any hero sheet. */
+	public static Image bust( String sheet ) {
+		RectF patch = tiers().get( 0 );
+		Image img = new Image( sheet );
+		RectF frame = img.texture.uvRect( 1, 0, FRAME_WIDTH, 11 );
+		frame.shift( patch.left, patch.top );
+		img.frame( frame );
+		return img;
+	}
 }

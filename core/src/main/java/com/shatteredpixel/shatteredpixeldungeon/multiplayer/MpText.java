@@ -47,7 +47,19 @@ public class MpText {
 	) );
 
 	public static String thirdPerson( String text, String name ) {
+		return thirdPerson( text, name, 0 );
+	}
+
+	private static final String[] SUBJECT = { "they", "he", "she" };
+	private static final String[] OBJECT = { "them", "him", "her" };
+	private static final String[] POSSESSIVE = { "their", "his", "her" };
+	private static final String[] POSSESSIVE_ALONE = { "theirs", "his", "hers" };
+	private static final String[] REFLEXIVE = { "themselves", "himself", "herself" };
+
+	/** gender: 0 they, 1 he, 2 she (what the character is called after the first mention of the name) */
+	public static String thirdPerson( String text, String name, int gender ) {
 		if (text == null || name == null) return text;
+		if (gender < 0 || gender > 2) gender = 0;
 		//keep the colour marker of the message ("++ ", "-- ", ...)
 		String prefix = "";
 		if (text.length() >= 3 && text.charAt( 2 ) == ' '
@@ -60,7 +72,7 @@ public class MpText {
 				!= com.shatteredpixel.shatteredpixeldungeon.messages.Languages.ENGLISH) {
 			return prefix + name + ": " + text;
 		}
-		return prefix + convert( text, name );
+		return prefix + convert( text, name, gender );
 	}
 
 	private static boolean mentionsYou( String text ) {
@@ -74,9 +86,10 @@ public class MpText {
 		return false;
 	}
 
-	private static String convert( String text, String name ) {
+	private static String convert( String text, String name, int g ) {
 		StringBuilder out = new StringBuilder();
 		boolean named = false;
+		boolean pronounStart = false;
 		String prevWord = null;
 		char prevPunct = '.';
 		int i = 0, n = text.length();
@@ -99,28 +112,33 @@ public class MpText {
 			if (low.equals( "you" ) || low.equals( "you're" ) || low.equals( "you've" ) || low.equals( "you'll" ) || low.equals( "you'd" )) {
 				if (low.equals( "you" ) && !clause) {
 					//done to you: "bites you"
-					out.append( named ? "them" : name );
+					if (named && out.length() == 0) pronounStart = true;
+					out.append( named ? OBJECT[g] : name );
 				} else {
-					String subject = named ? "they" : name;
+					String subject = named ? SUBJECT[g] : name;
+					if (named && out.length() == 0) pronounStart = true;
 					if (low.equals( "you're" )) {
-						out.append( named ? "they're" : name + " is" );
+						out.append( named ? (g == 0 ? "they're" : SUBJECT[g] + "'s") : name + " is" );
 					} else if (low.equals( "you've" )) {
-						out.append( named ? "they've" : name + " has" );
+						out.append( named ? (g == 0 ? "they've" : SUBJECT[g] + " has") : name + " has" );
 					} else if (low.equals( "you'll" )) {
 						out.append( subject ).append( named ? "'ll" : " will" );
 					} else if (low.equals( "you'd" )) {
 						out.append( subject ).append( named ? "'d" : " would" );
 					} else {
 						out.append( subject );
-						if (!named) i = conjugateNext( text, i, out );
+						//a name, he or she takes "feels"; "they" takes "feel"
+						if (!named || g != 0) i = conjugateNext( text, i, out );
 					}
 				}
 				named = true;
 			} else if (low.equals( "your" ) || low.equals( "yours" )) {
-				out.append( named ? (low.equals( "your" ) ? "their" : "theirs") : name + "'s" );
+				if (named && out.length() == 0) pronounStart = true;
+				out.append( named ? (low.equals( "your" ) ? POSSESSIVE[g] : POSSESSIVE_ALONE[g]) : name + "'s" );
 				named = true;
 			} else if (low.equals( "yourself" )) {
-				out.append( named ? "themselves" : name );
+				if (named && out.length() == 0) pronounStart = true;
+				out.append( named ? REFLEXIVE[g] : name );
 				named = true;
 			} else {
 				out.append( word );
@@ -133,8 +151,8 @@ public class MpText {
 			}
 		}
 		String r = out.toString();
-		//a "they" that starts a sentence gets a capital letter
-		if (r.startsWith( "they" )) r = "T" + r.substring( 1 );
+		//a "they" / "he" / "she" that starts the sentence gets a capital letter
+		if (pronounStart && !r.isEmpty()) r = Character.toUpperCase( r.charAt( 0 ) ) + r.substring( 1 );
 		return r;
 	}
 

@@ -69,7 +69,6 @@ public class TitleScene extends PixelScene {
 	private Image signs;
 
 	private StyledButton btnPlay;
-	private StyledButton btnSupport;
 	private StyledButton btnCharacter;
 	private StyledButton btnRankings;
 	private StyledButton btnJournal;
@@ -176,14 +175,26 @@ public class TitleScene extends PixelScene {
 		btnPlay.icon(Icons.get(Icons.ENTER));
 		add(btnPlay);
 
-		btnSupport = new SupportButton(GREY_TR, Messages.get(this, "support"));
-		add(btnSupport);
-
 		//the player's own character: skin and hair, kept in every class
 		btnCharacter = new StyledButton(GREY_TR, "Character"){
+			private String shownLook = null;
+
 			@Override
 			protected void onClick() {
 				ShatteredPixelDungeon.scene().addToFront( new com.shatteredpixel.shatteredpixeldungeon.windows.WndCharacter() );
+			}
+
+			@Override
+			public void update() {
+				super.update();
+				//the icon is a bust of your own character, redrawn when you save a new look
+				String look = com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.mine();
+				if (shownLook == null || !shownLook.equals( look )) {
+					shownLook = look;
+					icon( com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite.bust(
+							com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.sheet( look,
+									com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass.WARRIOR ) ) );
+				}
 			}
 		};
 		add(btnCharacter);
@@ -242,8 +253,7 @@ public class TitleScene extends PixelScene {
 		if (landscape()) {
 			btnPlay.setRect(btnAreaLeft, insets.top + topRegion+GAP, (float) (Math.floor(buttonAreaWidth/3f)-1), BTN_HEIGHT);
 			align(btnPlay);
-			btnCharacter.setRect(btnPlay.right()+2, btnPlay.top(), btnPlay.width(), BTN_HEIGHT);
-			btnSupport.setRect(btnCharacter.right()+2, btnPlay.top(), btnPlay.width(), BTN_HEIGHT);
+			btnCharacter.setRect(btnPlay.right()+2, btnPlay.top(), btnPlay.width()*2+2, BTN_HEIGHT);
 			btnRankings.setRect(btnPlay.left(), btnPlay.bottom()+ GAP, (float) (Math.floor(buttonAreaWidth/3f)-1), BTN_HEIGHT);
 			btnJournal.setRect(btnRankings.right()+2, btnRankings.top(), btnRankings.width(), BTN_HEIGHT);
 			btnNews.setRect(btnJournal.right()+2, btnJournal.top(), btnRankings.width(), BTN_HEIGHT);
@@ -253,9 +263,8 @@ public class TitleScene extends PixelScene {
 		} else {
 			btnPlay.setRect(btnAreaLeft, insets.top + topRegion+GAP, buttonAreaWidth, BTN_HEIGHT);
 			align(btnPlay);
-			btnCharacter.setRect(btnPlay.left(), btnPlay.bottom()+ GAP, (btnPlay.width()/2)-1, BTN_HEIGHT);
-			btnSupport.setRect(btnCharacter.right()+2, btnCharacter.top(), btnCharacter.width(), BTN_HEIGHT);
-			btnRankings.setRect(btnPlay.left(), btnSupport.bottom()+ GAP, (btnPlay.width()/2)-1, BTN_HEIGHT);
+			btnCharacter.setRect(btnPlay.left(), btnPlay.bottom()+ GAP, btnPlay.width(), BTN_HEIGHT);
+			btnRankings.setRect(btnPlay.left(), btnCharacter.bottom()+ GAP, (btnPlay.width()/2)-1, BTN_HEIGHT);
 			btnJournal.setRect(btnRankings.right()+2, btnRankings.top(), btnRankings.width(), BTN_HEIGHT);
 			btnNews.setRect(btnRankings.left(), btnRankings.bottom()+ GAP, btnRankings.width(), BTN_HEIGHT);
 			btnChanges.setRect(btnNews.right()+2, btnNews.top(), btnNews.width(), BTN_HEIGHT);
@@ -336,7 +345,6 @@ public class TitleScene extends PixelScene {
 		//signs.am = alpha; handles this itself
 
 		btnPlay.enable(alpha != 0);
-		btnSupport.enable(alpha != 0);
 		btnCharacter.enable(alpha != 0);
 		btnRankings.enable(alpha != 0);
 		btnJournal.enable(alpha != 0);
@@ -346,7 +354,6 @@ public class TitleScene extends PixelScene {
 		btnAbout.enable(alpha != 0);
 
 		btnPlay.alpha(alpha);
-		btnSupport.alpha(alpha);
 		btnCharacter.alpha(alpha);
 		btnRankings.alpha(alpha);
 		btnJournal.alpha(alpha);

@@ -21,7 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
@@ -254,7 +257,20 @@ public class AboutScene extends PixelScene {
 		freesound.setRect(transifex.left()-10, transifex.bottom() + 8, colWidth+20, 0);
 		content.add(freesound);
 
-		content.setSize( fullWidth, freesound.bottom()+10 + insets.bottom );
+		//the support page lives here, at the end of the credits
+		StyledButton support = new StyledButton( Chrome.Type.GREY_BUTTON_TR, Messages.get( TitleScene.class, "support" ) ){
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.switchNoFade( SupporterScene.class );
+			}
+		};
+		support.icon( Icons.get( Icons.GOLD ) );
+		support.textColor( Window.TITLE_COLOR );
+		float supportWidth = Math.min( colWidth, w - 16 );
+		support.setRect( freesound.left() + (freesound.width() - supportWidth)/2f, freesound.bottom() + 10, supportWidth, 22 );
+		content.add( support );
+
+		content.setSize( fullWidth, support.bottom()+10 + insets.bottom );
 
 		list.setRect( 0, 0, w, h );
 		list.scrollTo(0, 0);

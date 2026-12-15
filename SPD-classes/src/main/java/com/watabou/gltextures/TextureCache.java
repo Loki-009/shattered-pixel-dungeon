@@ -153,7 +153,7 @@ public class TextureCache {
 		
 		try {
 			//(keys of made textures have a "name:" prefix, which no file in the game has)
-			if (src instanceof String && generator != null && ((String)src).startsWith( "look:" )) {
+			if (src instanceof String && generator != null && (((String)src).startsWith( "look:" ) || ((String)src).startsWith( "icon:" ))) {
 				Pixmap made = generator.make( (String)src );
 				if (made != null) return made;
 			}

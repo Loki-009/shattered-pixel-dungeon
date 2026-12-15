@@ -109,7 +109,7 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		camera = new Camera( 0, 0,
 			(int)chrome.width,
 			(int)chrome.height,
-			PixelScene.defaultZoom );
+			fitZoom( chrome.width, chrome.height ) );
 		camera.x = (int)(insets.left + (screenW - camera.width * camera.zoom) / 2);
 		camera.y = (int)(insets.top + (screenH - camera.height * camera.zoom) / 2);
 		camera.y -= yOffset * camera.zoom;
@@ -124,6 +124,19 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		KeyEvent.addKeyListener( this );
 	}
 	
+	/**
+	 * Multiplayer fork: the zoom a window of this size is drawn at. Normally the game's own zoom, but a window
+	 * too big for the screen (a small phone, or a long list) is drawn one zoom step smaller until it fits.
+	 */
+	private static float fitZoom( float w, float h ) {
+		RectF insets = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
+		float screenW = Game.width - insets.left - insets.right;
+		float screenH = Game.height - insets.top - insets.bottom;
+		float z = PixelScene.defaultZoom;
+		while (z > 1 && (w * z > screenW || h * z > screenH)) z -= 1;
+		return z;
+	}
+
 	public void resize( int w, int h ) {
 		this.width = w;
 		this.height = h;
@@ -132,6 +145,7 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 			width + chrome.marginHor(),
 			height + chrome.marginVer() );
 		
+		camera.zoom = fitZoom( chrome.width, chrome.height );
 		camera.resize( (int)chrome.width, (int)chrome.height );
 
 		RectF insets = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);

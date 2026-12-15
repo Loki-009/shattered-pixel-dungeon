@@ -12,6 +12,8 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -29,14 +31,18 @@ import com.watabou.noosa.TextureFilm;
  */
 public class WndCharacter extends Window {
 
-	private static final int WIDTH = 136;
+	//(never wider than the screen; the window also draws itself smaller if it is too tall, see Window.fitZoom)
+	private final int WIDTH = Math.max( 112, Math.min( 136, (int) PixelScene.uiCamera.width - 8 ) );
 	private static final int ROW = 16;
-	private static final int PREVIEW_H = 70;
+	private final int PREVIEW_H = Math.max( 44, Math.min( 70, (int) PixelScene.uiCamera.height - 190 ) );
 
 	//what the preview shows the character wearing
 	private static final String[] ARMOUR_NAMES = { "Clothes", "Cloth armour", "Leather", "Mail", "Scale", "Plate", "Class armour" };
 
-	private int skin, style, hair;
+	private int skin, style, hair, gender;
+	private String name;
+	private boolean logName;
+	private RedButton nameBtn, genderBtn, logBtn;
 	private int armour = 1;
 	private int previewClass;
 
@@ -53,6 +59,9 @@ public class WndCharacter extends Window {
 		skin = look.skin;
 		style = look.style;
 		hair = look.hair;
+		gender = look.gender >= 0 ? look.gender : HeroLook.defaultGender( selected );
+		name = SPDSettings.mpName();
+		logName = SPDSettings.logName();
 
 		RenderedTextBlock title = PixelScene.renderTextBlock( "Your character", 9 );
 		title.hardlight( TITLE_COLOR );
@@ -79,6 +88,47 @@ public class WndCharacter extends Window {
 				new Runnable() { public void run() { hair = step( hair, 1, HeroLook.HAIR_NAMES.length ); } } );
 		y += ROW + 4;
 
+		//who the character is: name (single player and multiplayer), pronoun, and how the event log speaks of you
+		nameBtn = new RedButton( "", 6 ) {
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.scene().addToFront( new WndTextInput( "Your name", "", name, 16, false, "OK", "Cancel" ) {
+					@Override
+					public void onSelect( boolean positive, String text ) {
+						String n = Multiplayer.cleanChat( text );
+						if (positive && !n.isEmpty()) {
+							name = n.length() > 16 ? n.substring( 0, 16 ).trim() : n;
+							refresh();
+						}
+					}
+				} );
+			}
+		};
+		nameBtn.setRect( 0, y, WIDTH, ROW - 2 );
+		add( nameBtn );
+		y += ROW;
+		genderBtn = new RedButton( "", 6 ) {
+			@Override
+			protected void onClick() {
+				//he, she, they
+				gender = gender == 1 ? 2 : gender == 2 ? 0 : 1;
+				refresh();
+			}
+		};
+		genderBtn.setRect( 0, y, WIDTH, ROW - 2 );
+		add( genderBtn );
+		y += ROW;
+		logBtn = new RedButton( "", 6 ) {
+			@Override
+			protected void onClick() {
+				logName = !logName;
+				refresh();
+			}
+		};
+		logBtn.setRect( 0, y, WIDTH, ROW - 2 );
+		add( logBtn );
+		y += ROW + 4;
+
 		RenderedTextBlock seeing = PixelScene.renderTextBlock( "Try it on:", 6 );
 		seeing.hardlight( 0xAAAAAA );
 		seeing.setPos( 2, y );
@@ -94,7 +144,9 @@ public class WndCharacter extends Window {
 		RedButton save = new RedButton( "Save" ) {
 			@Override
 			protected void onClick() {
-				SPDSettings.heroLook( new HeroLook( skin, style, hair ).encode() );
+				SPDSettings.heroLook( new HeroLook( skin, style, hair, gender ).encode() );
+				SPDSettings.mpName( name );
+				SPDSettings.logName( logName );
 				hide();
 			}
 		};
@@ -166,6 +218,10 @@ public class WndCharacter extends Window {
 	}
 
 	private void refresh() {
+		nameBtn.text( "Name: " + name );
+		genderBtn.text( "Pronoun: " + HeroLook.GENDER_NAMES[gender] );
+		genderBtn.icon( HeroLook.genderImage( gender ) );
+		logBtn.text( logName ? "Single player log: uses your name" : "Single player log: says \"you\"" );
 		setValue( skinText, HeroLook.SKIN_NAMES[skin] );
 		setValue( styleText, HeroLook.STYLE_NAMES[style] );
 		setValue( hairText, HeroLook.HAIR_NAMES[hair] );

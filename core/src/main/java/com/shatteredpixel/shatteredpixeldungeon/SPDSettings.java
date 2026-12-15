@@ -450,12 +450,27 @@ public class SPDSettings extends GameSettings {
 		put( KEY_MP_RELAY, value );
 	}
 
+	/** The player's name: used in single player and in multiplayer. Only letters, digits and plain punctuation. */
 	public static String mpName() {
-		return getString( KEY_MP_NAME, "Hero", 16 );
+		String n = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.cleanChat( getString( KEY_MP_NAME, "Hero", 16 ) );
+		return n.isEmpty() ? "Hero" : n;
 	}
 
 	public static void mpName( String value ) {
-		put( KEY_MP_NAME, value );
+		String n = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.cleanChat( value );
+		if (n.length() > 16) n = n.substring( 0, 16 ).trim();
+		put( KEY_MP_NAME, n.isEmpty() ? "Hero" : n );
+	}
+
+	//single player: the event log says your name ("Loki hits the rat.") instead of "You hit the rat."
+	public static final String KEY_LOG_NAME = "log_name";
+
+	public static boolean logName() {
+		return getBoolean( KEY_LOG_NAME, true );
+	}
+
+	public static void logName( boolean value ) {
+		put( KEY_LOG_NAME, value );
 	}
 
 	public static final String KEY_MP_LAN_IP = "mp_lan_ip";

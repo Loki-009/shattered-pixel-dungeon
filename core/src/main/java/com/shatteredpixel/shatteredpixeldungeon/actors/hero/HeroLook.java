@@ -82,6 +82,10 @@ public class HeroLook {
 	public int skin;
 	public int style;
 	public int hair;
+	/** how the character is spoken of: 0 they, 1 he, 2 she; -1 as the texts are written (looks saved before this existed) */
+	public int gender = -1;
+
+	public static final String[] GENDER_NAMES = { "They", "He", "She" };
 
 	public HeroLook( int skin, int style, int hair ) {
 		this.skin = clamp( skin, SKIN_NAMES.length );
@@ -89,21 +93,42 @@ public class HeroLook {
 		this.hair = clamp( hair, HAIR_NAMES.length );
 	}
 
+	public HeroLook( int skin, int style, int hair, int gender ) {
+		this( skin, style, hair );
+		this.gender = gender < 0 ? -1 : Math.min( gender, 2 );
+	}
+
+	/** The pronoun the class's own texts are written with. */
+	public static int defaultGender( HeroClass cls ) {
+		switch (cls) {
+			case HUNTRESS: case DUELIST: return 2;
+			case CLERIC: return 0;
+			default: return 1;
+		}
+	}
+
+	/** This player's chosen gender (see gender), -1 if they have not made a character. */
+	public static int mineGender() {
+		HeroLook look = decode( mine() );
+		return look == null ? -1 : look.gender;
+	}
+
 	private static int clamp( int v, int n ) {
 		return v < 0 ? 0 : v >= n ? n - 1 : v;
 	}
 
 	public String encode() {
-		return skin + "." + style + "." + hair;
+		return skin + "." + style + "." + hair + (gender >= 0 ? "." + gender : "");
 	}
 
 	/** null for an empty or broken code (the class's own sprite is used then). */
 	public static HeroLook decode( String code ) {
 		if (code == null || code.isEmpty()) return null;
 		String[] p = code.split( "\\." );
-		if (p.length != 3) return null;
+		if (p.length != 3 && p.length != 4) return null;
 		try {
-			return new HeroLook( Integer.parseInt( p[0] ), Integer.parseInt( p[1] ), Integer.parseInt( p[2] ) );
+			return new HeroLook( Integer.parseInt( p[0] ), Integer.parseInt( p[1] ), Integer.parseInt( p[2] ),
+					p.length == 4 ? Integer.parseInt( p[3] ) : -1 );
 		} catch (NumberFormatException e) {
 			return null;
 		}
@@ -123,7 +148,7 @@ public class HeroLook {
 	public static String sheet( String code, HeroClass cls ) {
 		HeroLook look = decode( code );
 		if (look == null) return cls.spritesheet();
-		return "look:" + cls.ordinal() + ":" + look.encode();
+		return "look:" + cls.ordinal() + ":" + look.skin + "." + look.style + "." + look.hair;
 	}
 
 	// ------------------------------------------------------------------ making the recoloured sheet
@@ -142,6 +167,7 @@ public class HeroLook {
 	}
 
 	private static Pixmap build( String key ) {
+		if (key.startsWith( "icon:gender:" )) return genderIcon( key.charAt( key.length() - 1 ) - '0' );
 		if (!key.startsWith( "look:" )) return null;
 		String[] p = key.substring( 5 ).split( ":" );
 		if (p.length != 2) return null;
@@ -166,12 +192,12 @@ public class HeroLook {
 			Pixmap src = shared && y < styleSheet.getHeight() ? styleSheet : classSheet;
 			int setIdx = shared ? styleCls.ordinal() : cls.ordinal();
 			for (int x = 0; x < w; x++) {
-				int rgba = x < src.getWidth() ? src.getPixel( x, y ) : 0;
-				if ((rgba & 0xFF) != 0 && (shared || classRows)) {
-					int rgb = rgba >>> 8;
-					int mapped = recolour( rgb, SKIN_SETS[setIdx], SKIN_RAMPS[look.skin] );
-					if (mapped == rgb) mapped = recolour( rgb, HAIR_SETS[setIdx], HAIR_RAMPS[look.hair] );
-					rgba = (mapped << 8) | (rgba & 0xFF);
+				int rgba;
+				if (classRows) {
+					rgba = classArmourPixel( classSheet, styleSheet, x, y, cls, styleCls, look );
+				} else {
+					rgba = x < src.getWidth() ? src.getPixel( x, y ) : 0;
+					if ((rgba & 0xFF) != 0 && shared) rgba = tint( rgba, setIdx, look );
 				}
 				out.drawPixel( x, y, rgba );
 			}
@@ -179,6 +205,87 @@ public class HeroLook {
 		classSheet.dispose();
 		styleSheet.dispose();
 		return out;
+	}
+
+
+	/** A small picture for the gender choice: 1 male sign, 2 female sign, 0 a plain ring. */
+	public static com.watabou.noosa.Image genderImage( int g ) {
+		return new com.watabou.noosa.Image( "icon:gender:" + Math.max( 0, Math.min( g, 2 ) ) );
+	}
+
+	private static Pixmap genderIcon( int g ) {
+		final int n = 11;
+		Pixmap pm = new Pixmap( n, n, Pixmap.Format.RGBA8888 );
+		pm.setBlending( Pixmap.Blending.None );
+		int col = g == 1 ? 0x7ec8ffff : g == 2 ? 0xff9bd2ff : 0xe8e8e8ff;
+		float cx = g == 1 ? 4f : 5f, cy = g == 1 ? 6f : g == 2 ? 4f : 5f;
+		float r = g == 0 ? 3.9f : 3.3f;
+		for (int y = 0; y < n; y++) {
+			for (int x = 0; x < n; x++) {
+				float d = (float) Math.sqrt( (x - cx) * (x - cx) + (y - cy) * (y - cy) );
+				if (d <= r && d >= r - 1.15f) pm.drawPixel( x, y, col );
+			}
+		}
+		if (g == 1) {
+			for (int i = 0; i < 4; i++) pm.drawPixel( 6 + i, 4 - i, col );
+			for (int i = 5; i <= 9; i++) pm.drawPixel( i, 0, col );
+			for (int i = 0; i <= 4; i++) pm.drawPixel( 9, i, col );
+			pm.drawPixel( 8, 1, col );
+		} else if (g == 2) {
+			for (int i = 8; i <= 10; i++) pm.drawPixel( 5, i, col );
+			for (int i = 3; i <= 7; i++) pm.drawPixel( i, 9, col );
+		} else {
+			pm.drawPixel( 5, 5, col );
+		}
+		return pm;
+	}
+
+	//tier 6 is this many rows below tier 5 in a hero sheet
+	private static final int TIER_ROWS = 15;
+
+	//colours the class armour itself uses for hair-like parts (the Huntress' armour has blue hair drawn into it)
+	private static final int[][] ARMOUR_HAIR = {
+			{}, {}, {},
+			{ 0x014966, 0x1288a1, 0x106f93, 0x013055, 0x011e3d, 0x1388a1 },
+			{}, {},
+	};
+
+	private static boolean isIn( int[] set, int rgb ) {
+		for (int c : set) if (c == rgb) return true;
+		return false;
+	}
+
+	/** Recolours a pixel's skin and hair colours (from the given hero's set) with the look's tones. */
+	private static int tint( int rgba, int setIdx, HeroLook look ) {
+		if ((rgba & 0xFF) == 0) return 0;
+		int rgb = rgba >>> 8;
+		int mapped = recolour( rgb, SKIN_SETS[setIdx], SKIN_RAMPS[look.skin] );
+		if (mapped == rgb) mapped = recolour( rgb, HAIR_SETS[setIdx], HAIR_RAMPS[look.hair] );
+		return (mapped << 8) | (rgba & 0xFF);
+	}
+
+	/**
+	 * One pixel of the class armour rows. The player's own head is worn over the class's armour:
+	 * pixels the armour did not change (compared with the plain tier 5 outfit) show the chosen head, and so do
+	 * the armour's own hair-like parts; hoods, masks and everything else the armour draws stay as drawn.
+	 */
+	private static int classArmourPixel( Pixmap cs, Pixmap ss, int x, int y, HeroClass cls, HeroClass styleCls, HeroLook look ) {
+		int c6 = x < cs.getWidth() ? cs.getPixel( x, y ) : 0;
+		int c5 = x < cs.getWidth() ? cs.getPixel( x, y - TIER_ROWS ) : 0;
+		int s5 = x < ss.getWidth() && y - TIER_ROWS < ss.getHeight() ? ss.getPixel( x, y - TIER_ROWS ) : 0;
+		if ((c6 & 0xFF) == 0) c6 = 0;
+		if ((c5 & 0xFF) == 0) c5 = 0;
+		if ((s5 & 0xFF) == 0) s5 = 0;
+
+		if (c6 != 0 && isIn( ARMOUR_HAIR[cls.ordinal()], c6 >>> 8 )) {
+			int sRgb = s5 >>> 8;
+			boolean styleHead = s5 != 0 && (isIn( SKIN_SETS[styleCls.ordinal()], sRgb ) || isIn( HAIR_SETS[styleCls.ordinal()], sRgb ));
+			return styleHead ? tint( s5, styleCls.ordinal(), look ) : 0;
+		}
+		if (c6 == c5) {
+			return tint( s5, styleCls.ordinal(), look );
+		}
+		return tint( c6, cls.ordinal(), look );
 	}
 
 	private static float lum( int rgb ) {

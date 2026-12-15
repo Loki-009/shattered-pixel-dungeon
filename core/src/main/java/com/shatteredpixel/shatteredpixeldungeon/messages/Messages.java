@@ -134,6 +134,8 @@ public class Messages {
 
 		String value = getFromBundle(key.toLowerCase(Locale.ENGLISH));
 		if (value != null){
+			//(multiplayer fork: texts naming a class follow the player's own character, see HeroText)
+			value = HeroText.adapt( value );
 			if (args.length > 0) return format(value, args);
 			else return value;
 		} else {
