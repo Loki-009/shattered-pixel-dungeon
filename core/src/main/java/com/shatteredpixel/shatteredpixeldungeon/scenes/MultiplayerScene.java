@@ -17,9 +17,11 @@ import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTextInput;
 import com.watabou.noosa.Camera;
+import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
 
@@ -36,6 +38,11 @@ public class MultiplayerScene extends PixelScene {
 	private static final float ROW_H = 13;
 	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait, btnLook;
 
+	//everything but the title background, the close button and the chat button lives in a scrolling pane, so the
+	//lobby is usable on any screen size (a short landscape phone scrolls instead of overlapping)
+	private ScrollPane list;
+	private Component content;
+
 	private int shownVersion = -1;
 	private boolean inRoom = false;
 	private int myClass = 0;
@@ -50,14 +57,18 @@ public class MultiplayerScene extends PixelScene {
 
 		add( new TitleBackground( w, h ) );
 
+		content = new Component();
+		list = new ScrollPane( content );
+		add( list );
+
 		title = renderTextBlock( "Multiplayer", 12 );
-		add( title );
+		content.add( title );
 
 		info = renderTextBlock( "", 7 );
-		add( info );
+		content.add( info );
 
 		playerList = renderTextBlock( "", 7 );
-		add( playerList );
+		content.add( playerList );
 
 		btnHost = new RedButton( "Create room" ) {
 			@Override
@@ -70,7 +81,7 @@ public class MultiplayerScene extends PixelScene {
 				layoutAll();
 			}
 		};
-		add( btnHost );
+		content.add( btnHost );
 
 		btnLanHost = new RedButton( "Create local room (same Wi-Fi/hotspot)", 6 ) {
 			@Override
@@ -83,7 +94,7 @@ public class MultiplayerScene extends PixelScene {
 				layoutAll();
 			}
 		};
-		add( btnLanHost );
+		content.add( btnLanHost );
 
 		btnLanJoin = new RedButton( "Join local room (same Wi-Fi/hotspot)", 6 ) {
 			@Override
@@ -104,7 +115,7 @@ public class MultiplayerScene extends PixelScene {
 				} );
 			}
 		};
-		add( btnLanJoin );
+		content.add( btnLanJoin );
 
 		btnJoin = new RedButton( "Join room" ) {
 			@Override
@@ -124,7 +135,7 @@ public class MultiplayerScene extends PixelScene {
 				} );
 			}
 		};
-		add( btnJoin );
+		content.add( btnJoin );
 
 		btnName = new RedButton( "Name: " + SPDSettings.mpName(), 6 ) {
 			@Override
@@ -140,7 +151,7 @@ public class MultiplayerScene extends PixelScene {
 				} );
 			}
 		};
-		add( btnName );
+		content.add( btnName );
 
 		btnRelay = new RedButton( "Server: " + SPDSettings.mpRelay(), 6 ) {
 			@Override
@@ -156,7 +167,7 @@ public class MultiplayerScene extends PixelScene {
 				} );
 			}
 		};
-		add( btnRelay );
+		content.add( btnRelay );
 
 		//the player's own character (sent to the room when joining)
 		btnLook = new RedButton( "Character", 7 ) {
@@ -165,7 +176,7 @@ public class MultiplayerScene extends PixelScene {
 				ShatteredPixelDungeon.scene().addToFront( new com.shatteredpixel.shatteredpixeldungeon.windows.WndCharacter() );
 			}
 		};
-		add( btnLook );
+		content.add( btnLook );
 
 		btnClass = new RedButton( "Class", 7 ) {
 			@Override
@@ -180,7 +191,7 @@ public class MultiplayerScene extends PixelScene {
 				updateClassLabel();
 			}
 		};
-		add( btnClass );
+		content.add( btnClass );
 		if (!HeroClass.values()[myClass].isUnlocked()) myClass = 0;
 		updateClassLabel();
 
@@ -191,7 +202,7 @@ public class MultiplayerScene extends PixelScene {
 				if (s != null && s.host) s.cycleGameMode();
 			}
 		};
-		add( btnMode );
+		content.add( btnMode );
 
 		btnDeath = new RedButton( "Death", 6 ) {
 			@Override
@@ -200,7 +211,7 @@ public class MultiplayerScene extends PixelScene {
 				if (s != null && s.host) s.cycleDeathMode();
 			}
 		};
-		add( btnDeath );
+		content.add( btnDeath );
 
 		btnWait = new RedButton( "Fight wait", 6 ) {
 			@Override
@@ -209,7 +220,7 @@ public class MultiplayerScene extends PixelScene {
 				if (s != null && s.host) s.cycleFightWait();
 			}
 		};
-		add( btnWait );
+		content.add( btnWait );
 
 		btnStart = new RedButton( "Start game" ) {
 			@Override
@@ -218,7 +229,7 @@ public class MultiplayerScene extends PixelScene {
 				if (s != null && s.host) s.requestStart();
 			}
 		};
-		add( btnStart );
+		content.add( btnStart );
 
 		btnLeave = new RedButton( "Leave room" ) {
 			@Override
@@ -230,7 +241,7 @@ public class MultiplayerScene extends PixelScene {
 				layoutAll();
 			}
 		};
-		add( btnLeave );
+		content.add( btnLeave );
 
 		ExitButton exit = new ExitButton() {
 			@Override
@@ -274,6 +285,7 @@ public class MultiplayerScene extends PixelScene {
 
 	private void layoutAll() {
 		int w = Camera.main.width;
+		int h = Camera.main.height;
 		float y = 6;
 		float bw = Math.min( 140, w - 20 );
 		float x = (w - bw) / 2f;
@@ -316,9 +328,10 @@ public class MultiplayerScene extends PixelScene {
 			btnClass.setRect( x, y, bw / 2f - 1, 16 );
 			btnLook.setRect( x + bw / 2f + 1, y, bw / 2f - 1, 16 ); y += 18;
 			btnName.setRect( x, y, bw, 14 );  y += 16;
-			btnRelay.setRect( x, y, bw, 14 );
+			btnRelay.setRect( x, y, bw, 14 );  y += 14;
 		} else {
-			y = infoY + 28;
+			//the room: status, the players, the settings, then the buttons, top to bottom
+			y = infoY + info.height() + 4;
 			for (int i = 0; i < playerRows.size(); i++) {
 				RenderedTextBlock row = playerRows.get( i );
 				RedButton kb = kickButtons.get( i );
@@ -331,21 +344,22 @@ public class MultiplayerScene extends PixelScene {
 			y += 4;
 			playerList.maxWidth( (int) bw );
 			playerList.setPos( x, y );
-			float bottom = Camera.main.height - 8;
-			btnLeave.setRect( x, bottom - 16, bw, 16 );
-			float by = bottom - 18;
+			y += playerList.height() + 6;
+			btnClass.setRect( x, y, bw, 16 );  y += 18;
 			if (hostSession) {
-				btnStart.setRect( x, by - 18, bw, 18 );
-				by -= 20;
-				btnWait.setRect( x, by - 14, bw, 14 );
-				by -= 16;
-				btnDeath.setRect( x, by - 14, bw, 14 );
-				by -= 16;
-				btnMode.setRect( x, by - 14, bw, 14 );
-				by -= 16;
+				btnMode.setRect( x, y, bw, 14 );  y += 16;
+				btnDeath.setRect( x, y, bw, 14 );  y += 16;
+				btnWait.setRect( x, y, bw, 14 );  y += 16;
+				btnStart.setRect( x, y, bw, 18 );  y += 20;
 			}
-			btnClass.setRect( x, by - 16, bw, 16 );
+			btnLeave.setRect( x, y, bw, 16 );  y += 16;
 		}
+
+		//scroll when it is taller than the screen
+		float keepScroll = content.camera() != null ? content.camera().scroll.y : 0;
+		content.setSize( w, Math.max( h, y + 10 ) );
+		list.setRect( 0, 0, w, h );
+		list.scrollTo( 0, keepScroll );
 	}
 
 	@Override
@@ -368,9 +382,14 @@ public class MultiplayerScene extends PixelScene {
 			btnWait.text( "Wait for idle teammates: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.FIGHT_WAIT_NAMES[s.fightWait] );
 			StringBuilder sb = new StringBuilder();
 			rebuildPlayerRows( s );
-			sb.append( "Mode: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
-			sb.append( "\nDeath: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
-			sb.append( "\nIn a fight, an idle teammate's turn passes after: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.FIGHT_WAIT_NAMES[s.fightWait] );
+			if (!s.host) {
+				//(the host sees these on its buttons)
+				sb.append( "Mode: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
+				sb.append( "\nDeath: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
+				sb.append( "\nIn a fight, an idle teammate's turn passes after: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.FIGHT_WAIT_NAMES[s.fightWait] );
+			}
+			String rules = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.partyRulesText( s.playersSnapshot().size() );
+			if (!rules.isEmpty()) sb.append( sb.length() > 0 ? "\n" : "" ).append( rules );
 			playerList.text( sb.toString() );
 			layoutAll();
 			info.text( lobbyInfo( s ) );
@@ -389,7 +408,7 @@ public class MultiplayerScene extends PixelScene {
 					+ all[Math.max( 0, Math.min( p.cls, all.length - 1 ) )].title();
 			RenderedTextBlock row = renderTextBlock( line, 7 );
 			row.visible = inRoom;
-			add( row );
+			content.add( row );
 			playerRows.add( row );
 			RedButton kb = null;
 			if (s.canKick() && p.id != s.myId) {
@@ -402,7 +421,7 @@ public class MultiplayerScene extends PixelScene {
 					}
 				};
 				kb.visible = inRoom;
-				add( kb );
+				content.add( kb );
 			}
 			kickButtons.add( kb );
 		}

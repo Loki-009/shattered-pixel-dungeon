@@ -2866,7 +2866,10 @@ public class Hero extends Char {
 
 				if (hasKey) {
 					GameScene.updateKeyDisplay();
+					boolean wasLockedChest = heap.type == Type.LOCKED_CHEST;
 					heap.open(this);
+					//multiplayer: everyone else gets their own reward from a locked chest
+					if (wasLockedChest) com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.shareChestReward( this );
 					spend(Key.TIME_TO_UNLOCK);
 				}
 			}

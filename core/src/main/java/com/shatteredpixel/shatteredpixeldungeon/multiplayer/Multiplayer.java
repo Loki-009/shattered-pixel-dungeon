@@ -153,8 +153,8 @@ public class Multiplayer {
 		//everything that is random during play must come out the same on every phone
 		com.watabou.utils.Random.seedBase( p.seed + 7919L );
 		rngStage( "after seed" );
-		//challenges are a setting of this phone, not of the room
-		Dungeon.challenges = 0;
+		//challenges come from the party's size (see autoChallenges), not from a setting of this phone
+		Dungeon.challenges = autoChallenges( p.classes.length, p.seed );
 
 		Thread prevThread = Dungeon.simThread;
 		Hero prevHero = Dungeon.simHero;
@@ -303,7 +303,7 @@ public class Multiplayer {
 		Dungeon.daily = Dungeon.dailyReplay = false;
 		Dungeon.seed = p.seed;
 		Dungeon.customSeedText = "";
-		Dungeon.challenges = 0;
+		Dungeon.challenges = autoChallenges( p.classes.length, p.seed );
 		com.shatteredpixel.shatteredpixeldungeon.GamesInProgress.curSlot = 99;
 		com.shatteredpixel.shatteredpixeldungeon.GamesInProgress.selectedClass = p.classes[p.myIndex];
 		com.watabou.utils.Random.seedBase( p.seed + 7919L );
@@ -2081,6 +2081,85 @@ public class Multiplayer {
 		}
 		sb.append( ']' );
 		return sb.toString();
+	}
+
+	/** Multiplayer only: how many more rooms a floor gets for this party (1 for one player): +25% per extra player. */
+	public static float roomScale() {
+		return 1f + 0.25f * (partySize() - 1);
+	}
+
+	/** Multiplayer only: how many more monsters a floor gets (1 for one player). */
+	public static float mobScale() {
+		switch (partySize()) {
+			case 2: return 1.3f;
+			case 3: return 1.5f;
+			case 4: return 1.7f;
+			default: return 1f;
+		}
+	}
+
+	/**
+	 * The challenges a party of this size plays with, picked from the room's seed so every phone agrees:
+	 * 3 players get Swarm Intelligence or Champion enemies, 4 players get Stronger bosses.
+	 */
+	public static int autoChallenges( int players, long seed ) {
+		if (players >= 4) return com.shatteredpixel.shatteredpixeldungeon.Challenges.STRONGER_BOSSES;
+		if (players == 3) {
+			long h = seed * 0x9E3779B97F4A7C15L;
+			return ((h >>> 40) & 1) == 0
+					? com.shatteredpixel.shatteredpixeldungeon.Challenges.SWARM_INTELLIGENCE
+					: com.shatteredpixel.shatteredpixeldungeon.Challenges.CHAMPION_ENEMIES;
+		}
+		return 0;
+	}
+
+	/** What the room's size does to the dungeon, for the lobby. */
+	public static String partyRulesText( int players ) {
+		switch (players) {
+			case 2: return "2 players: bigger floors, more monsters.";
+			case 3: return "3 players: bigger floors, more monsters, and a random challenge: Swarm Intelligence or Champion enemies.";
+			case 4: return "4 players: the biggest floors, the most monsters, and Stronger bosses.";
+			default: return "";
+		}
+	}
+
+	private static Item rollChestReward() {
+		Item last = null;
+		for (int tries = 0; tries < 12; tries++) {
+			Item it = com.shatteredpixel.shatteredpixeldungeon.items.Generator.random();
+			if (it == null || com.shatteredpixel.shatteredpixeldungeon.Challenges.isItemBlocked( it )) continue;
+			last = it;
+			//a locked chest holds something worth a key: an artifact or an upgradable item
+			if (it instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact || it.isUpgradable()) return it;
+		}
+		return last;
+	}
+
+	/**
+	 * A key opened a locked chest: every other living hero gets their own roll of the same kind, wherever they are
+	 * (so nobody has to fight over it, and keys stay shared). Runs inside the opener's action, so every phone does it
+	 * at the same point.
+	 */
+	public static void shareChestReward( Hero opener ) {
+		if (!active || Dungeon.heroes.size() < 2) return;
+		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
+			if (h == opener || h.mpLeft || h.mpDead || !h.isAlive()) continue;
+			Item reward = rollChestReward();
+			if (reward == null) continue;
+			Hero previous = Dungeon.simHero;
+			Hero prevMsg = personalBegin( h );
+			try {
+				Dungeon.simHero = h;
+				if (!reward.collect( h.belongings.backpack )) {
+					Dungeon.level.drop( reward, h.pos );
+				}
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( "The chest " + nameOf( opener ) + " opened held "
+						+ reward.name() + " for you too." );
+			} finally {
+				Dungeon.simHero = previous;
+				personalEnd( prevMsg );
+			}
+		}
 	}
 
 	/** How many players share the dungeon (1 when not in multiplayer). Used to scale loot. */

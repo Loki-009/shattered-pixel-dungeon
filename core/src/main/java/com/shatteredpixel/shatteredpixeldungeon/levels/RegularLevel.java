@@ -135,6 +135,8 @@ public abstract class RegularLevel extends Level {
 		if (feeling == Feeling.LARGE){
 			standards = (int)Math.ceil(standards * 1.5f);
 		}
+		//multiplayer: a bigger party gets a bigger floor (see Multiplayer.roomScale; 1 in single player)
+		standards = Math.min( 16, Math.round( standards * Multiplayer.roomScale() ) );
 		for (int i = 0; i < standards; i++) {
 			StandardRoom s;
 			do {
@@ -195,7 +197,7 @@ public abstract class RegularLevel extends Level {
 	protected abstract Painter painter();
 	
 	protected int nTraps() {
-		return Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) );
+		return Math.round( Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) ) * Multiplayer.roomScale() );
 	}
 	
 	protected Class<?>[] trapClasses(){
@@ -217,13 +219,14 @@ public abstract class RegularLevel extends Level {
 		if (feeling == Feeling.LARGE){
 			mobs = (int)Math.ceil(mobs * 1.33f);
 		}
-		return mobs;
+		//multiplayer: more monsters for a bigger party (1 in single player)
+		return Math.round( mobs * Multiplayer.mobScale() );
 	}
 	
 	@Override
 	protected void createMobs() {
 		//on floor 1, 8 pre-set mobs are created so the player can get level 2.
-		int mobsToSpawn = Dungeon.depth == 1 ? 8 : mobLimit();
+		int mobsToSpawn = Dungeon.depth == 1 ? Math.round( 8 * Multiplayer.mobScale() ) : mobLimit();
 
 		ArrayList<Room> stdRooms = new ArrayList<>();
 		for (Room room : rooms) {

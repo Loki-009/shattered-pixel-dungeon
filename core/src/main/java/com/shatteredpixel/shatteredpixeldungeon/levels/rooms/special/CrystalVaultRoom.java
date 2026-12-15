@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.PathFinder;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -63,13 +64,21 @@ public class CrystalVaultRoom extends SpecialRoom {
 		i1 = prize();
 		i2 = prize();
 
-		int i1Pos, i2Pos;
+		//multiplayer: a bigger party gets more chests to choose from (still one crystal key, so one pick)
+		int chests = 2 + Math.min( 2, Multiplayer.partySize() - 1 );
+		int[] offsets = chests == 2 ? new int[]{ 0, 4 } : chests == 3 ? new int[]{ 0, 3, 5 } : new int[]{ 0, 2, 4, 6 };
+		int[] pos = new int[chests];
 		int doorPos = level.pointToCell(entrance());
+		boolean nextToDoor;
 		do {
 			int neighbourIdx = Random.Int(PathFinder.CIRCLE8.length);
-			i1Pos = c + PathFinder.CIRCLE8[neighbourIdx];
-			i2Pos = c + PathFinder.CIRCLE8[(neighbourIdx+4)%8];
-		} while (level.adjacent(i1Pos, doorPos) || level.adjacent(i2Pos, doorPos));
+			nextToDoor = false;
+			for (int k = 0; k < chests; k++) {
+				pos[k] = c + PathFinder.CIRCLE8[(neighbourIdx + offsets[k]) % 8];
+				if (level.adjacent(pos[k], doorPos)) nextToDoor = true;
+			}
+		} while (nextToDoor);
+		int i1Pos = pos[0], i2Pos = pos[1];
 
 		level.drop( i1, i1Pos ).type = Heap.Type.CRYSTAL_CHEST;
 		float altChance = 1/10f * RatSkull.exoticChanceMultiplier();
@@ -82,6 +91,10 @@ public class CrystalVaultRoom extends SpecialRoom {
 		}
 		Painter.set(level, i1Pos, Terrain.PEDESTAL);
 		Painter.set(level, i2Pos, Terrain.PEDESTAL);
+		for (int k = 2; k < chests; k++) {
+			level.drop( prize(), pos[k] ).type = Heap.Type.CRYSTAL_CHEST;
+			Painter.set(level, pos[k], Terrain.PEDESTAL);
+		}
 
 		level.addItemToSpawn( new CrystalKey( Dungeon.depth ) );
 		
