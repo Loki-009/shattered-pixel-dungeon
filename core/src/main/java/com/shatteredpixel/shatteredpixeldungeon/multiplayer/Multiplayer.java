@@ -1923,9 +1923,23 @@ public class Multiplayer {
 		sb.append( " chars" ).append( n ).append( " pos" ).append( posSum ).append( " hp" ).append( hpSum );
 		sb.append( " heaps" ).append( Dungeon.level == null ? 0 : Dungeon.level.heaps.valueList().size() );
 		sb.append( " clk " ).append( MpClocks.hashText() );
+		//(the rest of what stateHash covers, so a mismatch always shows where it is)
+		long heapSig = 0;
+		if (Dungeon.level != null) {
+			for (com.shatteredpixel.shatteredpixeldungeon.items.Heap heap : Dungeon.level.heaps.valueList()) {
+				com.shatteredpixel.shatteredpixeldungeon.items.Item top = heap.peek();
+				heapSig = heapSig * 31 + heap.pos * 7L + heap.size() * 131L + (top == null ? 0 : top.getClass().getName().hashCode());
+			}
+		}
+		sb.append( " hs" ).append( Long.toHexString( heapSig & 0xFFFFFFL ) );
+		for (Hero hero : Dungeon.heroes) {
+			int n = 0;
+			for (Item i : hero.belongings) n += i.quantity();
+			sb.append( " H" ).append( hero.lvl ).append( '/' ).append( hero.exp ).append( '/' ).append( n );
+		}
 		sb.append( " [" );
 		for (com.shatteredpixel.shatteredpixeldungeon.actors.Char c : com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars()) {
-			sb.append( c.getClass().getSimpleName() ).append( '#' ).append( c.id() ).append( '@' ).append( c.pos ).append( ':' ).append( c.HP ).append( ' ' );
+			sb.append( c.getClass().getSimpleName() ).append( '#' ).append( c.id() ).append( '@' ).append( c.pos ).append( ':' ).append( c.HP ).append( '/' ).append( c.HT ).append( ' ' );
 		}
 		sb.append( ']' );
 		return sb.toString();

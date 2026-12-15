@@ -874,8 +874,7 @@ public class WndSettings extends WndTabbed {
 				@Override
 				protected void onClick() {
 					com.badlogic.gdx.Gdx.app.getClipboard().setContents( com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.dump() );
-					com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "Multiplayer debug log copied." );
-					ShatteredPixelDungeon.scene().addToFront( new WndMessage( "The multiplayer debug log is now in your clipboard. Paste it into the chat with Claude." ) );
+					ShatteredPixelDungeon.scene().addToFront( new WndMessage( "Multiplayer log copied." ) );
 				}
 			};
 			add(btnCopyMpLog);

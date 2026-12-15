@@ -14,20 +14,23 @@ import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
 
-/** Party chat: the latest messages, and a button to write one. New messages also show up in the game log. */
+/** Party chat: every message (scroll up for older ones), and a button to write one. New messages also show up in the game log. */
 public class WndChat extends Window {
 
 	private static final int WIDTH = 140;
-	private static final int SHOWN = 14;
+	private static final int PANE_H = 110;
 	private static final int BTN_H = 18;
 
 	private final RenderedTextBlock title;
 	private final RenderedTextBlock lines;
+	private final ScrollPane pane;
 	private final RedButton write;
 	private final RedButton close;
 	private int shownCount = -1;
@@ -39,9 +42,11 @@ public class WndChat extends Window {
 		title.hardlight( TITLE_COLOR );
 		add( title );
 
+		pane = new ScrollPane( new Component() );
+		add( pane );
 		lines = PixelScene.renderTextBlock( 6 );
-		lines.maxWidth( WIDTH );
-		add( lines );
+		lines.maxWidth( WIDTH - 4 );
+		pane.content().add( lines );
 
 		write = new RedButton( "Write a message" ) {
 			@Override
@@ -75,15 +80,22 @@ public class WndChat extends Window {
 
 		ArrayList<String> all = Multiplayer.chatHistory();
 		StringBuilder sb = new StringBuilder();
-		for (int i = Math.max( 0, all.size() - SHOWN ); i < all.size(); i++) {
+		for (String line : all) {
 			if (sb.length() > 0) sb.append( '\n' );
-			sb.append( all.get( i ) );
+			sb.append( line );
 		}
 		lines.text( sb.length() == 0 ? "No messages yet. Say hi to your party!" : sb.toString() );
 
 		title.setPos( (WIDTH - title.width()) / 2f, 2 );
-		lines.setPos( 0, title.bottom() + 4 );
-		float y = lines.bottom() + 6;
+		float paneY = title.bottom() + 4;
+		lines.setPos( 0, 0 );
+		float textH = lines.height();
+		float paneH = Math.min( PANE_H, Math.max( 12, textH ) );
+		pane.content().setSize( WIDTH, textH );
+		pane.setRect( 0, paneY, WIDTH, paneH );
+		//the newest messages are at the bottom
+		pane.scrollTo( 0, Math.max( 0, textH - paneH ) );
+		float y = paneY + paneH + 6;
 		write.setRect( 0, y, WIDTH, BTN_H );
 		y += BTN_H + 2;
 		close.setRect( 0, y, WIDTH, BTN_H );
