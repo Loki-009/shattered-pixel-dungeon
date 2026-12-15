@@ -869,7 +869,9 @@ public class Session implements NetSocket.Listener {
 			Bundle b = new Bundle();
 			b.put( "t", "hash" );
 			b.put( "n", n );
-			b.put( "h", hash );
+			//(as text: the online room server reads messages as JavaScript, whose numbers only keep 53 bits,
+			//so a 64-bit fingerprint sent as a number arrived changed and every check failed)
+			b.put( "hx", Long.toHexString( hash ) );
 			b.put( "p", parts );
 			b.put( "tr", tr );
 			send( b );
@@ -1435,7 +1437,17 @@ public class Session implements NetSocket.Listener {
 			case "hash":
 				if (!host) {
 					synchronized (lock) {
-						hostHashes.put( b.getInt( "n" ), b.getLong( "h" ) );
+						long hh;
+						if (b.contains( "hx" )) {
+							try {
+								hh = new java.math.BigInteger( b.getString( "hx" ), 16 ).longValue();
+							} catch (Exception e) {
+								hh = 0;
+							}
+						} else {
+							hh = b.getLong( "h" );
+						}
+						hostHashes.put( b.getInt( "n" ), hh );
 						if (b.contains( "p" )) hostParts.put( b.getInt( "n" ), b.getString( "p" ) );
 						if (b.contains( "tr" )) {
 							hostTrace.put( b.getInt( "n" ), b.getString( "tr" ) );

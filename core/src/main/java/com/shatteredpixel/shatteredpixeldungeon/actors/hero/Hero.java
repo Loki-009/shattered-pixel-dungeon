@@ -3080,6 +3080,14 @@ public class Hero extends Char {
 
 	@Override
 	public void next() {
+		//multiplayer: a tap or button press on the screen must not end the hero's turn. The hero picks up the
+		//command itself on the game thread; ending the turn from the screen let the game go on in the middle of
+		//an attack (the next command was taken before the blow landed), at a moment that differs on every phone
+		if (Multiplayer.active && com.watabou.utils.Random.renderThread != null
+				&& Thread.currentThread() == com.watabou.utils.Random.renderThread
+				&& com.watabou.utils.Random.simOnRender == 0) {
+			return;
+		}
 		if (isAlive())
 			super.next();
 	}

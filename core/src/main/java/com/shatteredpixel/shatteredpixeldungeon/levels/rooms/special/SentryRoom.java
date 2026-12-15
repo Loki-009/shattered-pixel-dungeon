@@ -249,6 +249,10 @@ public class SentryRoom extends SpecialRoom {
 				throwItems();
 			}
 
+			if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active){
+				return mpAct();
+			}
+
 			if (Dungeon.hero() != null){
 				if (fieldOfView[Dungeon.hero().pos]
 						&& Dungeon.level.map[Dungeon.hero().pos] == Terrain.EMPTY_SP
@@ -287,7 +291,69 @@ public class SentryRoom extends SpecialRoom {
 			return true;
 		}
 
+		//Multiplayer: the sentry watches every hero in its room and keeps its own steady pace of one turn.
+		//(It used to take "the hero's" remaining time as its own turn length: with separate clocks that could be
+		//zero or less, and the sentry then acted again and again at the same moment, freezing the game.)
+		//Its shot also lands on the game's own turn instead of when the animation ends, so it is the same
+		//on every phone.
+		private boolean mpAct(){
+			com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero target = null;
+			for (com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero h : Dungeon.heroes){
+				if (!h.isAlive() || h.mpDead || h.mpFell) continue;
+				if (!fieldOfView[h.pos] || Dungeon.level.map[h.pos] != Terrain.EMPTY_SP) continue;
+				if (room == null || !room.inside(Dungeon.level.cellToPoint(h.pos)) || h.belongings.lostInventory()) continue;
+				if (target == null || Dungeon.level.distance(pos, h.pos) < Dungeon.level.distance(pos, target.pos)){
+					target = h;
+				}
+			}
+
+			if (target != null){
+				if (curChargeDelay > 0.001f){
+					if (curChargeDelay == initialChargeDelay && sprite != null) {
+						((SentrySprite) sprite).charge();
+					}
+					curChargeDelay -= 1f;
+					//(the same pity as in the normal game: a walk into the room stops while it charges)
+					target.interrupt();
+				}
+				if (curChargeDelay <= .001f){
+					curChargeDelay = 1f;
+					if (sprite != null) {
+						sprite.zap(target.pos);
+						((SentrySprite) sprite).charge();
+					}
+					mpShoot(target);
+				}
+			} else {
+				curChargeDelay = initialChargeDelay;
+				if (sprite != null) sprite.idle();
+			}
+			spend(1f);
+			return true;
+		}
+
+		private void mpShoot( com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero target ){
+			com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero prev = Dungeon.simHero;
+			Dungeon.simHero = target;
+			try {
+				if (hit(this, target, true)) {
+					target.damage(Random.NormalIntRange(2 + Dungeon.depth / 2, 4 + Dungeon.depth), new Eye.DeathGaze());
+					if (!target.isAlive()) {
+						if (target == Dungeon.hero) Badges.validateDeathFromEnemyMagic();
+						Dungeon.fail(this);
+						GLog.n(Messages.capitalize(Messages.get(Char.class, "kill", name())));
+					}
+				} else if (target.sprite != null) {
+					target.sprite.showStatus( CharSprite.NEUTRAL,  target.defenseVerb() );
+				}
+			} finally {
+				Dungeon.simHero = prev;
+			}
+		}
+
 		public void onZapComplete(){
+			//(multiplayer: the shot already landed in mpShoot)
+			if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) return;
 			if (hit(this, Dungeon.hero(), true)) {
 				Dungeon.hero().damage(Random.NormalIntRange(2 + Dungeon.depth / 2, 4 + Dungeon.depth), new Eye.DeathGaze());
 				if (!Dungeon.hero().isAlive()) {
