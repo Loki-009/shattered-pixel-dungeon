@@ -1,7 +1,7 @@
-commit: e7801a5279ca0f289f1cdb40a15e97b7af2afef0
+commit: f9418ef8294cc2fab23ed5bbe37dd89060e80881
 branch: multiplayer-alpha
 gradle exit status: 0
-run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49470163076
+run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49471524440
 ---- errors ----
 ---- last 250 lines ----
 Fetching distribution.
@@ -42,13 +42,13 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :android:processDebugNavigationResources
 > Task :services:updates:debugUpdates:compileJava
 > Task :services:updates:debugUpdates:classes
+> Task :SPD-classes:processResources NO-SOURCE
+> Task :SPD-classes:classes
 > Task :services:news:debugNews:compileJava
 > Task :services:news:debugNews:classes
 > Task :services:updates:debugUpdates:jar
-> Task :SPD-classes:processResources NO-SOURCE
-> Task :SPD-classes:classes
-> Task :services:news:debugNews:jar
 > Task :SPD-classes:jar
+> Task :services:news:debugNews:jar
 > Task :android:javaPreCompileDebug
 > Task :android:generateDebugAssets UP-TO-DATE
 > Task :android:parseDebugLocalResources
@@ -67,8 +67,8 @@ Note: Recompile with -Xlint:unchecked for details.
 
 > Task :core:classes
 > Task :core:jar
-> Task :android:mergeExtDexDebug
 > Task :android:compileDebugKotlin NO-SOURCE
+> Task :android:mergeExtDexDebug
 
 > Task :android:compileDebugJavaWithJavac
 Note: Some input files use or override a deprecated API.
@@ -82,23 +82,23 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :android:createDebugCompatibleScreenManifests
 > Task :android:extractDeepLinksDebug
 > Task :android:processDebugMainManifest
-> Task :android:mergeLibDexDebug
 > Task :android:mergeDebugResources
 > Task :android:processDebugManifest
 > Task :android:copyAndroidNatives
+> Task :android:processDebugManifestForPackage
 > Task :android:mergeDebugJniLibFolders
 > Task :android:mergeDebugNativeLibs
 > Task :android:validateSigningDebug
 > Task :android:writeDebugAppMetadata
 > Task :android:writeDebugSigningConfigVersions
-> Task :android:processDebugManifestForPackage
+> Task :android:processDebugResources
 
 > Task :android:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libgdx-freetype.so, libgdx.so. Run with --info option to learn more.
 
-> Task :android:processDebugResources
 > Task :android:dexBuilderDebug
 > Task :android:mergeProjectDexDebug
+> Task :android:mergeLibDexDebug
 > Task :android:packageDebug
 > Task :android:createDebugApkListingFileRedirect
 > Task :android:assembleDebug
@@ -111,6 +111,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 33s
+BUILD SUCCESSFUL in 1m 36s
 46 actionable tasks: 46 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
