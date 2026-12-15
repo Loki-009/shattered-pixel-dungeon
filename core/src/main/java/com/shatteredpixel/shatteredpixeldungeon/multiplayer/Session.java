@@ -854,6 +854,9 @@ public class Session implements NetSocket.Listener {
 		if (env == null) return;
 		//every actor's turn time, and the clock itself, exactly as on the host
 		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpRestoreTimes( env );
+		//questions and item actions in flight belonged to the game that was just replaced
+		Multiplayer.localPromptSeq = -1;
+		Multiplayer.pendingExec = false;
 		//game time must read the same as on the host: absolute host time minus this phone's own clock
 		Multiplayer.timeBase = env.getFloat( "gt" ) - env.getFloat( "gn" );
 		if (savedQuick != null && Dungeon.hero != null) {
