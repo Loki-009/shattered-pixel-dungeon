@@ -76,14 +76,14 @@ public class Chasm implements Hero.Doom {
 
 							@Override
 							public void hide() {
-								if (elapsed > 0.2f){
+								if (elapsed > 0.2f || com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active){
 									super.hide();
 								}
 							}
 
 							@Override
 							protected void onSelect( int index ) {
-								if (index == 0 && elapsed > 0.2f) {
+								if (index == 0 && (elapsed > 0.2f || com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active)) {
 									if (Dungeon.hero().pos == heroPos) {
 										jumpConfirmed = true;
 										hero.resume();

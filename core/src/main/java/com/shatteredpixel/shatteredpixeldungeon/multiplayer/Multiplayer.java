@@ -568,6 +568,11 @@ public class Multiplayer {
 	/** screen tasks posted by multiplayer itself: they never count as game logic opening a window */
 	private static final ThreadLocal<Boolean> plainPost = new ThreadLocal<>();
 
+	/** a multiplayer game is being set up or played (settings and records of one phone must not matter) */
+	public static boolean inGame() {
+		return active || pendingParty != null;
+	}
+
 	public static void postPlain( Callback c ) {
 		Boolean before = plainPost.get();
 		plainPost.set( Boolean.TRUE );
@@ -739,7 +744,7 @@ public class Multiplayer {
 	}
 
 	private static void collectButtons( com.watabou.noosa.Group g, ArrayList<com.shatteredpixel.shatteredpixeldungeon.ui.Button> out ) {
-		Object[] ms = g.members.toArray();
+		Object[] ms = g.membersSnapshot();
 		for (Object m : ms) {
 			if (m instanceof com.shatteredpixel.shatteredpixeldungeon.ui.Button) out.add( (com.shatteredpixel.shatteredpixeldungeon.ui.Button) m );
 			if (m instanceof com.watabou.noosa.Group) collectButtons( (com.watabou.noosa.Group) m, out );

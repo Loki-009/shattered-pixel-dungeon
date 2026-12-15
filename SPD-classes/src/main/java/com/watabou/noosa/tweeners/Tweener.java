@@ -45,7 +45,7 @@ abstract public class Tweener extends Gizmo {
 	@Override
 	public void update() {
 		if (elapsed < 0){
-			onComplete();
+			complete();
 			kill();
 			return;
 		}
@@ -59,7 +59,7 @@ abstract public class Tweener extends Gizmo {
 		
 		if (elapsed >= interval) {
 			updateValues( 1 );
-			onComplete();
+			complete();
 			kill();
 		} else {
 			updateValues( elapsed / interval );
@@ -70,6 +70,26 @@ abstract public class Tweener extends Gizmo {
 		elapsed = complete ? interval : -1;
 	}
 	
+	/** lets the game run what a tweener does at its end as game logic (set by multiplayer) */
+	public interface CompleteGuard {
+		void run( Tweener tweener, Runnable r );
+	}
+	public static volatile CompleteGuard completeGuard = null;
+
+	private void complete() {
+		CompleteGuard g = completeGuard;
+		if (g == null) {
+			onComplete();
+			return;
+		}
+		g.run( this, new Runnable() {
+			@Override
+			public void run() {
+				onComplete();
+			}
+		} );
+	}
+
 	protected void onComplete() {
 		if (listener != null) {
 			listener.onComplete( this );

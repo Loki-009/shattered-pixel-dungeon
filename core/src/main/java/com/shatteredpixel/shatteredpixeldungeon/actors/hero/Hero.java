@@ -2716,7 +2716,9 @@ public class Hero extends Char {
 		}
 		curAction = null;
 
-		if (!ready) {
+		//(multiplayer: the screen keeps the local hero "ready" for input, so that flag says nothing here; ending
+		// the turn is harmless if it already ended)
+		if (!ready || Multiplayer.active) {
 			super.onOperateComplete();
 		}
 	}

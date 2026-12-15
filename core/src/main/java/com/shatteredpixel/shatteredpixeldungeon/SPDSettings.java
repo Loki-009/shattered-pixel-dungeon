@@ -231,6 +231,8 @@ public class SPDSettings extends GameSettings {
 	}
 	
 	public static boolean intro() {
+		//(the tutorial changes hunger, searching and floor 1: in multiplayer every phone must play the same game)
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.inGame()) return false;
 		return getBoolean( KEY_INTRO, true );
 	}
 	

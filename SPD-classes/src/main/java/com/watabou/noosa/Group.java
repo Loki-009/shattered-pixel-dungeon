@@ -30,6 +30,19 @@ import java.util.Comparator;
 
 public class Group extends Gizmo {
 
+	/** a copy of the children, safe to walk from another thread (multiplayer finds a window's buttons) */
+	public Object[] membersSnapshot() {
+		for (int tries = 0; tries < 5; tries++) {
+			try {
+				ArrayList<Gizmo> m = members;
+				return m == null ? new Object[0] : m.toArray();
+			} catch (RuntimeException e) {
+				//changed by the screen thread meanwhile: try again
+			}
+		}
+		return new Object[0];
+	}
+
 	protected ArrayList<Gizmo> members;
 	
 	// Accessing it is a little faster,

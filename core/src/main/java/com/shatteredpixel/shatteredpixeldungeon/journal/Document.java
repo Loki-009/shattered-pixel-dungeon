@@ -104,6 +104,8 @@ public enum Document {
 	}
 
 	public boolean isPageFound( String page ){
+		//multiplayer: which pages this phone has found must not change the shared game (page drops, doors, hints)
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.inGame()) return true;
 		return pagesStates.containsKey(page) && pagesStates.get(page) > NOT_FOUND;
 	}
 
@@ -144,6 +146,7 @@ public enum Document {
 	}
 
 	public boolean isPageRead( String page ){
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.inGame()) return true;
 		return pagesStates.containsKey(page) && pagesStates.get(page) == READ;
 	}
 

@@ -896,6 +896,19 @@ public class GameScene extends PixelScene {
 		com.watabou.utils.Random.routeRender = Multiplayer.active || Multiplayer.pendingParty != null;
 		com.watabou.noosa.RenderedText.measureFromOtherThreads = Multiplayer.active;
 		if (com.watabou.noosa.Game.postContext == null) com.watabou.noosa.Game.postContext = Multiplayer.POST_CONTEXT;
+		if (com.watabou.noosa.tweeners.Tweener.completeGuard == null) {
+			//game code uses Delayers to finish an action a moment later (mining, wild magic): that is game logic
+			com.watabou.noosa.tweeners.Tweener.completeGuard = new com.watabou.noosa.tweeners.Tweener.CompleteGuard() {
+				@Override
+				public void run( com.watabou.noosa.tweeners.Tweener tweener, Runnable r ) {
+					if (tweener instanceof com.watabou.noosa.tweeners.Delayer) {
+						Dungeon.runAsGame( null, r );
+					} else {
+						r.run();
+					}
+				}
+			};
+		}
 		if (Multiplayer.active) Multiplayer.checkPromptOnScreen();
 		if (com.watabou.noosa.MovieClip.completeGuard == null) {
 			com.watabou.noosa.MovieClip.completeGuard = new com.watabou.noosa.MovieClip.CompleteGuard() {
