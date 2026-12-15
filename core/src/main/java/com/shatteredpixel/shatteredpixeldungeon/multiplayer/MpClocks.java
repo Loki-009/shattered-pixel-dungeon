@@ -275,10 +275,16 @@ public class MpClocks {
 		for (int g = 0; g < MAX; g++) {
 			if (!playing[g] || group[g] != g) continue;
 			float max = -Float.MAX_VALUE;
-			for (int i = 0; i < MAX; i++) if (playing[i] && group[i] == g) max = Math.max( max, heroNow[i] );
+			int lead = g;
+			for (int i = 0; i < MAX; i++) {
+				if (playing[i] && group[i] == g && heroNow[i] > max) {
+					max = heroNow[i];
+					lead = i;
+				}
+			}
 			for (int i = 0; i < MAX; i++) {
 				if (playing[i] && group[i] == g && heroNow[i] < max) {
-					MpLog.add( "EVENT clocks: hero" + i + " joins hero" + g + "'s fight, jumping "
+					MpLog.add( "EVENT clocks: hero" + i + " joins hero" + lead + "'s fight, jumping "
 							+ (max - heroNow[i]) + " turns ahead" );
 					shiftClock( all, i, max - heroNow[i] );
 					heroNow[i] = max;
@@ -369,7 +375,9 @@ public class MpClocks {
 				if (cand instanceof Hero && waitsForCommand( (Hero) cand )) {
 					Hero h = (Hero) cand;
 					//stopped outside its own turn: it still has to be told it is waiting (on every phone, before anything else)
-					if (h.curAction == null && !h.resting && !h.mpIdleDone) idle.add( h );
+					//(only after a walk or rest step: after an item use the screen may be asking for a target, which
+					//telling the hero it waits would cancel)
+					if (h.curAction == null && !h.resting && !h.mpIdleDone && h.mpWasBusy) idle.add( h );
 					stalled.add( h );
 					continue;
 				}

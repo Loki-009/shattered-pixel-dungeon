@@ -236,6 +236,8 @@ public class Hero extends Char {
 	public volatile long mpBusySince = 0;
 	//multiplayer: the hero has been told it is waiting for its player (screen updated, attack button shown...)
 	public boolean mpIdleDone = true;
+	//multiplayer: this hero's last turn was a step of a walk or rest (so if it stops, it must be told it waits)
+	public boolean mpWasBusy = false;
 	//multiplayer: fell down a chasm alone; off this floor, it lands below when the party gets there
 	public boolean mpFell = false;
 	public int mpFallPos = -1;
@@ -906,6 +908,7 @@ public class Hero extends Char {
 		final boolean local = isLocalHero();
 		mpBusyFlag = false;
 		mpIdleDone = false;
+		mpWasBusy = false;
 
 		//calls to dungeon.observe will also update hero's local FOV.
 		if (local && !Multiplayer.active) {
@@ -1037,6 +1040,7 @@ public class Hero extends Char {
 		if (curAction == null) {
 			
 			if (resting) {
+				mpWasBusy = true;
 				spendConstant( TIME_TO_REST );
 				next();
 			} else if (local) {
@@ -1065,6 +1069,7 @@ public class Hero extends Char {
 		} else {
 			
 			resting = false;
+			mpWasBusy = true;
 			
 			ready = false;
 			mpObserve = true;
