@@ -1207,6 +1207,10 @@ public class Hero extends Char {
 		resting = false;
 	}
 	
+	public HeroAction lastActionForResume() {
+		return lastAction;
+	}
+
 	public void resume() {
 		curAction = lastAction;
 		lastAction = null;

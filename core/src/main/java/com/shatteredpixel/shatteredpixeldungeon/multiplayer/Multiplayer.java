@@ -311,6 +311,18 @@ public class Multiplayer {
 				case Command.UI:
 					applyUi( hero, c );
 					break;
+				case Command.TALENT:
+					try {
+						com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent t =
+								com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent.valueOf( c.action );
+						if (c.cell >= 1 && c.cell <= 4 && hero.talentPointsAvailable( c.cell ) > 0
+								&& hero.pointsInTalent( t ) < t.maxPoints()) {
+							hero.upgradeTalent( t );
+						}
+					} catch (IllegalArgumentException e) {
+						MpLog.add( "EVENT unknown talent " + c.action );
+					}
+					break;
 			}
 		} catch (RuntimeException e) {
 			//a window built from game code (not yet adapted to multiplayer) cannot be made off the screen thread;
@@ -573,6 +585,11 @@ public class Multiplayer {
 	/** a multiplayer game is being set up or played (settings and records of one phone must not matter) */
 	public static boolean inGame() {
 		return active || pendingParty != null;
+	}
+
+	/** spending a talent point from the hero window: a command, so every phone spends it */
+	public static void upgradeTalent( com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent t, int tier ) {
+		submit( Command.talent( t.name(), tier ) );
 	}
 
 	public static void postPlain( Callback c ) {

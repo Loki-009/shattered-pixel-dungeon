@@ -78,6 +78,12 @@ public class ResumeIndicator extends Tag {
 	@Override
 	protected void onClick() {
 		super.onClick();
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+			//(what a hero does changes only through commands, so every phone sees it)
+			com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroAction last = Dungeon.hero.lastActionForResume();
+			if (last != null) com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.handle( last.dst );
+			return;
+		}
 		if (Dungeon.hero.ready) {
 			Dungeon.hero.resume();
 		}

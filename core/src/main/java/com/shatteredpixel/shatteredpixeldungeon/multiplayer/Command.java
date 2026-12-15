@@ -21,6 +21,7 @@ public class Command {
 	public static final int EXEC   = 4; //use an item (itemIndex + action)
 	public static final int OFFER  = 5; //offer an item to a teammate (cell = party index of the teammate, itemIndex)
 	public static final int PASS   = 8; //do nothing for one turn (decided by the host for idle heroes)
+	public static final int TALENT = 10; //spend a talent point (action = talent name, cell = tier)
 	public static final int UI     = 9; //a press on a window/list that game logic opened (cell = its number, itemIndex = button/item/cell, action = btn/back/sel/cell)
 	public static final int REPLY  = 6; //answer an offer (cell = offer id, flag = accepted)
 
@@ -70,6 +71,14 @@ public class Command {
 		c.type = OFFER;
 		c.cell = toIndex;
 		c.itemIndex = itemIndex;
+		return c;
+	}
+
+	public static Command talent( String name, int tier ) {
+		Command c = new Command();
+		c.type = TALENT;
+		c.cell = tier;
+		c.action = name;
 		return c;
 	}
 
