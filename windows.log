@@ -1,4 +1,4 @@
-commit: 50795386ba553e1ba92800539da9e77033b48f69
+commit: 088b3681e92038c257491cf03733f1b58dbb198a
 windows gradle exit status: 0
 ---- errors ----
 ---- last 120 lines ----
@@ -36,12 +36,12 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :SPD-classes:processResources NO-SOURCE
 > Task :SPD-classes:classes
 > Task :SPD-classes:jar
-> Task :services:news:debugNews:compileJava
-> Task :services:news:debugNews:classes
 > Task :services:updates:debugUpdates:compileJava
 > Task :services:updates:debugUpdates:classes
-> Task :services:news:debugNews:jar
 > Task :services:updates:debugUpdates:jar
+> Task :services:news:debugNews:compileJava
+> Task :services:news:debugNews:classes
+> Task :services:news:debugNews:jar
 
 > Task :core:compileJava
 Note: D:\a\shattered-pixel-dungeon\shattered-pixel-dungeon\core\src\main\java\com\shatteredpixel\shatteredpixeldungeon\messages\Messages.java uses or overrides a deprecated API.
@@ -70,5 +70,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 28s
+BUILD SUCCESSFUL in 1m 31s
 18 actionable tasks: 18 executed
