@@ -1,7 +1,7 @@
-commit: 04de643524983b47f63fd54caad08cb104549af8
+commit: 38a0720ade49827b530d9c9589f786664ff4ce27
 branch: multiplayer-alpha
 gradle exit status: 0
-run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49630884817
+run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49640082952
 ---- errors ----
 ---- last 250 lines ----
 Fetching distribution.
@@ -75,28 +75,28 @@ Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 
 > Task :android:processDebugJavaRes NO-SOURCE
-> Task :android:mapDebugSourceSetPaths
 > Task :android:checkDebugAarMetadata
+> Task :android:mapDebugSourceSetPaths
 > Task :android:compileDebugNavigationResources
 > Task :android:mergeDebugJavaResource
+> Task :android:mergeLibDexDebug
 > Task :android:createDebugCompatibleScreenManifests
 > Task :android:extractDeepLinksDebug
-> Task :android:mergeDebugResources
-> Task :android:mergeLibDexDebug
 > Task :android:processDebugMainManifest
+> Task :android:mergeDebugResources
 > Task :android:processDebugManifest
 > Task :android:copyAndroidNatives
 > Task :android:mergeDebugJniLibFolders
-> Task :android:processDebugManifestForPackage
 > Task :android:mergeDebugNativeLibs
 > Task :android:validateSigningDebug
 > Task :android:writeDebugAppMetadata
 > Task :android:writeDebugSigningConfigVersions
-> Task :android:processDebugResources
+> Task :android:processDebugManifestForPackage
 
 > Task :android:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libgdx-freetype.so, libgdx.so. Run with --info option to learn more.
 
+> Task :android:processDebugResources
 > Task :android:dexBuilderDebug
 > Task :android:mergeProjectDexDebug
 > Task :android:packageDebug
@@ -111,6 +111,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 17s
+BUILD SUCCESSFUL in 1m 9s
 46 actionable tasks: 46 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
