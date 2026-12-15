@@ -62,6 +62,17 @@ public class Hunger extends Buff implements Hero.Doom {
 
 	@Override
 	public boolean act() {
+		//(hunger messages are for the hungry hero's player only)
+		com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero prevMsg = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.personalBegin(
+				target instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero ? (com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) target : null );
+		try {
+			return actImpl();
+		} finally {
+			com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.personalEnd( prevMsg );
+		}
+	}
+
+	private boolean actImpl() {
 
 		if (Dungeon.level.locked
 				|| target.buff(WellFed.class) != null

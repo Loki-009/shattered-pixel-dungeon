@@ -340,6 +340,7 @@ public class Hero extends Char {
 		bundle.put( HTBOOST, HTBoost );
 
 		bundle.put( "mp_dead", mpDead );
+		bundle.put( "mp_left", mpLeft );
 		bundle.put( "mp_team", mpTeam );
 
 		belongings.storeInBundle( bundle );
@@ -366,6 +367,7 @@ public class Hero extends Char {
 		STR = bundle.getInt( STRENGTH );
 
 		mpDead = bundle.getBoolean( "mp_dead" );
+		mpLeft = bundle.getBoolean( "mp_left" );
 		mpTeam = bundle.getInt( "mp_team" );
 
 		belongings.restoreFromBundle( bundle );
@@ -1039,6 +1041,8 @@ public class Hero extends Char {
 
 	//multiplayer: this hero has died and is watching, and the team it plays for
 	public boolean mpDead = false;
+	/** multiplayer: this hero's player disconnected; the hero is gone for good */
+	public boolean mpLeft = false;
 	public int mpTeam = 0;
 
 	//commands for this hero, in the order they must be carried out. Filled from the network.
@@ -1335,6 +1339,15 @@ public class Hero extends Char {
 	public boolean waitOrPickup = false;
 
 	private boolean actPickUp( HeroAction.PickUp action ) {
+		Hero prevMsg = Multiplayer.personalBegin( this );
+		try {
+			return actPickUpImpl( action );
+		} finally {
+			Multiplayer.personalEnd( prevMsg );
+		}
+	}
+
+	private boolean actPickUpImpl( HeroAction.PickUp action ) {
 		int dst = action.dst;
 		if (pos == dst) {
 			
@@ -2243,6 +2256,15 @@ public class Hero extends Char {
 	}
 	
 	public void earnExp( int exp, Class source ) {
+		Hero prevMsg = Multiplayer.personalBegin( this );
+		try {
+			earnExpImpl( exp, source );
+		} finally {
+			Multiplayer.personalEnd( prevMsg );
+		}
+	}
+
+	private void earnExpImpl( int exp, Class source ) {
 
 		//xp granted by ascension challenge is only for on-exp gain effects
 		if (source != AscensionChallenge.class) {
@@ -2883,6 +2905,29 @@ public class Hero extends Char {
 		return smthFound;
 	}
 	
+	/** multiplayer revive: dying cleared every effect, so switch the hero's equipment back on (recharging etc.) */
+	public void mpReactivateItems() {
+		MagicalHolster holster = belongings.getItem(MagicalHolster.class);
+		for (Item i : belongings){
+			if (i instanceof EquipableItem && i.isEquipped(this)){
+				((EquipableItem) i).activate(this);
+			} else if (i instanceof CloakOfShadows && hasTalent(Talent.LIGHT_CLOAK)) {
+				((CloakOfShadows) i).activate(this);
+			} else if (i instanceof HolyTome && hasTalent(Talent.LIGHT_READING)) {
+				((HolyTome) i).activate(this);
+			} else if (i instanceof Wand){
+				if (holster != null && holster.contains(i)){
+					((Wand) i).charge(this, MagicalHolster.HOLSTER_SCALE_FACTOR);
+				} else {
+					((Wand) i).charge(this);
+				}
+			} else if (i instanceof MagesStaff){
+				((MagesStaff) i).applyWandChargeBuff(this);
+			}
+		}
+		updateHT(false);
+	}
+
 	public void resurrect() {
 		HP = HT;
 		live();

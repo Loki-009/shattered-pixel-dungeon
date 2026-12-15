@@ -290,6 +290,11 @@ public class Dungeon {
 	public static Hero contextHeroFor( Actor actor ) {
 		if (actor instanceof Hero) return (Hero) actor;
 		if (actor instanceof Buff && ((Buff) actor).target instanceof Hero) return (Hero) ((Buff) actor).target;
+		//a monster's turn: "the hero" is the hero it is fighting (curses, armour and artifact effects, experience)
+		if (actor instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) {
+			com.shatteredpixel.shatteredpixeldungeon.actors.Char e = ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) actor).mpEnemy();
+			if (e instanceof Hero && e.isAlive()) return (Hero) e;
+		}
 		for (Hero h : allHeroes()) {
 			if (h.isAlive()) return h;
 		}

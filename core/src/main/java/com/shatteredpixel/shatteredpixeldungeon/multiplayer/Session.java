@@ -1000,10 +1000,32 @@ public class Session implements NetSocket.Listener {
 							p.connected = false;
 							final String who = p.name;
 							MpLog.add( "EVENT player left: " + who );
+							if (host) {
+								//give them a moment to come back; after that their hero leaves the game
+								final int pid = p.id;
+								Thread t = new Thread() {
+									@Override
+									public void run() {
+										try {
+											Thread.sleep( 15000 );
+										} catch (InterruptedException e) {
+											return;
+										}
+										synchronized (Session.this) {
+											Player q = findPlayer( pid );
+											if (q != null && q.connected) return;
+										}
+										int idx = partyIndexOfPlayer( pid );
+										if (idx >= 0 && !closed) decideCommand( idx, Command.leave() );
+									}
+								};
+								t.setDaemon( true );
+								t.start();
+							}
 							ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 								@Override
 								public void call() {
-									GLog.n( who + " lost the connection. The game goes on without them." );
+									GLog.n( who + " lost the connection. If they are not back within 15 seconds, their hero leaves the game." );
 								}
 							} );
 						} else {

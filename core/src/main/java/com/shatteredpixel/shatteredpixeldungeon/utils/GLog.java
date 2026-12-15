@@ -39,10 +39,13 @@ public class GLog {
 	public static Signal<String> update = new Signal<>();
 
 	public static void newLine(){
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.hideMessage()) return;
 		update.dispatch( NEW_LINE );
 	}
 	
 	public static void i( String text, Object... args ) {
+		//(multiplayer: a message about another player's own hero is for their screen only)
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.hideMessage()) return;
 		
 		if (args.length > 0) {
 			text = Messages.format( text, args );

@@ -135,6 +135,11 @@ public abstract class Mob extends Char {
 	public int maxLvl = Hero.MAX_LEVEL-1;
 	
 	protected Char enemy;
+
+	/** multiplayer: who this monster is fighting (so "the hero" in its turn is that hero) */
+	public Char mpEnemy() {
+		return enemy;
+	}
 	protected int enemyID = -1; //used for save/restore
 	protected boolean enemySeen;
 	protected boolean alerted = false;

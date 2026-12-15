@@ -296,7 +296,13 @@ public class Multiplayer {
 				case Command.EXEC:
 					Item item = itemAt( hero, c.itemIndex );
 					if (item != null && c.action != null && !c.action.isEmpty()) {
-						item.execute( hero, c.action );
+						//(what using an item tells its user is for that player's screen)
+						Hero prevMsg = personalBegin( hero );
+						try {
+							item.execute( hero, c.action );
+						} finally {
+							personalEnd( prevMsg );
+						}
 					}
 					break;
 				case Command.PASS:
@@ -310,6 +316,9 @@ public class Multiplayer {
 					break;
 				case Command.UI:
 					applyUi( hero, c );
+					break;
+				case Command.LEAVE:
+					heroLeaves( hero );
 					break;
 				case Command.TALENT:
 					try {
@@ -568,11 +577,19 @@ public class Multiplayer {
 
 		//item lists are handled through their selector (interceptItem / interceptItemAsync)
 		if (wnd instanceof WndBag) return false;
-		Hero owner = h != null ? h : uiOwner();
-		//opened by this player's own screen (inventory, item info, menus): nothing to share
-		if (owner == null) return false;
-		//a message from a monster or NPC with nothing to press: everybody reads it
-		if (h == null && buttonsOf( wnd ).isEmpty()) return false;
+		Hero owner = h;
+		if (owner == null) {
+			Hero[] ctx = uiContext();
+			//opened by this player's own screen (inventory, item info, menus): nothing to share
+			if (ctx == null) return false;
+			owner = ctx[0];
+			if (owner == null) {
+				//a monster, a trap...: a message with nothing to press is for everybody
+				if (buttonsOf( wnd ).isEmpty()) return false;
+				owner = ctx[1];
+				if (owner == null) return false;
+			}
+		}
 		//opened by game logic: every phone numbers it the same way; only its player sees it, and that
 		//player's presses travel to every phone as commands (see routeClick / routeBack)
 		registerUi( owner, wnd );
@@ -600,6 +617,25 @@ public class Multiplayer {
 		submit( Command.talent( t.name(), tier ) );
 	}
 
+	private static final ThreadLocal<Hero> msgHero = new ThreadLocal<>();
+
+	/** messages from here on are about this hero only (shown on its player's screen); returns what to restore */
+	public static Hero personalBegin( Hero h ) {
+		Hero prev = msgHero.get();
+		msgHero.set( h );
+		return prev;
+	}
+
+	public static void personalEnd( Hero prev ) {
+		msgHero.set( prev );
+	}
+
+	public static boolean hideMessage() {
+		if (!active) return false;
+		Hero h = msgHero.get();
+		return h != null && !h.isLocalHero();
+	}
+
 	public static void postPlain( Callback c ) {
 		Boolean before = plainPost.get();
 		plainPost.set( Boolean.TRUE );
@@ -610,8 +646,11 @@ public class Multiplayer {
 		}
 	}
 
-	/** screen thread only: the hero whose game logic posted the screen task that is running now */
-	private static volatile Hero uiCtxHero = null;
+	/**
+	 * screen thread only: whose game logic posted the screen task that is running now:
+	 * [0] = the hero whose own action it was (or null: a monster, a trap...), [1] = the hero in charge of that turn
+	 */
+	private static volatile Hero[] uiCtx = null;
 	/** game thread: who a window opened right now belongs to, when the acting character is not that hero */
 	private static final ThreadLocal<Hero> uiOwnerOverride = new ThreadLocal<>();
 
@@ -619,29 +658,43 @@ public class Multiplayer {
 		uiOwnerOverride.set( h );
 	}
 
-	/** the hero a window/list opened right now belongs to, or null if this player's own screen opened it */
-	static Hero uiOwner() {
+	/** who a window/list opened right now belongs to (see uiCtx), or null if this player's own screen opened it */
+	static Hero[] uiContext() {
 		if (!active) return null;
 		if (Boolean.TRUE.equals( plainPost.get() )) return null;
 		Thread t = Thread.currentThread();
-		if (t == com.watabou.utils.Random.renderThread) return uiCtxHero;
+		if (t == com.watabou.utils.Random.renderThread) return uiCtx;
 		if (!"SHPD Actor Thread".equals( t.getName() )) return null;
 		Hero o = uiOwnerOverride.get();
-		return o != null ? o : Dungeon.hero();
+		if (o != null) return new Hero[]{ o, o };
+		Hero action = replaying.get();
+		if (action == null) {
+			com.shatteredpixel.shatteredpixeldungeon.actors.Actor cur = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.currentActor();
+			if (cur instanceof Hero) action = (Hero) cur;
+		}
+		return new Hero[]{ action, Dungeon.hero() };
+	}
+
+	/** the hero a window/list opened right now belongs to, or null if this player's own screen opened it */
+	static Hero uiOwner() {
+		Hero[] c = uiContext();
+		if (c == null) return null;
+		return c[0] != null ? c[0] : c[1];
 	}
 
 	public static final com.watabou.noosa.Game.PostContext POST_CONTEXT = new com.watabou.noosa.Game.PostContext() {
 		@Override
 		public Object capture() {
-			return uiOwner();
+			return uiContext();
 		}
 
 		@Override
 		public Object enter( Object ctx ) {
-			Object[] prev = new Object[]{ uiCtxHero, Dungeon.renderSimHero, Dungeon.renderSimThread };
-			uiCtxHero = (Hero) ctx;
+			Object[] prev = new Object[]{ uiCtx, Dungeon.renderSimHero, Dungeon.renderSimThread };
+			Hero[] c = (Hero[]) ctx;
+			uiCtx = c;
 			//game logic run from here (a window being built) sees the hero it belongs to, on every phone
-			Dungeon.renderSimHero = (Hero) ctx;
+			Dungeon.renderSimHero = c[0] != null ? c[0] : c[1];
 			Dungeon.renderSimThread = Thread.currentThread();
 			return prev;
 		}
@@ -649,7 +702,7 @@ public class Multiplayer {
 		@Override
 		public void exit( Object prev ) {
 			Object[] p = (Object[]) prev;
-			uiCtxHero = (Hero) p[0];
+			uiCtx = (Hero[]) p[0];
 			Dungeon.renderSimHero = (Hero) p[1];
 			Dungeon.renderSimThread = (Thread) p[2];
 		}
@@ -1071,18 +1124,43 @@ public class Multiplayer {
 		//a fallen hero returns just before each boss: on arriving at floors 5, 10, 15 ...
 		if (party.deathMode == DEATH_REVIVE_BOSS && (Dungeon.depth < 5 || Dungeon.depth % 5 != 0)) return;
 		for (Hero h : Dungeon.heroes) {
-			if (h.mpDead) {
+			if (h.mpDead && !h.mpLeft) {
 				MpLog.add( "EVENT reviving hero " + partyIndexOf( h ) + " on depth " + Dungeon.depth );
 				h.mpDead = false;
 				h.HP = Math.max( 1, h.HT / 2 );
 				try {
 					h.live();
+					h.mpReactivateItems();
 				} catch (RuntimeException e) {
 					MpLog.recordCrash( e );
 				}
 				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( nameOf( h ) + " is back on their feet." );
 			}
 		}
+	}
+
+	/** a disconnected player's hero leaves the game (same moment on every phone: it is a command) */
+	private static void heroLeaves( final Hero h ) {
+		if (h.mpLeft) return;
+		h.mpLeft = true;
+		h.mpDead = true;
+		h.curAction = null;
+		h.resting = false;
+		MpLog.add( "EVENT hero " + partyIndexOf( h ) + " left the game" );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.n( nameOf( h ) + " left the game." );
+		postPlain( new Callback() {
+			@Override
+			public void call() {
+				if (h.sprite != null) h.sprite.killAndErase();
+			}
+		} );
+		h.destroy();
+		if (finished) return;
+		if (pvp()) {
+			checkPvpEnd();
+			return;
+		}
+		if (!Dungeon.anyHeroAlive()) finish( "Your party has fallen." );
 	}
 
 	/** Ends the run for everybody and shows who won. */
