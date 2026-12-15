@@ -947,6 +947,7 @@ public class Session implements NetSocket.Listener {
 		env.put( "gt", Multiplayer.timeBase + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		env.put( "gn", com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpStoreTimes( env );
+		Multiplayer.storeStairsVote( env );
 		//(saving hands out ids to actors that had none yet, after the game file noted the next id)
 		env.put( "nid", com.shatteredpixel.shatteredpixeldungeon.actors.Actor.peekNextID() );
 
@@ -1114,6 +1115,7 @@ public class Session implements NetSocket.Listener {
 		MpLog.add( "RESTORED q" + env.getInt( "q" ) + " n" + env.getInt( "n" ) + " now" + com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now() );
 		Multiplayer.cmdCounter = env.getInt( "n" );
 		Multiplayer.offers.clear();
+		Multiplayer.restoreStairsVote( env );
 		synchronized (lock) {
 			myHashes.clear();
 			hostHashes.clear();

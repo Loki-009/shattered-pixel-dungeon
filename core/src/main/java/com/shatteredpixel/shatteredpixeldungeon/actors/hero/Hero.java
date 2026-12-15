@@ -1164,6 +1164,8 @@ public class Hero extends Char {
 			if (c != null) b.put( k + "ch", c.id() );
 		}
 		b.put( k + "rest", resting );
+		b.put( k + "idl", mpIdleDone );
+		b.put( k + "wbz", mpWasBusy );
 		b.put( k + "cst", canSelfTrample );
 		b.put( k + "di", damageInterrupt );
 		b.put( k + "wp", waitOrPickup );
@@ -1193,6 +1195,10 @@ public class Hero extends Char {
 			}
 		}
 		resting = b.getBoolean( k + "rest" );
+		if (b.contains( k + "idl" )) {
+			mpIdleDone = b.getBoolean( k + "idl" );
+			mpWasBusy = b.getBoolean( k + "wbz" );
+		}
 		canSelfTrample = b.getBoolean( k + "cst" );
 		damageInterrupt = b.getBoolean( k + "di" );
 		waitOrPickup = b.getBoolean( k + "wp" );
