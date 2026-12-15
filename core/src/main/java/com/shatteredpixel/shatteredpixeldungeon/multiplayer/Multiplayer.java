@@ -448,6 +448,8 @@ public class Multiplayer {
 
 	/** Called by GameScene.selectCell. Returns true if the question was handled here. */
 	public static boolean interceptCell( final CellSelector.Listener listener ) {
+		//with separate clocks a question no longer stops the game: it is answered by a command (interceptCellAsync)
+		if (MpClocks.on()) return false;
 		final Hero h = promptingHero();
 		if (h == null) return false;
 		final int seq = ++h.mpPromptSeq;
@@ -491,6 +493,7 @@ public class Multiplayer {
 
 	/** Called by GameScene.selectItem. Returns true if the question was handled here. */
 	public static boolean interceptItem( final WndBag.ItemSelector listener ) {
+		if (MpClocks.on()) return false;
 		final Hero h = promptingHero();
 		if (h == null) return false;
 		final int seq = ++h.mpPromptSeq;
@@ -545,7 +548,7 @@ public class Multiplayer {
 		if (wnd.mpOwner != null) return false;
 		final Hero h = promptingHero();
 
-		if (h != null && wnd instanceof WndOptions) {
+		if (h != null && wnd instanceof WndOptions && !MpClocks.on()) {
 			final WndOptions options = (WndOptions) wnd;
 			options.mpSeq = ++h.mpPromptSeq;
 			if (h.isLocalHero()) {
@@ -721,14 +724,23 @@ public class Multiplayer {
 	private static synchronized int registerUi( Hero owner, Object ui ) {
 		int seq = owner.mpUiSeq++;
 		uiReg.put( uiKey( owner, seq ), ui );
+		uiItemCtx.put( uiKey( owner, seq ), Item.mpContext() );
 		if (ui instanceof Window) {
 			((Window) ui).mpOwner = owner;
 			((Window) ui).mpUiSeq = seq;
 		}
 		while (uiReg.size() > 64) {
-			uiReg.remove( uiReg.keySet().iterator().next() );
+			Integer k = uiReg.keySet().iterator().next();
+			uiReg.remove( k );
+			uiItemCtx.remove( k );
 		}
 		return seq;
+	}
+
+	private static final java.util.HashMap<Integer, Object[]> uiItemCtx = new java.util.HashMap<>();
+
+	private static synchronized Object[] uiItemContext( Hero h, int seq ) {
+		return uiItemCtx.get( uiKey( h, seq ) );
 	}
 
 	private static synchronized Object findUi( Hero h, int seq ) {
@@ -796,6 +808,14 @@ public class Multiplayer {
 		final Hero owner = uiOwner();
 		if (owner == null) return false;
 		final int seq = registerUi( owner, listener );
+		if (owner.isLocalHero() && earlyCell >= 0 && System.currentTimeMillis() <= execPendingUntil + 3000) {
+			//the player already tapped the target before the question came back from the host
+			final int early = earlyCell;
+			earlyCell = -1;
+			execPendingUntil = 0;
+			submit( Command.ui( seq, early, "cell" ) );
+			return true;
+		}
 		if (owner.isLocalHero()) {
 			final CellSelector.Listener wrap = new CellSelector.Listener() {
 				private boolean sent = false;
@@ -893,6 +913,8 @@ public class Multiplayer {
 			MpLog.add( "EVENT hero" + partyIndexOf( hero ) + " pressed '" + c.action + "' on window #" + c.cell + ", which this phone does not have" );
 			return;
 		}
+		//the item being used when this was opened (another hero may have used one since)
+		Item.mpSetContext( uiItemContext( hero, c.cell ) );
 		if ("sel".equals( c.action ) && ui instanceof WndBag.ItemSelector) {
 			forgetUi( hero, c.cell );
 			((WndBag.ItemSelector) ui).onSelect( c.itemIndex < 0 ? null : itemAt( hero, c.itemIndex ) );
@@ -1056,6 +1078,14 @@ public class Multiplayer {
 	 */
 	public static void watchStuckAnimation() {
 		com.shatteredpixel.shatteredpixeldungeon.actors.Actor cur = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.currentActor();
+		if (cur instanceof Hero && ((Hero) cur).mpBusyFlag
+				&& System.currentTimeMillis() - ((Hero) cur).mpBusySince > 8000) {
+			//an item's animation never reported back: carry on rather than freeze everyone
+			((Hero) cur).mpBusyFlag = false;
+			MpLog.add( "EVENT hero" + partyIndexOf( (Hero) cur ) + "'s item animation never finished, carrying on" );
+			cur.next();
+			return;
+		}
 		if (!(cur instanceof com.shatteredpixel.shatteredpixeldungeon.actors.Char)) return;
 		com.shatteredpixel.shatteredpixeldungeon.actors.Char ch = (com.shatteredpixel.shatteredpixeldungeon.actors.Char) cur;
 		if (ch.sprite == null || ch.sprite.mpAttackAt == 0) return;

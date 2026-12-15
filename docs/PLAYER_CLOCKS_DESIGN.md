@@ -16,5 +16,5 @@ Implemented in `multiplayer/MpClocks.java`, used by `Actor.process` and `Hero.ac
 - A teammate who keeps a shared fight waiting for 20 s gets a turn passed for them.
 
 ## Known limits
-- A window question (awaitAnswer) still pauses every clock while it is open.
+- Questions (targets, item lists, yes/no windows) no longer pause the game: their answers come back as UI commands. While an item animation that ends a turn is playing, nothing else acts.
 - Gas belongs to one hero's clock; a cloud spanning two heroes far apart follows the nearer one.

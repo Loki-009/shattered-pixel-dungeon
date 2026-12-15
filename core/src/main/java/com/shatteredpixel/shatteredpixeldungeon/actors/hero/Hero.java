@@ -231,6 +231,9 @@ public class Hero extends Char {
 	//multiplayer: commands taken so far, and at which count the host last gave a go-ahead (see Session.noteNeedsContinue)
 	public int mpConsumed = 0;
 	public int mpContAsked = -1;
+	//multiplayer: an item use started an animation that ends this hero's turn (see Hero.act after a command)
+	public volatile boolean mpBusyFlag = false;
+	public volatile long mpBusySince = 0;
 	private boolean mpReadyShown = false;
 	public boolean damageInterrupt = true;
 	public HeroAction curAction = null;
@@ -870,6 +873,7 @@ public class Hero extends Char {
 	public boolean act() {
 		
 		final boolean local = isLocalHero();
+		mpBusyFlag = false;
 
 		//calls to dungeon.observe will also update hero's local FOV.
 		if (local && !Multiplayer.active) {
@@ -956,9 +960,17 @@ public class Hero extends Char {
 					resting = false;
 				}
 				float before = Actor.mpTimeOf( this );
+				mpBusyFlag = false;
 				Multiplayer.apply(this, command);
 				Multiplayer.afterCommand(this);
 				if (mpLeft || !isAlive()) {
+					return false;
+				}
+				if (clocks && mpBusyFlag && Actor.mpTimeOf( this ) == before) {
+					//a zap, a throw...: its animation ends the turn. Until then nothing else may act (in the normal game
+					//the hero keeps the turn too), or another hero's actions would get mixed into this one's
+					curAction = null;
+					resting = false;
 					return false;
 				}
 				if (curAction == null && !(clocks && resting && Actor.mpTimeOf( this ) == before)) {
@@ -1064,6 +1076,8 @@ public class Hero extends Char {
 	}
 	
 	public void busy() {
+		mpBusyFlag = true;
+		mpBusySince = System.currentTimeMillis();
 		ready = false;
 		mpObserve = true;
 		mpReadyShown = false;

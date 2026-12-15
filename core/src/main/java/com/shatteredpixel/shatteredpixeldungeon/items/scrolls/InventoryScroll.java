@@ -35,6 +35,14 @@ public abstract class InventoryScroll extends Scroll {
 
 	protected static boolean identifiedByUse = false;
 
+	public static boolean mpIdentifiedByUse(){
+		return identifiedByUse;
+	}
+
+	public static void mpSetIdentifiedByUse( Boolean v ){
+		identifiedByUse = v != null && v;
+	}
+
 	@Override
 	public void doRead() {
 		

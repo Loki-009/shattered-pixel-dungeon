@@ -720,6 +720,18 @@ public class Item implements Bundlable {
 	
 	protected static Hero curUser = null;
 	protected static Item curItem = null;
+
+	/** multiplayer: who is using what, saved with a question and put back when its answer comes (another hero may have used something meanwhile) */
+	public static Object[] mpContext(){
+		return new Object[]{ curUser, curItem, com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScroll.mpIdentifiedByUse() };
+	}
+
+	public static void mpSetContext( Object[] c ){
+		if (c == null) return;
+		curUser = (Hero) c[0];
+		curItem = (Item) c[1];
+		com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScroll.mpSetIdentifiedByUse( (Boolean) c[2] );
+	}
 	public void setCurrent( Hero hero ){
 		curUser = hero;
 		curItem = this;
