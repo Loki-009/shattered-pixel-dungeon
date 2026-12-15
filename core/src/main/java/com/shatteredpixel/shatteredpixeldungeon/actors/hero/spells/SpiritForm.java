@@ -195,7 +195,9 @@ public class SpiritForm extends ClericSpell {
 		if (effect instanceof AlchemistsToolkit){
 			Talent.onArtifactUsed(Dungeon.hero());
 			if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
-				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Alchemy is not available in multiplayer yet." );
+				//usable until this hero does something else (see Hero.act)
+				Dungeon.hero().mpTrinityKit = (AlchemistsToolkit) effect;
+				com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.openAlchemy( Dungeon.hero(), 't' );
 				return;
 			}
 			AlchemyScene.assignToolkit((AlchemistsToolkit) effect);

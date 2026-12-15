@@ -230,7 +230,7 @@ public abstract class Actor implements Bundlable {
 	public static void init() {
 		
 		for (Hero h : Dungeon.allHeroes()) {
-			if (!h.mpDead) add( h );
+			if (!h.mpDead && !h.mpFell) add( h );
 		}
 		
 		for (Mob mob : Dungeon.level.mobs) {

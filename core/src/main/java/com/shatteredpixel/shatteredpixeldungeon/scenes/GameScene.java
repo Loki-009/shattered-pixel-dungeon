@@ -308,11 +308,11 @@ public class GameScene extends PixelScene {
 		hero.place( Dungeon.hero.pos );
 		hero.updateArmor();
 		mobs.add( hero );
-		if (Dungeon.hero.mpDead) hero.alpha( 0f );
+		if (Dungeon.hero.mpDead || Dungeon.hero.mpFell) hero.alpha( 0f );
 
 		//heroes controlled by other players
 		for (Hero other : Dungeon.allHeroes()) {
-			if (other != Dungeon.hero && !other.mpDead) {
+			if (other != Dungeon.hero && !other.mpDead && !other.mpFell) {
 				HeroSprite otherSprite = new HeroSprite( other );
 				otherSprite.place( other.pos );
 				mobs.add( otherSprite );
@@ -925,7 +925,7 @@ public class GameScene extends PixelScene {
 		if (Multiplayer.active) Multiplayer.watchStuckAnimation();
 
 		//in multiplayer the screen always accepts input; commands wait in the queue for the hero's turn
-		if (Multiplayer.active && Dungeon.hero.isAlive() && !Dungeon.hero.mpDead && !Multiplayer.finished) {
+		if (Multiplayer.active && Dungeon.hero.isAlive() && !Dungeon.hero.mpDead && !Dungeon.hero.mpFell && !Multiplayer.finished) {
 			Dungeon.hero.ready = true;
 		}
 

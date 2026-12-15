@@ -236,6 +236,14 @@ public class Hero extends Char {
 	public volatile long mpBusySince = 0;
 	//multiplayer: the hero has been told it is waiting for its player (screen updated, attack button shown...)
 	public boolean mpIdleDone = true;
+	//multiplayer: fell down a chasm alone; off this floor, it lands below when the party gets there
+	public boolean mpFell = false;
+	public int mpFallPos = -1;
+	public boolean mpFallPit = false;
+	public int mpFallDepth = -1;
+	public int mpFallBranch = 0;
+	//multiplayer: a toolkit lent by the Cleric's Trinity, for alchemy until this hero does something else
+	public com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit mpTrinityKit = null;
 
 	/** Multiplayer: the hero's walk or rest was stopped outside its own turn (a monster showed up): it now waits for its player. */
 	public void mpBecomeIdle() {
@@ -359,6 +367,11 @@ public class Hero extends Char {
 		bundle.put( HTBOOST, HTBoost );
 
 		bundle.put( "mp_dead", mpDead );
+		bundle.put( "mp_fell", mpFell );
+		bundle.put( "mp_fallpos", mpFallPos );
+		bundle.put( "mp_fallpit", mpFallPit );
+		bundle.put( "mp_falldepth", mpFallDepth );
+		bundle.put( "mp_fallbranch", mpFallBranch );
 		bundle.put( "mp_left", mpLeft );
 		bundle.put( "mp_team", mpTeam );
 
@@ -386,6 +399,11 @@ public class Hero extends Char {
 		STR = bundle.getInt( STRENGTH );
 
 		mpDead = bundle.getBoolean( "mp_dead" );
+		mpFell = bundle.getBoolean( "mp_fell" );
+		mpFallPos = bundle.contains( "mp_fallpos" ) ? bundle.getInt( "mp_fallpos" ) : -1;
+		mpFallPit = bundle.getBoolean( "mp_fallpit" );
+		mpFallDepth = bundle.contains( "mp_falldepth" ) ? bundle.getInt( "mp_falldepth" ) : -1;
+		mpFallBranch = bundle.getInt( "mp_fallbranch" );
 		mpLeft = bundle.getBoolean( "mp_left" );
 		mpTeam = bundle.getInt( "mp_team" );
 
@@ -968,6 +986,7 @@ public class Hero extends Char {
 				com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "consume#" + Multiplayer.cmdCounter + " hero" + Multiplayer.partyIndexOf( this ) + " type" + command.type + " t" + Actor.now() + " @" + pos + " r" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ));
 				Multiplayer.checkHashAtCommand();
 				if (command.type == Command.EXEC && this == Dungeon.hero) Multiplayer.pendingExec = false;
+				if (command.type != Command.ALCHEMY && Command.interrupts( command.type )) mpTrinityKit = null;
 				if (clocks && Command.interrupts( command.type ) && (curAction != null || resting)) {
 					//a new order replaces the walk or rest that was going on
 					curAction = null;
@@ -1385,7 +1404,7 @@ public class Hero extends Char {
 					Multiplayer.postPlain( new com.watabou.utils.Callback() {
 						@Override
 						public void call() {
-							GameScene.show( new com.shatteredpixel.shatteredpixeldungeon.windows.WndMpAlchemy( me ) );
+							GameScene.show( new com.shatteredpixel.shatteredpixeldungeon.windows.WndMpAlchemy( me, 'p' ) );
 						}
 					} );
 				}

@@ -190,7 +190,7 @@ public class Multiplayer {
 
 	private static void submit( Command c ) {
 		MpLog.add( "submit type" + c.type + " cell" + c.cell + (finished ? " REFUSED finished" : "") + (Dungeon.hero != null && Dungeon.hero.mpDead ? " REFUSED dead" : "") );
-		if (finished || (Dungeon.hero != null && Dungeon.hero.mpDead)) return;
+		if (finished || (Dungeon.hero != null && (Dungeon.hero.mpDead || Dungeon.hero.mpFell))) return;
 		Session s = Session.current;
 		if (s != null) s.sendCommand( c );
 	}
@@ -222,14 +222,56 @@ public class Multiplayer {
 		}
 	}
 
+	private static com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit alchemyKit( Hero hero, char source ) {
+		if (source == 'k') {
+			com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit tk =
+					hero.belongings.getItem( com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit.class );
+			return tk != null && tk.isEquipped( hero ) ? tk : null;
+		}
+		if (source == 't') return hero.mpTrinityKit;
+		return null;
+	}
+
+	/** Can this hero do alchemy this way right now? (the same check on every phone) */
+	public static boolean alchemyAllowed( Hero hero, char source ) {
+		if (source == 'p') return nearAlchemyPot( hero );
+		com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit tk = alchemyKit( hero, source );
+		if (tk == null) return false;
+		if (source == 'k') {
+			return !tk.cursed && tk.mpWarmedUp()
+					&& hero.buff( com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune.class ) == null;
+		}
+		return true;
+	}
+
+	/** Energy stored in the toolkit used for this alchemy (added to the party's energy). */
+	public static int alchemyKitEnergy( Hero hero, char source ) {
+		com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit tk = alchemyKit( hero, source );
+		return tk == null ? 0 : tk.availableEnergy();
+	}
+
+	/** Shows the alchemy window to this hero's player (only on their phone). */
+	public static void openAlchemy( final Hero hero, final char source ) {
+		if (!hero.isLocalHero()) return;
+		postPlain( new Callback() {
+			@Override
+			public void call() {
+				GameScene.show( new com.shatteredpixel.shatteredpixeldungeon.windows.WndMpAlchemy( hero, source ) );
+			}
+		} );
+	}
+
 	/** Carried out on every phone: everything is checked again here, the window only made the request. */
 	private static void applyAlchemy( Hero hero, Command c ) {
-		String spec = c.action;
-		if (spec == null || spec.length() < 2) return;
-		if (!nearAlchemyPot( hero )) {
-			MpLog.add( "EVENT hero" + partyIndexOf( hero ) + " tried alchemy away from a pot" );
+		String full = c.action;
+		if (full == null || full.length() < 4 || full.charAt( 1 ) != '|') return;
+		char source = full.charAt( 0 );
+		String spec = full.substring( 2 );
+		if (!alchemyAllowed( hero, source )) {
+			MpLog.add( "EVENT hero" + partyIndexOf( hero ) + " tried alchemy (" + source + ") without a pot or toolkit" );
 			return;
 		}
+		com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit kit = alchemyKit( hero, source );
 		Hero prevMsg = personalBegin( hero );
 		try {
 			if (spec.startsWith( "e:" )) {
@@ -280,11 +322,13 @@ public class Multiplayer {
 			}
 			com.shatteredpixel.shatteredpixeldungeon.items.Recipe r = recipes.get( recipeIdx );
 			int cost = r.cost( ing );
-			if (cost > Dungeon.energy) {
+			if (cost > Dungeon.energy + (kit == null ? 0 : kit.availableEnergy())) {
 				giveBack( hero, ing );
 				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Not enough energy." );
 				return;
 			}
+			//the toolkit's own energy goes first
+			if (kit != null) cost = kit.consumeEnergy( cost );
 			Dungeon.energy -= cost;
 			Item result = r.brew( ing );
 			if (result != null) {
@@ -1139,7 +1183,64 @@ public class Multiplayer {
 		}
 		if (!Dungeon.anyHeroAlive()) {
 			finish( "Your party has fallen." );
+			return;
 		}
+		landFallenIfFloorEmpty();
+	}
+
+	/**
+	 * A hero fell down a chasm (Chasm.heroFall). If teammates are still on this floor, it leaves the floor and
+	 * waits below (returns true); it lands where it fell when the party gets there. If it was the last one up
+	 * here, returns false: then everybody falls now, like in the normal game.
+	 */
+	public static boolean fallAlone( final Hero h, int pos ) {
+		if (!active || isArena() || party == null || Dungeon.heroes.size() < 2 || h == null) return false;
+		h.mpFell = true;
+		h.mpFallPos = pos;
+		h.mpFallDepth = Dungeon.depth + 1;
+		h.mpFallBranch = Dungeon.branch;
+		h.mpFallPit = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel
+				&& ((com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel) Dungeon.level).room( pos )
+				instanceof com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom;
+		boolean othersHere = false;
+		for (Hero o : Dungeon.heroes) {
+			if (o != h && o.isAlive() && !o.mpDead && !o.mpLeft && !o.mpFell) othersHere = true;
+		}
+		if (!othersHere) return false;
+
+		h.curAction = null;
+		h.resting = false;
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.remove( h );
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff b : h.buffs()) {
+			com.shatteredpixel.shatteredpixeldungeon.actors.Actor.remove( b );
+		}
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpRelease( h );
+		MpLog.add( "EVENT hero" + partyIndexOf( h ) + " fell alone from @" + pos + " to depth " + h.mpFallDepth );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( nameOf( h ) + " fell through the floor, and will land below when the party goes down." );
+		postPlain( new Callback() {
+			@Override
+			public void call() {
+				if (h.sprite != null) h.sprite.visible = false;
+			}
+		} );
+		return true;
+	}
+
+	/** Nobody is left on this floor but some fell: the party follows them down (they land where they fell). */
+	static void landFallenIfFloorEmpty() {
+		if (!active || finished) return;
+		boolean onFloor = false, fell = false;
+		for (Hero o : Dungeon.heroes) {
+			if (!o.isAlive() || o.mpDead || o.mpLeft) continue;
+			if (o.mpFell) fell = true;
+			else onFloor = true;
+		}
+		if (onFloor || !fell) return;
+		MpLog.add( "EVENT nobody left on depth " + Dungeon.depth + ", following the heroes who fell" );
+		com.shatteredpixel.shatteredpixeldungeon.levels.Level.beforeTransition();
+		com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene.mode = com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene.Mode.FALL;
+		com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene.fallIntoPit = false;
+		com.watabou.noosa.Game.switchScene( com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene.class );
 	}
 
 	private static void checkPvpEnd() {
@@ -1222,7 +1323,8 @@ public class Multiplayer {
 		final String question = nameOf( taker ) + " is at the " + (down ? "stairs down" : "stairs up")
 				+ ". The whole party goes with them. Is everybody ready?";
 		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
-			if (!h.isAlive() || h.mpDead) continue;
+			//(a hero who fell is already waiting below)
+			if (!h.isAlive() || h.mpDead || h.mpFell) continue;
 			final int[] result = { -1 };
 			//windows hold text, which can only be measured on the render thread
 			final WndOptions[] made = new WndOptions[1];
@@ -1317,6 +1419,7 @@ public class Multiplayer {
 		if (othersLeft) {
 			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( "Everyone else has left. The game carries on with just you." );
 		}
+		landFallenIfFloorEmpty();
 	}
 
 	/** Ends the run for everybody and shows who won. */
@@ -1361,7 +1464,7 @@ public class Multiplayer {
 		java.util.Arrays.fill( out, false );
 		int w = level.width();
 		for (Hero h : Dungeon.heroes) {
-			if (!h.isAlive() || h.mpDead) continue;
+			if (!h.isAlive() || h.mpDead || h.mpFell) continue;
 			boolean[] f = h.fieldOfView;
 			if (f == null || f == out || f.length != out.length) continue;
 			for (int i = 0; i < out.length; i++) if (f[i]) out[i] = true;

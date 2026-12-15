@@ -99,6 +99,13 @@ public class Chasm implements Hero.Doom {
 	public static void heroFall( int pos ) {
 		
 		jumpConfirmed = false;
+
+		//multiplayer: a hero who falls alone waits below until the party gets there
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active
+				&& com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.fallAlone( Dungeon.hero(), pos )) {
+			Sample.INSTANCE.play( Assets.Sounds.FALLING );
+			return;
+		}
 				
 		Sample.INSTANCE.play( Assets.Sounds.FALLING );
 

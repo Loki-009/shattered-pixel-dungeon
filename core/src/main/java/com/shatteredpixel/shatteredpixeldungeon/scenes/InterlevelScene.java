@@ -678,7 +678,14 @@ public class InterlevelScene extends PixelScene {
 		
 		Mob.holdAllies( Dungeon.level );
 		
-		Buff.affect( Dungeon.hero, Chasm.Falling.class );
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+			//only the heroes who fell take the fall (the rest of the party, if any, was already down or out)
+			for (com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero h : Dungeon.heroes) {
+				if (h.mpFell && h.isAlive()) Buff.affect( h, Chasm.Falling.class );
+			}
+		} else {
+			Buff.affect( Dungeon.hero, Chasm.Falling.class );
+		}
 		Dungeon.saveAll();
 
 		Level level;

@@ -647,6 +647,22 @@ public class Dungeon {
 				}
 				first = false;
 				index++;
+				if (h.mpFell) {
+					//a hero who fell down here lands where the fall takes it, like in the normal game
+					h.mpFell = false;
+					if (depth == h.mpFallDepth && branch == h.mpFallBranch && !(level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ArenaLevel)) {
+						int cell = -1;
+						for (int tries = 0; tries < 10; tries++) {
+							int c = level.fallCell( h.mpFallPit );
+							if (c >= 0 && !taken.contains( c )) {
+								cell = c;
+								break;
+							}
+						}
+						if (cell >= 0) spot = cell;
+						if (h.isAlive() && !h.mpDead) com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect( h, com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm.Falling.class );
+					}
+				}
 				taken.add( spot );
 				h.pos = spot;
 				if (h != hero) {

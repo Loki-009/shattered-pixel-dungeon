@@ -40,6 +40,8 @@ public class WndMpAlchemy extends Window {
 	private static final int GAP = 2;
 
 	private final Hero hero;
+	//'p' at an alchemy pot, 'k' with the equipped Alchemist's Toolkit, 't' with a toolkit through the Cleric's Trinity
+	private final char source;
 	private final Item[] slots = new Item[3];
 	private final RedButton[] slotBtns = new RedButton[3];
 	private final RedButton[] brewBtns = new RedButton[3];
@@ -49,9 +51,10 @@ public class WndMpAlchemy extends Window {
 	private RedButton close;
 	private int lastEnergy = -1;
 
-	public WndMpAlchemy( Hero hero ) {
+	public WndMpAlchemy( Hero hero, char source ) {
 		super();
 		this.hero = hero;
+		this.source = source;
 
 		RenderedTextBlock title = PixelScene.renderTextBlock( "Alchemy", 9 );
 		title.hardlight( TITLE_COLOR );
@@ -142,7 +145,8 @@ public class WndMpAlchemy extends Window {
 			for (int i = 0; i < 3; i++) slots[i] = null;
 		}
 		lastEnergy = Dungeon.energy;
-		energy.text( "Energy: " + Dungeon.energy );
+		int kit = Multiplayer.alchemyKitEnergy( hero, source );
+		energy.text( "Energy: " + Dungeon.energy + (kit > 0 ? " + " + kit + " in the toolkit" : "") );
 
 		float y = 16;
 		energy.setPos( (WIDTH - energy.width()) / 2f, y );
@@ -176,7 +180,7 @@ public class WndMpAlchemy extends Window {
 				b.visible = b.active = true;
 				b.text( "Brew " + (out == null ? "?" : Item.class.cast( out ).name()) + (cost > 0 ? " (" + cost + " energy)" : "") );
 				if (out != null) b.icon( new ItemSprite( out ) );
-				b.enable( cost <= Dungeon.energy );
+				b.enable( cost <= Dungeon.energy + kit );
 				b.setRect( 0, y, WIDTH, BTN_H );
 				y += BTN_H + GAP;
 			} else {
@@ -202,11 +206,22 @@ public class WndMpAlchemy extends Window {
 		resize( WIDTH, (int) y );
 	}
 
+	private float sinceCheck = 0;
+
 	@Override
 	public void update() {
 		super.update();
-		//the energy (shared by the party) or the backpack may change while this is open
-		if (Dungeon.energy != lastEnergy || !stillThere()) refresh();
+		sinceCheck += Game.elapsed;
+		if (sinceCheck < 0.4f) return;
+		sinceCheck = 0;
+		//(the game goes on meanwhile: the backpack may be changing at this very moment, so look again next time if so)
+		try {
+			//the energy (shared by the party) or the backpack may change while this is open
+			if (Dungeon.energy != lastEnergy || !stillThere()) refresh();
+			//a toolkit or Trinity window closes when that way of brewing is gone (unequipped, used something else...)
+			if (source != 'p' && !Multiplayer.alchemyAllowed( hero, source )) hide();
+		} catch (RuntimeException ignored) {
+		}
 	}
 
 	private void pickIngredient( final int slot ) {
@@ -235,7 +250,7 @@ public class WndMpAlchemy extends Window {
 	}
 
 	private void brew( int recipe ) {
-		StringBuilder sb = new StringBuilder( "b" );
+		StringBuilder sb = new StringBuilder().append( source ).append( "|b" );
 		for (Item it : slots) {
 			if (it == null) continue;
 			int idx = Multiplayer.itemIndex( hero, it );
@@ -269,7 +284,7 @@ public class WndMpAlchemy extends Window {
 				final int idx = Multiplayer.itemIndex( hero, item );
 				if (idx < 0) return;
 				if (item.quantity() <= 1) {
-					Multiplayer.alchemy( "e:" + idx + "/1" );
+					Multiplayer.alchemy( source + "|e:" + idx + "/1" );
 					return;
 				}
 				int one = item.energyVal() / Math.max( 1, item.quantity() );
@@ -278,7 +293,7 @@ public class WndMpAlchemy extends Window {
 						"One (+" + one + ")", "All " + item.quantity() + " (+" + item.energyVal() + ")" ) {
 					@Override
 					protected void onSelect( int index ) {
-						Multiplayer.alchemy( "e:" + idx + "/" + (index == 0 ? 1 : 0) );
+						Multiplayer.alchemy( source + "|e:" + idx + "/" + (index == 0 ? 1 : 0) );
 					}
 				} );
 			}

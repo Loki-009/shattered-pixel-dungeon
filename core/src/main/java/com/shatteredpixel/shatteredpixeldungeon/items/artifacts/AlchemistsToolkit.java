@@ -82,7 +82,8 @@ public class AlchemistsToolkit extends Artifact {
 			else if (cursed)                    GLog.w( Messages.get(this, "cursed") );
 			else if (warmUpDelay > 0)           GLog.w( Messages.get(this, "not_ready") );
 			else if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
-				GLog.w( "Alchemy is not available in multiplayer yet." );
+				//a window over the game for this hero's player
+				com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.openAlchemy( hero, 'k' );
 			} else {
 				AlchemyScene.assignToolkit(this);
 				Game.switchScene(AlchemyScene.class);
@@ -168,6 +169,10 @@ public class AlchemistsToolkit extends Artifact {
 			charge++;
 			updateQuickslot();
 		}
+	}
+
+	public boolean mpWarmedUp(){
+		return warmUpDelay <= 0;
 	}
 
 	public int availableEnergy(){

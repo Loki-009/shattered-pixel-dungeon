@@ -109,11 +109,11 @@ public class PartyStrip extends Component {
 			}
 		}
 
-		if (me.mpDead && Camera.main != null) {
-			if (followed == null || !followed.isAlive()) {
+		if ((me.mpDead || me.mpFell) && Camera.main != null) {
+			if (followed == null || !followed.isAlive() || followed.mpFell) {
 				followed = null;
 				for (Hero h : Dungeon.heroes) {
-					if (h != me && h.isAlive() && h.sprite != null) {
+					if (h != me && h.isAlive() && !h.mpDead && !h.mpFell && h.sprite != null) {
 						followed = h;
 						break;
 					}
