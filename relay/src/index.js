@@ -103,9 +103,20 @@ export class Room {
       started = (await this.state.storage.get("started")) === true;
       hostId = await this.hostId();
       const known = (await this.state.storage.get("known")) || {}; // id -> name
-      if (!this.socketFor(hostId)) return new Response("no such room", { status: 404 });
+      const rejoinParam = parseInt(url.searchParams.get("rejoin"), 10);
+      const hostBack = started && rejoinParam === hostId && known[hostId] === name;
+      if (!this.socketFor(hostId) && !hostBack) return new Response("no such room", { status: 404 });
       const rejoin = parseInt(url.searchParams.get("rejoin"), 10);
-      if (!Number.isNaN(rejoin) && rejoin >= 0 && rejoin < MAX_PLAYERS && known[rejoin] === name && !this.socketFor(rejoin)) {
+      if (started && rejoin === hostId && known[hostId] === name) {
+        // the host lost its connection and is back before the room noticed: it takes its seat back and keeps hosting
+        const old = this.socketFor(hostId);
+        if (old) {
+          old.serializeAttachment(null); // (its close is not a "left": the host is back)
+          try { old.close(1000, "replaced by a new connection"); } catch (e) { /* already closing */ }
+        }
+        id = hostId;
+        rejoined = true;
+      } else if (!Number.isNaN(rejoin) && rejoin >= 0 && rejoin < MAX_PLAYERS && known[rejoin] === name && !this.socketFor(rejoin)) {
         id = rejoin;
         rejoined = true;
       } else if (started) {

@@ -111,7 +111,7 @@ public class Session implements NetSocket.Listener {
 	private Bundle pendingSnapshot;
 
 	private final ArrayList<Player> players = new ArrayList<>();
-	private NetSocket socket;
+	private volatile NetSocket socket;
 
 	private final ConcurrentLinkedQueue<Runnable> deferred = new ConcurrentLinkedQueue<>();
 	private final long[] waitingForCommandSince = new long[MAX_PLAYERS];
@@ -183,10 +183,149 @@ public class Session implements NetSocket.Listener {
 			encodedName = "player";
 		}
 		String url = base + "/room/" + code + "?role=" + (host ? "host" : "guest") + "&name=" + encodedName;
+		rejoinBase = base + "/room/" + code + "?role=guest&name=" + encodedName;
 		current = this;
 		status = "Connecting...";
-		socket = new NetSocket( url, this );
+		connectSocket( url );
+		bump();
+	}
+
+	// ------------------------------------------------------------------ coming back after a dropped connection
+
+	//address to come back to the room under our own name (the seat number is added when used)
+	private String rejoinBase = null;
+	//each connection gets a number; messages from an older, dropped one are ignored
+	private volatile int connGen = 0;
+	/** True while this phone tries to get back into the room after its connection dropped. */
+	public volatile boolean reconnecting = false;
+	private volatile boolean attemptDone = false;
+	private volatile long lastRpongAt = 0;
+	private static final long RECONNECT_FOR_MS = 30000;
+
+	private void connectSocket( String url ) {
+		final int gen = ++connGen;
+		socket = new NetSocket( url, new NetSocket.Listener() {
+			@Override
+			public void onOpen() {
+				if (gen == connGen) Session.this.onOpen();
+			}
+
+			@Override
+			public void onMessage( String text ) {
+				if (gen == connGen) Session.this.onMessage( text );
+			}
+
+			@Override
+			public void onClose( String reason ) {
+				if (gen == connGen) Session.this.onClose( reason );
+			}
+		} );
 		socket.connect();
+	}
+
+	/** The connection is gone (or silent): the game holds still while this phone tries to get back in. */
+	private void startReconnect( final String why ) {
+		synchronized (this) {
+			if (reconnecting || closed || solo || !started || kickedOut) return;
+			reconnecting = true;
+		}
+		connGen++; //(whatever the old connection still says is ignored from now on)
+		final NetSocket old = socket;
+		if (old != null) old.close();
+		Multiplayer.frozen = true;
+		MpLog.add( "EVENT connection lost (" + why + "): trying to get back in" );
+		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				GLog.w( "Connection lost. Reconnecting..." );
+			}
+		} );
+		bump();
+		Thread t = new Thread( new Runnable() {
+			@Override
+			public void run() {
+				long until = System.currentTimeMillis() + RECONNECT_FOR_MS;
+				int attempt = 0;
+				while (reconnecting && !closed && System.currentTimeMillis() < until) {
+					attempt++;
+					attemptDone = false;
+					MpLog.add( "EVENT reconnecting, attempt " + attempt );
+					connectSocket( rejoinBase + "&rejoin=" + myId );
+					long wait = System.currentTimeMillis() + 6000;
+					while (reconnecting && !attemptDone && System.currentTimeMillis() < wait) {
+						try { Thread.sleep( 100 ); } catch (InterruptedException e) { return; }
+					}
+					if (!reconnecting) return; //(back in: the welcome handled it)
+					connGen++;
+					if (socket != null) socket.close();
+					try { Thread.sleep( 2000 ); } catch (InterruptedException e) { return; }
+				}
+				if (!reconnecting) return;
+				reconnecting = false;
+				Multiplayer.frozen = false;
+				closed = true;
+				status = "Disconnected: could not get back into the room.";
+				MpLog.add( "EVENT could not reconnect" );
+				goSolo( "connection lost" );
+				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+					@Override
+					public void call() {
+						GLog.n( "Could not reconnect. You play on alone." );
+					}
+				} );
+				bump();
+			}
+		}, "mp-reconnect" );
+		t.setDaemon( true );
+		t.start();
+	}
+
+	/** Back in the room after a dropped connection. */
+	private void handleReconnectWelcome( Bundle b ) {
+		myId = b.getInt( "id" );
+		if (b.contains( "host" )) hostPlayerId = b.getInt( "host" );
+		updatePlayersFromRelay( b.getBundleArray( "players" ) );
+		lastRpongAt = System.currentTimeMillis();
+		reconnecting = false;
+		attemptDone = true;
+		if (hostPlayerId == myId) {
+			//still the host (the room server had not noticed we were gone): carry on, and let everyone check
+			//that they did not miss any decision
+			host = true;
+			Multiplayer.frozen = false;
+			int q;
+			synchronized (lock) {
+				q = seq;
+			}
+			MpLog.add( "EVENT reconnected, still hosting (q" + q + ")" );
+			Bundle r = new Bundle();
+			r.put( "t", "resume" );
+			r.put( "q", q );
+			send( r );
+			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+				@Override
+				public void call() {
+					GLog.p( "Reconnected." );
+				}
+			} );
+		} else {
+			//somebody else hosts now (or always did): get the game as it is now
+			if (host) MpLog.add( "EVENT reconnected: player " + hostPlayerId + " hosts the room now" );
+			host = false;
+			synchronized (lock) {
+				syncing = true;
+			}
+			MpLog.add( "EVENT reconnected, asking the host for the game" );
+			Bundle d = new Bundle();
+			d.put( "t", "desync" );
+			send( d );
+			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+				@Override
+				public void call() {
+					GLog.p( "Reconnected. Catching up..." );
+				}
+			} );
+		}
 		bump();
 	}
 
@@ -499,7 +638,7 @@ public class Session implements NetSocket.Listener {
 		}
 	}
 
-	/** Host: a player who lost the connection gets 15 seconds to come back; after that their hero leaves the game. */
+	/** Host: a player who lost the connection gets 40 seconds to come back; after that their hero leaves the game. */
 	//players the host removed (host: their hero leaves at once; everyone: no "lost the connection" message)
 	private final java.util.HashSet<Integer> kickedIds = new java.util.HashSet<>();
 
@@ -541,7 +680,7 @@ public class Session implements NetSocket.Listener {
 			@Override
 			public void run() {
 				try {
-					Thread.sleep( 15000 );
+					Thread.sleep( 40000 );
 				} catch (InterruptedException e) {
 					return;
 				}
@@ -571,7 +710,7 @@ public class Session implements NetSocket.Listener {
 		r.put( "t", "resume" );
 		r.put( "q", q );
 		send( r );
-		//the old host, and anybody else missing right now, get the usual 15 seconds to come back
+		//the old host, and anybody else missing right now, get the usual 40 seconds to come back
 		startLeaveTimer( prevHost );
 		for (Player p : playersSnapshot()) {
 			if (!p.connected && p.id != prevHost) startLeaveTimer( p.id );
@@ -905,7 +1044,14 @@ public class Session implements NetSocket.Listener {
 
 	/** Every few seconds: measures the trip to the room server alone (the rest of the delay is the host's side). */
 	private void relayPing( long now ) {
-		if (lan || closed || now - lastRelayPingAt < 3000) return;
+		if (lan || closed || reconnecting) return;
+		//the room server answers every few seconds: if it went quiet, the connection is dead even if the phone
+		//has not noticed yet (this happens when a phone changes networks)
+		if (started && lastRpongAt > 0 && now - lastRpongAt > 12000) {
+			startReconnect( "no answer from the room server" );
+			return;
+		}
+		if (now - lastRelayPingAt < 3000) return;
 		lastRelayPingAt = now;
 		Bundle pb = new Bundle();
 		pb.put( "t", "rping" );
@@ -933,8 +1079,8 @@ public class Session implements NetSocket.Listener {
 	private long lastPingAt = 0;
 
 	public void watchdog() {
-		if (started && !closed) relayPing( System.currentTimeMillis() );
-		if (host || !started || syncing || closed) return;
+		if (started && !closed && !reconnecting) relayPing( System.currentTimeMillis() );
+		if (host || !started || syncing || closed || reconnecting) return;
 		long now = System.currentTimeMillis();
 		if (now - lastPingAt > 2000) {
 			lastPingAt = now;
@@ -1299,6 +1445,16 @@ public class Session implements NetSocket.Listener {
 	@Override
 	public void onClose( String reason ) {
 		if (closed) return;
+		if (reconnecting) {
+			//(an attempt to get back in failed: the reconnect loop tries again)
+			attemptDone = true;
+			return;
+		}
+		//during a game a dropped connection is not the end: try to get back in first
+		if (started && !kickedOut && !solo && !reason.startsWith( "HTTP" ) && rejoinBase != null && myId >= 0) {
+			startReconnect( reason );
+			return;
+		}
 		closed = true;
 		if (reason.startsWith( "HTTP 404" )) {
 			status = "That room code does not exist.";
@@ -1338,6 +1494,10 @@ public class Session implements NetSocket.Listener {
 
 		switch (t) {
 			case "welcome":
+				if (reconnecting) {
+					handleReconnectWelcome( b );
+					break;
+				}
 				myId = b.getInt( "id" );
 				if (b.contains( "host" )) hostPlayerId = b.getInt( "host" );
 				if (!host && b.getBoolean( "started" )) {
@@ -1391,7 +1551,7 @@ public class Session implements NetSocket.Listener {
 							ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 								@Override
 								public void call() {
-									GLog.n( who + " lost the connection. If they are not back within 15 seconds, their hero leaves the game." );
+									GLog.n( who + " lost the connection. If they are not back within 40 seconds, their hero leaves the game." );
 								}
 							} );
 						} else {
@@ -1501,6 +1661,7 @@ public class Session implements NetSocket.Listener {
 
 			case "rpong":
 				{
+					lastRpongAt = System.currentTimeMillis();
 					long d = System.currentTimeMillis() - b.getLong( "ts" );
 					relayRttMs = relayRttMs == 0 ? d : (relayRttMs * 3 + d) / 4;
 					if (b.contains( "colo" )) relayColo = b.getString( "colo" );

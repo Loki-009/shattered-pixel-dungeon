@@ -159,6 +159,23 @@ try {
   hk.close(); kc.close(); kd.close();
   await new Promise((r) => setTimeout(r, 150));
 
+  // the host's connection drops but it comes back before the room notices: same seat, still hosting
+  const hr = await open("/room/BACK?role=host&name=Hope");
+  await hr.next();
+  const hg = await open("/room/BACK?role=guest&name=Gus");
+  await hg.next(); await hr.next();
+  hr.send(JSON.stringify({ t: "start" }));
+  await hg.next();
+  await new Promise((r) => setTimeout(r, 100));
+  const hr2 = await open("/room/BACK?role=guest&name=Hope&rejoin=0");
+  m = await hr2.next(); assert.equal(m.t, "welcome"); assert.equal(m.id, 0); assert.equal(m.host, 0); assert.equal(m.rejoin, true);
+  m = await hg.next(); assert.equal(m.t, "joined"); assert.equal(m.id, 0);
+  await new Promise((r) => setTimeout(r, 150));
+  hg.send(JSON.stringify({ t: "cmd" }));
+  m = await hr2.next(); assert.equal(m.t, "cmd"); assert.equal(m.from, 1); // (no handover happened)
+  hr2.close(); hg.close();
+  await new Promise((r) => setTimeout(r, 150));
+
   // the host leaving the lobby still ends the room
   const h3 = await open("/room/LOBY?role=host&name=Ann");
   await h3.next();
