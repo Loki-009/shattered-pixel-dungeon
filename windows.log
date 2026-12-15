@@ -1,4 +1,4 @@
-commit: e70e438762677fdbeb687a2116af3b777dd8f7bf
+commit: 2a5246d428b2ce5de85ad949943a7f21e921d856
 windows gradle exit status: 0
 ---- errors ----
 ---- last 120 lines ----
@@ -36,11 +36,11 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :SPD-classes:processResources NO-SOURCE
 > Task :SPD-classes:classes
 > Task :SPD-classes:jar
-> Task :services:updates:debugUpdates:compileJava
 > Task :services:news:debugNews:compileJava
-> Task :services:updates:debugUpdates:classes
 > Task :services:news:debugNews:classes
 > Task :services:news:debugNews:jar
+> Task :services:updates:debugUpdates:compileJava
+> Task :services:updates:debugUpdates:classes
 > Task :services:updates:debugUpdates:jar
 
 > Task :core:compileJava
