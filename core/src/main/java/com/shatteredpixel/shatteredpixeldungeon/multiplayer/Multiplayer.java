@@ -433,6 +433,7 @@ public class Multiplayer {
 	/** Carries out a command for a hero. Called on the actor thread when the hero is waiting for input. */
 	public static void apply( Hero hero, Command c ) {
 		replaying.set( hero );
+		stairsTakerActed( hero, c );
 		try {
 			switch (c.type) {
 				case Command.HANDLE:
@@ -1261,6 +1262,7 @@ public class Multiplayer {
 			finish( "Your party has fallen." );
 			return;
 		}
+		checkStairsVote();
 		landFallenIfFloorEmpty();
 	}
 
@@ -1299,6 +1301,7 @@ public class Multiplayer {
 				if (h.sprite != null) h.sprite.visible = false;
 			}
 		} );
+		checkStairsVote();
 		return true;
 	}
 
@@ -1391,54 +1394,166 @@ public class Multiplayer {
 		}
 	}
 
-	/** Asks every living player (in player order, so every phone asks in the same order) if the party may go. */
+	// ------------------------------------------------------------------ the stairs vote
+
+	/**
+	 * A hero at the stairs asks the others; the party goes once everybody said yes. The questions are ordinary
+	 * windows whose presses travel as commands, so nobody's game stops while they are open (separate clocks).
+	 */
+	static final class StairsVote {
+		final int id;
+		final Hero taker;
+		final com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition;
+		final java.util.LinkedHashMap<Hero, Boolean> votes = new java.util.LinkedHashMap<>();
+		final ArrayList<Window> windows = new ArrayList<>();
+
+		StairsVote( int id, Hero taker, com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition ) {
+			this.id = id;
+			this.taker = taker;
+			this.transition = transition;
+		}
+	}
+
+	private static StairsVote stairsVote = null;
+	private static StairsVote stairsApproved = null;
+	private static int stairsVoteCount = 0;
+
+	private static boolean votes( Hero h ) {
+		return h != null && h.isAlive() && !h.mpDead && !h.mpFell && !h.mpLeft;
+	}
+
+	/** Returns true if the party may go now; otherwise a vote was started (or is still going on). */
 	private static boolean confirmStairs( Hero taker, com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition transition ) {
+		if (stairsApproved != null && stairsApproved.taker == taker && stairsApproved.transition == transition) {
+			stairsApproved = null;
+			return true;
+		}
+		if (stairsVote != null) {
+			if (stairsVote.taker == taker) {
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "Still waiting for everybody at the stairs..." );
+			} else {
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( nameOf( stairsVote.taker ) + " is already asking to take the stairs." );
+			}
+			return false;
+		}
+		ArrayList<Hero> voters = new ArrayList<>();
+		for (Hero h : Dungeon.heroes) if (h != taker && votes( h )) voters.add( h );
+		if (voters.isEmpty()) return true;
+
 		boolean down = transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_EXIT
 				|| transition.type == com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT;
-		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "Waiting for everybody to say yes at the stairs..." );
+		final StairsVote v = new StairsVote( ++stairsVoteCount, taker, transition );
+		stairsVote = v;
+		MpLog.add( "EVENT stairs vote " + v.id + " started by hero" + partyIndexOf( taker ) );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( taker ) + " wants to take the " + (down ? "stairs down" : "stairs up")
+				+ ". Waiting for everybody to say yes..." );
 		final String question = nameOf( taker ) + " is at the " + (down ? "stairs down" : "stairs up")
-				+ ". The whole party goes with them. Is everybody ready?";
-		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
-			//(a hero who fell is already waiting below)
-			if (!h.isAlive() || h.mpDead || h.mpFell) continue;
-			final int[] result = { -1 };
-			//windows hold text, which can only be measured on the render thread
-			final WndOptions[] made = new WndOptions[1];
-			final java.util.concurrent.CountDownLatch built = new java.util.concurrent.CountDownLatch( 1 );
-			postPlain( new Callback() {
-				@Override
-				public void call() {
-					try {
-						made[0] = new WndOptions( "Stairs", question, "Yes, go", "Wait" ) {
-							@Override
-							protected void onSelect( int index ) {
-								result[0] = index;
-							}
-						};
-					} finally {
-						built.countDown();
-					}
+				+ ". The whole party goes with them. Are you ready?";
+		for (Hero h : voters) {
+			v.votes.put( h, null );
+			askStairs( v, h, question );
+		}
+		return false;
+	}
+
+	private static void askStairs( final StairsVote v, final Hero h, final String question ) {
+		//windows hold text, which can only be measured on the render thread
+		final WndOptions[] made = new WndOptions[1];
+		final java.util.concurrent.CountDownLatch built = new java.util.concurrent.CountDownLatch( 1 );
+		postPlain( new Callback() {
+			@Override
+			public void call() {
+				try {
+					made[0] = new WndOptions( "Stairs", question, "Yes, go", "Wait" ) {
+						@Override
+						protected void onSelect( int index ) {
+							//(carried out on every phone, as a command of this hero)
+							stairsAnswer( v.id, h, index == 0 );
+						}
+					};
+				} finally {
+					built.countDown();
 				}
-			} );
-			try {
-				built.await( 5, java.util.concurrent.TimeUnit.SECONDS );
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
 			}
-			if (made[0] == null) return true;
-			Hero before = replaying.get();
-			replaying.set( h );
+		} );
+		try {
+			built.await( 5, java.util.concurrent.TimeUnit.SECONDS );
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+		if (made[0] == null) {
+			MpLog.add( "EVENT stairs question for hero" + partyIndexOf( h ) + " could not be built" );
+			return;
+		}
+		//belongs to this hero: only its player sees it, and the press reaches every phone as its command
+		Hero before = replaying.get();
+		replaying.set( h );
+		try {
+			GameScene.show( made[0] );
+		} finally {
+			replaying.set( before );
+		}
+		v.windows.add( made[0] );
+	}
+
+	private static void stairsAnswer( int id, Hero h, boolean yes ) {
+		StairsVote v = stairsVote;
+		if (v == null || v.id != id || !v.votes.containsKey( h )) return;
+		if (!yes) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( nameOf( h ) + " isn't ready yet." );
+			endStairsVote();
+			return;
+		}
+		v.votes.put( h, Boolean.TRUE );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( h ) + " is ready." );
+		checkStairsVote();
+	}
+
+	private static void endStairsVote() {
+		final StairsVote v = stairsVote;
+		stairsVote = null;
+		if (v == null) return;
+		for (final Window w : v.windows) {
 			try {
-				GameScene.show( made[0] );
-			} finally {
-				replaying.set( before );
-			}
-			if (result[0] != 0) {
-				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( nameOf( h ) + " isn't ready yet." );
-				return false;
+				w.hide();
+			} catch (RuntimeException ignored) {
 			}
 		}
-		return true;
+	}
+
+	/** Everybody who still has a say said yes: the party goes. (Also called when someone leaves, dies or falls.) */
+	static void checkStairsVote() {
+		StairsVote v = stairsVote;
+		if (v == null) return;
+		if (!votes( v.taker )) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "The stairs vote was called off." );
+			endStairsVote();
+			return;
+		}
+		for (java.util.Map.Entry<Hero, Boolean> e : v.votes.entrySet()) {
+			if (votes( e.getKey() ) && e.getValue() == null) return;
+		}
+		endStairsVote();
+		MpLog.add( "EVENT stairs vote " + v.id + " passed" );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( "Everybody is ready. Off we go!" );
+		stairsApproved = v;
+		//the party goes as if the hero at the stairs had just stepped on them
+		Hero prevSim = Dungeon.simHero;
+		Dungeon.simHero = v.taker;
+		try {
+			Dungeon.level.activateTransition( v.taker, v.transition );
+		} finally {
+			Dungeon.simHero = prevSim;
+			stairsApproved = null;
+		}
+	}
+
+	/** The hero who asked to take the stairs did something else: the vote is off. */
+	private static void stairsTakerActed( Hero hero, Command c ) {
+		StairsVote v = stairsVote;
+		if (v == null || v.taker != hero || !Command.interrupts( c.type ) || c.type == Command.PASS || c.type == Command.UI) return;
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( hero ) + " left the stairs." );
+		endStairsVote();
 	}
 
 	/** Dead heroes come back when the party reaches another floor (co-op, "revive" setting). */
@@ -1495,6 +1610,7 @@ public class Multiplayer {
 		if (othersLeft) {
 			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( "Everyone else has left. The game carries on with just you." );
 		}
+		checkStairsVote();
 		landFallenIfFloorEmpty();
 	}
 
