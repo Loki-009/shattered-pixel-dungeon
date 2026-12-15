@@ -128,6 +128,15 @@ try {
   m = await late.next(); assert.equal(m.t, "welcome"); assert.equal(m.id, 2); assert.equal(m.late, true); assert.equal(m.started, true);
   m = await h2.next(); assert.equal(m.t, "joined"); assert.equal(m.late, true);
 
+  // coming back while the old connection still looks open takes over the seat
+  const late2 = await open("/room/LATE?role=guest&name=Newcomer");
+  m = await late2.next(); assert.equal(m.t, "welcome"); assert.equal(m.id, 2); assert.equal(m.rejoin, true);
+  m = await h2.next(); assert.equal(m.t, "joined"); assert.equal(m.id, 2);
+  await new Promise((r) => setTimeout(r, 150));
+  // (no "left" for the replaced connection: the next thing the host hears is from the new one)
+  late2.send(JSON.stringify({ t: "hello" }));
+  m = await h2.next(); assert.equal(m.t, "hello"); assert.equal(m.from, 2);
+
   // the host leaving the lobby still ends the room
   const h3 = await open("/room/LOBY?role=host&name=Ann");
   await h3.next();

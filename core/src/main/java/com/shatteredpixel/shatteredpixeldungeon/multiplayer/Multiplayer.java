@@ -1098,6 +1098,17 @@ public class Multiplayer {
 	private static synchronized int registerUi( Hero owner, Object ui ) {
 		int seq = owner.mpUiSeq++;
 		uiReg.put( uiKey( owner, seq ), ui );
+		StackTraceElement site = null;
+		for (StackTraceElement e : new Throwable().getStackTrace()) {
+			String cn = e.getClassName();
+			if (!cn.contains( ".multiplayer." ) && !cn.endsWith( ".GameScene" ) && !cn.contains( ".ui.Window" )) {
+				site = e;
+				break;
+			}
+		}
+		MpLog.add( "ui#" + seq + " hero" + partyIndexOf( owner ) + " " + ui.getClass().getSimpleName()
+				+ (site == null ? "" : " from " + site.getClassName().substring( site.getClassName().lastIndexOf( '.' ) + 1 ) + "." + site.getMethodName() + ":" + site.getLineNumber())
+				+ " on " + Thread.currentThread().getName() );
 		uiItemCtx.put( uiKey( owner, seq ), Item.mpContext() );
 		if (ui instanceof Window) {
 			((Window) ui).mpOwner = owner;
@@ -1911,6 +1922,7 @@ public class Multiplayer {
 		}
 		sb.append( " chars" ).append( n ).append( " pos" ).append( posSum ).append( " hp" ).append( hpSum );
 		sb.append( " heaps" ).append( Dungeon.level == null ? 0 : Dungeon.level.heaps.valueList().size() );
+		sb.append( " clk " ).append( MpClocks.hashText() );
 		sb.append( " [" );
 		for (com.shatteredpixel.shatteredpixeldungeon.actors.Char c : com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars()) {
 			sb.append( c.getClass().getSimpleName() ).append( '#' ).append( c.id() ).append( '@' ).append( c.pos ).append( ':' ).append( c.HP ).append( ' ' );
@@ -1987,6 +1999,19 @@ public class Multiplayer {
 					.append( " t" ).append( (int) h.cooldown() );
 		}
 		return sb.toString();
+	}
+
+	private static final java.util.HashSet<String> racesSeen = new java.util.HashSet<>();
+
+	/** Diagnostics: the screen ran game logic (for "actor") while the game thread was in "busy"'s turn. */
+	public static void noteScreenRace( com.shatteredpixel.shatteredpixeldungeon.actors.Actor busy,
+	                                   com.shatteredpixel.shatteredpixeldungeon.actors.Actor actor, String where ) {
+		String key = where;
+		synchronized (racesSeen) {
+			if (racesSeen.size() > 50 || !racesSeen.add( key )) return;
+		}
+		MpLog.add( "EVENT screen game logic during another turn: " + (actor == null ? "?" : actor.getClass().getSimpleName())
+				+ " while " + busy.getClass().getSimpleName() + " acts, at " + where );
 	}
 
 	/** Called on the actor thread right after a hero carried out a command. */

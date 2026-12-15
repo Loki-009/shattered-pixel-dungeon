@@ -329,6 +329,16 @@ public class MpClocks {
 		return sb.append( " f" ).append( Math.round( floorNow * 10 ) / 10f ).append( ']' ).toString();
 	}
 
+	/** For the sync check: groups and each hero's clock relative to the floor clock (absolute times differ per phone). */
+	public static String hashText() {
+		StringBuilder sb = new StringBuilder( lastGroups );
+		int n = Math.min( Dungeon.heroes.size(), MAX );
+		for (int i = 0; i < n; i++) {
+			sb.append( ' ' ).append( playing[i] ? String.valueOf( Math.round( (heroNow[i] - floorNow) * 10 ) / 10f ) : "-" );
+		}
+		return sb.toString();
+	}
+
 	public static String debugText() {
 		return "clk " + lastGroups + " " + nowsText();
 	}

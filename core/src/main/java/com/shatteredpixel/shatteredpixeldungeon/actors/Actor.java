@@ -338,6 +338,9 @@ public abstract class Actor implements Bundlable {
 	}
 	
 	public static boolean keepActorThreadAlive = true;
+
+	/** multiplayer diagnostics: the game thread is inside an actor's turn right now */
+	public static volatile Actor mpInAct = null;
 	
 	/** For the multiplayer debug line: who is acting, and whether it is waiting for an animation. */
 	public static Actor currentActor() {
@@ -437,8 +440,10 @@ public abstract class Actor implements Bundlable {
 					Dungeon.simHero = Dungeon.contextHeroFor( acting );
 					String traceMark = Multiplayer.traceBefore( acting );
 					try {
+						mpInAct = acting;
 						doNext = acting.act();
 					} finally {
+						mpInAct = null;
 						Dungeon.simHero = null;
 						Multiplayer.traceAfter( traceMark );
 					}

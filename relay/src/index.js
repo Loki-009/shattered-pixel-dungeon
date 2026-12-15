@@ -95,9 +95,17 @@ export class Room {
         id = rejoin;
         rejoined = true;
       } else if (started) {
-        // the same name comes back to its old seat
+        // the same name comes back to its old seat, even if its old connection has not timed out yet
+        // (never the seat of the host that is hosting right now)
         for (let i = 0; i < MAX_PLAYERS; i++) {
-          if (known[i] === name && !this.socketFor(i)) { id = i; rejoined = true; break; }
+          if (known[i] === name && i !== hostId) {
+            const old = this.socketFor(i);
+            if (old) {
+              old.serializeAttachment(null); // its close is not a "left": the player is back
+              try { old.close(1000, "replaced by a new connection"); } catch (e) { /* already closing */ }
+            }
+            id = i; rejoined = true; break;
+          }
         }
         // otherwise a free seat, if there is one
         if (id === undefined) {

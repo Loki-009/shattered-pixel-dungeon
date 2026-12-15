@@ -78,6 +78,8 @@ public class LanRelay {
 
 	private final ServerSocket server;
 	private final Client[] clients = new Client[MAX_PLAYERS];
+	//name of whoever had each seat, so they can come back to it once the game started
+	private final String[] known = new String[MAX_PLAYERS];
 	private volatile boolean stopped = false;
 	private String roomCode = null;
 	private boolean started = false;
@@ -264,7 +266,10 @@ public class LanRelay {
 				else if (k.equals( "name" )) name = cleanName( v );
 			}
 
+			boolean rejoined = false, late = false, wasStarted;
+			Client replaced = null;
 			synchronized (LanRelay.this) {
+				wasStarted = started;
 				if (host) {
 					if (clients[0] != null) {
 						refuse( 409, "room code already in use" );
@@ -273,19 +278,42 @@ public class LanRelay {
 					id = 0;
 					roomCode = code;
 					started = false;
+					wasStarted = false;
+					java.util.Arrays.fill( known, null );
+					known[0] = name;
 				} else {
 					if (clients[0] == null) {
 						refuse( 404, "no such room" );
 						return false;
 					}
 					if (started) {
-						refuse( 403, "game already started" );
-						return false;
-					}
-					for (int i = 1; i < MAX_PLAYERS; i++) {
-						if (clients[i] == null) {
-							id = i;
-							break;
+						//the same name comes back to its seat (even if its old connection has not timed out yet)
+						for (int i = 1; i < MAX_PLAYERS; i++) {
+							if (name.equals( known[i] )) {
+								id = i;
+								rejoined = true;
+								replaced = clients[i];
+								break;
+							}
+						}
+						//otherwise a free seat, if there is one
+						if (id < 0) {
+							for (int i = 1; i < MAX_PLAYERS; i++) {
+								if (known[i] == null && clients[i] == null) {
+									id = i;
+									late = true;
+									known[i] = name;
+									break;
+								}
+							}
+						}
+					} else {
+						for (int i = 1; i < MAX_PLAYERS; i++) {
+							if (clients[i] == null) {
+								id = i;
+								known[i] = name;
+								break;
+							}
 						}
 					}
 					if (id < 0) {
@@ -295,6 +323,8 @@ public class LanRelay {
 				}
 				clients[id] = this;
 			}
+			//(its leave() sees it no longer holds the seat, so nobody is told it left)
+			if (replaced != null) replaced.closeQuietly();
 
 			try {
 				MessageDigest sha = MessageDigest.getInstance( "SHA-1" );
@@ -309,9 +339,11 @@ public class LanRelay {
 			}
 
 			String players = playersJson();
-			send( "{\"t\":\"welcome\",\"id\":" + id + ",\"name\":\"" + name + "\",\"started\":false,\"players\":" + players + "}" );
+			send( "{\"t\":\"welcome\",\"id\":" + id + ",\"name\":\"" + name + "\",\"started\":" + wasStarted
+					+ ",\"host\":0,\"rejoin\":" + rejoined + ",\"late\":" + late + ",\"players\":" + players + "}" );
 			if (!host) {
-				String joined = "{\"t\":\"joined\",\"id\":" + id + ",\"name\":\"" + name + "\",\"players\":" + players + "}";
+				String joined = "{\"t\":\"joined\",\"id\":" + id + ",\"name\":\"" + name + "\",\"rejoin\":" + rejoined
+						+ ",\"late\":" + late + ",\"players\":" + players + "}";
 				sendTo( 0, joined );
 				broadcastGuests( joined, id );
 			}

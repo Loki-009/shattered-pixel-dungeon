@@ -219,6 +219,18 @@ public class Dungeon {
 			return;
 		}
 		if (actor == null) actor = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.currentActor();
+		//(diagnostics: game logic from the screen while the game thread runs another turn can come out
+		//differently on each phone; say where, so it can be fixed)
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor busy = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpInAct;
+		if (busy != null && busy != actor) {
+			StackTraceElement[] st = new Throwable().getStackTrace();
+			StringBuilder where = new StringBuilder();
+			for (int i = 1; i < st.length && i < 5; i++) {
+				String cn = st[i].getClassName();
+				where.append( cn.substring( cn.lastIndexOf( '.' ) + 1 ) ).append( '.' ).append( st[i].getMethodName() ).append( ':' ).append( st[i].getLineNumber() ).append( i < 4 ? "<" : "" );
+			}
+			Multiplayer.noteScreenRace( busy, actor, where.toString() );
+		}
 		Hero prevHero = renderSimHero;
 		Thread prevThread = renderSimThread;
 		renderSimHero = contextHeroFor( actor );
