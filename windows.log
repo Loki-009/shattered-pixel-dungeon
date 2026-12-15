@@ -1,4 +1,4 @@
-commit: 3130eb19ccdc59a350be746607704f9fcf6c676f
+commit: e70e438762677fdbeb687a2116af3b777dd8f7bf
 windows gradle exit status: 0
 ---- errors ----
 ---- last 120 lines ----
@@ -36,10 +36,10 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :SPD-classes:processResources NO-SOURCE
 > Task :SPD-classes:classes
 > Task :SPD-classes:jar
-> Task :services:news:debugNews:compileJava
-> Task :services:news:debugNews:classes
 > Task :services:updates:debugUpdates:compileJava
+> Task :services:news:debugNews:compileJava
 > Task :services:updates:debugUpdates:classes
+> Task :services:news:debugNews:classes
 > Task :services:news:debugNews:jar
 > Task :services:updates:debugUpdates:jar
 
@@ -70,5 +70,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 28s
+BUILD SUCCESSFUL in 1m 36s
 18 actionable tasks: 18 executed
