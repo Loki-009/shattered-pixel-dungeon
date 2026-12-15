@@ -1,0 +1,74 @@
+commit: 04de643524983b47f63fd54caad08cb104549af8
+linux gradle exit status: 0
+---- errors ----
+---- last 120 lines ----
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.9.1-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%............80%.............90%.............100%
+
+Welcome to Gradle 9.9.1!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core:processResources NO-SOURCE
+> Task :services:news:debugNews:processResources NO-SOURCE
+> Task :services:updates:debugUpdates:processResources NO-SOURCE
+> Task :desktop:processResources
+> Task :services:compileJava
+> Task :services:processResources NO-SOURCE
+> Task :services:classes
+> Task :services:jar
+
+> Task :SPD-classes:compileJava
+Note: /home/runner/work/shattered-pixel-dungeon/shattered-pixel-dungeon/SPD-classes/src/main/java/com/watabou/noosa/TextInput.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :SPD-classes:processResources NO-SOURCE
+> Task :SPD-classes:classes
+> Task :SPD-classes:jar
+> Task :services:updates:debugUpdates:compileJava
+> Task :services:updates:debugUpdates:classes
+> Task :services:news:debugNews:compileJava
+> Task :services:news:debugNews:classes
+> Task :services:updates:debugUpdates:jar
+> Task :services:news:debugNews:jar
+
+> Task :core:compileJava
+Note: /home/runner/work/shattered-pixel-dungeon/shattered-pixel-dungeon/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :core:classes
+> Task :core:jar
+> Task :desktop:compileJava
+> Task :desktop:classes
+> Task :desktop:jar
+> Task :desktop:release
+> Task :desktop:startScripts
+> Task :desktop:installDist
+> Task :desktop:jre
+
+> Task :desktop:jpackageImage
+No target platform defined for the jpackage task. Defaulting to `linux`.
+
+[Incubating] Problems report is available at: file:///home/runner/work/shattered-pixel-dungeon/shattered-pixel-dungeon/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 1s
+18 actionable tasks: 18 executed
