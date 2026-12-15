@@ -1,7 +1,7 @@
-commit: 38a0720ade49827b530d9c9589f786664ff4ce27
+commit: 9f7ad81eabb3c697cf25daebe11613d909894bcd
 branch: multiplayer-alpha
 gradle exit status: 0
-run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49640082952
+run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49642107961
 ---- errors ----
 ---- last 250 lines ----
 Fetching distribution.
@@ -34,21 +34,21 @@ Note: Recompile with -Xlint:deprecation for details.
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
 
+> Task :services:updates:debugUpdates:compileJava
+> Task :services:updates:debugUpdates:classes
+> Task :services:updates:debugUpdates:jar
+> Task :SPD-classes:processResources NO-SOURCE
+> Task :SPD-classes:classes
+> Task :SPD-classes:jar
+> Task :services:news:debugNews:compileJava
+> Task :services:news:debugNews:classes
+> Task :services:news:debugNews:jar
 > Task :android:preBuild UP-TO-DATE
 > Task :android:preDebugBuild UP-TO-DATE
 > Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :android:generateDebugResources
 > Task :android:packageDebugResources
-> Task :services:updates:debugUpdates:compileJava
-> Task :services:updates:debugUpdates:classes
-> Task :services:updates:debugUpdates:jar
-> Task :services:news:debugNews:compileJava
-> Task :services:news:debugNews:classes
-> Task :services:news:debugNews:jar
-> Task :SPD-classes:processResources NO-SOURCE
-> Task :SPD-classes:classes
 > Task :android:processDebugNavigationResources
-> Task :SPD-classes:jar
 > Task :android:javaPreCompileDebug
 > Task :android:generateDebugAssets UP-TO-DATE
 > Task :android:parseDebugLocalResources
@@ -77,8 +77,8 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :android:processDebugJavaRes NO-SOURCE
 > Task :android:checkDebugAarMetadata
 > Task :android:mapDebugSourceSetPaths
-> Task :android:compileDebugNavigationResources
 > Task :android:mergeDebugJavaResource
+> Task :android:compileDebugNavigationResources
 > Task :android:mergeLibDexDebug
 > Task :android:createDebugCompatibleScreenManifests
 > Task :android:extractDeepLinksDebug
@@ -87,17 +87,17 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :android:processDebugManifest
 > Task :android:copyAndroidNatives
 > Task :android:mergeDebugJniLibFolders
+> Task :android:processDebugManifestForPackage
 > Task :android:mergeDebugNativeLibs
 > Task :android:validateSigningDebug
 > Task :android:writeDebugAppMetadata
-> Task :android:writeDebugSigningConfigVersions
-> Task :android:processDebugManifestForPackage
+> Task :android:processDebugResources
 
 > Task :android:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libgdx-freetype.so, libgdx.so. Run with --info option to learn more.
 
-> Task :android:processDebugResources
 > Task :android:dexBuilderDebug
+> Task :android:writeDebugSigningConfigVersions
 > Task :android:mergeProjectDexDebug
 > Task :android:packageDebug
 > Task :android:createDebugApkListingFileRedirect
