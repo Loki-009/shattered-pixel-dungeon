@@ -171,13 +171,17 @@ public class MultiplayerScene extends PixelScene {
 			@Override
 			protected void onClick() {
 				HeroClass[] all = HeroClass.values();
-				myClass = (myClass + 1) % all.length;
+				//only the classes this player has unlocked
+				do {
+					myClass = (myClass + 1) % all.length;
+				} while (!all[myClass].isUnlocked());
 				Session s = Session.current;
 				if (s != null) s.setMyClass( myClass );
 				updateClassLabel();
 			}
 		};
 		add( btnClass );
+		if (!HeroClass.values()[myClass].isUnlocked()) myClass = 0;
 		updateClassLabel();
 
 		btnMode = new RedButton( "Mode", 6 ) {

@@ -328,9 +328,7 @@ public enum HeroClass {
 	}
 	
 	public boolean isUnlocked(){
-		//always unlock on debug builds
-		if (DeviceCompat.isDebug()) return true;
-
+		//(this fork's test builds are debug builds: classes are still earned there, only the Warrior starts open)
 		switch (this){
 			case WARRIOR: default:
 				return true;
