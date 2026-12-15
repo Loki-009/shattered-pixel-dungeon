@@ -340,7 +340,35 @@ public class Multiplayer {
 		return (seq << 16) | (value == NO_ANSWER || value < 0 || value > 0xFFFE ? 0xFFFF : value);
 	}
 
+	//the question this phone's player has to answer right now, and what shows it on screen
+	public static volatile int localPromptSeq = -1;
+	public static volatile long localPromptAt = 0;
+	public static volatile Object localPromptUi = null;
+
+	private static void notePrompt( int seq ) {
+		localPromptUi = null;
+		localPromptAt = System.currentTimeMillis();
+		localPromptSeq = seq;
+	}
+
+	/**
+	 * Screen thread, every frame. If the question this player must answer is no longer on screen (another
+	 * window or list replaced it, it was closed some other way), cancel it now instead of leaving everybody
+	 * waiting for the host's one-minute timeout.
+	 */
+	public static void checkPromptOnScreen() {
+		int seq = localPromptSeq;
+		if (seq < 0) return;
+		Object ui = localPromptUi;
+		if (ui == null || System.currentTimeMillis() - localPromptAt < 2000) return;
+		if (GameScene.promptOnScreen( ui )) return;
+		localPromptSeq = -1;
+		MpLog.add( "EVENT question " + seq + " left the screen without an answer (" + ui.getClass().getSimpleName() + "), cancelling it" );
+		sendAnswer( NO_ANSWER, seq );
+	}
+
 	public static void sendAnswer( int value, int seq ) {
+		if (seq == localPromptSeq) localPromptSeq = -1;
 		Session s = Session.current;
 		if (s != null) s.sendAnswer( packAnswer( seq, value ) );
 	}
@@ -397,10 +425,11 @@ public class Multiplayer {
 		final int seq = ++h.mpPromptSeq;
 
 		if (h.isLocalHero()) {
+			notePrompt( seq );
 			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 				@Override
 				public void call() {
-					GameScene.selectCell( new CellSelector.Listener() {
+					CellSelector.Listener prompt = new CellSelector.Listener() {
 						private boolean answered = false;
 						@Override
 						public void onSelect( Integer cell ) {
@@ -414,7 +443,9 @@ public class Multiplayer {
 						public String prompt() {
 							return listener.prompt();
 						}
-					} );
+					};
+					GameScene.selectCell( prompt );
+					if (localPromptSeq == seq) localPromptUi = prompt;
 					//the player already tapped the target while the question was on its way
 					int early = earlyCell;
 					earlyCell = -1;
@@ -437,10 +468,11 @@ public class Multiplayer {
 		final int seq = ++h.mpPromptSeq;
 
 		if (h.isLocalHero()) {
+			notePrompt( seq );
 			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 				@Override
 				public void call() {
-					GameScene.selectItem( new WndBag.ItemSelector() {
+					WndBag.ItemSelector prompt = new WndBag.ItemSelector() {
 						@Override
 						public String textPrompt() {
 							return listener.textPrompt();
@@ -465,7 +497,9 @@ public class Multiplayer {
 						public void onSelect( Item item ) {
 							sendAnswer( item == null ? NO_ANSWER : itemIndex( h, item ), seq );
 						}
-					} );
+					};
+					GameScene.selectItem( prompt );
+					if (localPromptSeq == seq) localPromptUi = prompt;
 				}
 			} );
 		}
@@ -486,10 +520,13 @@ public class Multiplayer {
 			options.mpSeq = ++h.mpPromptSeq;
 			if (h.isLocalHero()) {
 				options.mpPending = true;
+				final int seq = options.mpSeq;
+				notePrompt( seq );
 				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 					@Override
 					public void call() {
 						GameScene.show( options );
+						if (localPromptSeq == seq) localPromptUi = options;
 					}
 				} );
 			}

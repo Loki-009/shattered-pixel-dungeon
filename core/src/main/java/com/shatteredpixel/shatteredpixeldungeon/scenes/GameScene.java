@@ -894,6 +894,8 @@ public class GameScene extends PixelScene {
 		super.update();
 
 		com.watabou.utils.Random.routeRender = Multiplayer.active || Multiplayer.pendingParty != null;
+		com.watabou.noosa.RenderedText.measureFromOtherThreads = Multiplayer.active;
+		if (Multiplayer.active) Multiplayer.checkPromptOnScreen();
 		if (com.watabou.noosa.MovieClip.completeGuard == null) {
 			com.watabou.noosa.MovieClip.completeGuard = new com.watabou.noosa.MovieClip.CompleteGuard() {
 				@Override
@@ -1459,8 +1461,17 @@ public class GameScene extends PixelScene {
 		}
 	}
 	
-	public static void show( Window wnd ) {
+	public static void show( final Window wnd ) {
 		if (Multiplayer.interceptWindow( wnd )) return;
+		if (Multiplayer.active && Thread.currentThread() != com.watabou.utils.Random.renderThread) {
+			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+				@Override
+				public void call() {
+					show( wnd );
+				}
+			} );
+			return;
+		}
 		if (scene != null) {
 			cancel();
 
@@ -1482,6 +1493,19 @@ public class GameScene extends PixelScene {
 
 			scene.addToFront(wnd);
 		}
+	}
+
+	/** multiplayer: is this question (a tap handler, an item selector or a window) still on screen? */
+	public static boolean promptOnScreen( Object ui ) {
+		if (ui == null || scene == null) return true;
+		if (ui instanceof CellSelector.Listener) return cellSelector != null && cellSelector.listener == ui;
+		if (ui instanceof WndBag.ItemSelector) {
+			if (WndBag.INSTANCE instanceof WndBag && WndBag.INSTANCE.parent != null
+					&& ((WndBag) WndBag.INSTANCE).getSelector() == ui) return true;
+			return scene.inventory != null && scene.inventory.getSelector() == ui;
+		}
+		if (ui instanceof Window) return ((Window) ui).parent != null;
+		return true;
 	}
 
 	public static boolean showingWindow(){
@@ -1750,6 +1774,20 @@ public class GameScene extends PixelScene {
 	}
 
 	public static boolean cancel() {
+		if (Multiplayer.active) {
+			//only the screen: what a hero is doing is game state, and changes only through commands
+			if (Thread.currentThread() != com.watabou.utils.Random.renderThread) {
+				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+					@Override
+					public void call() {
+						cancel();
+					}
+				} );
+				return false;
+			}
+			cellSelector.resetKeyHold();
+			return cancelCellSelector();
+		}
 		cellSelector.resetKeyHold();
 		if (Dungeon.hero != null && (Dungeon.hero.curAction != null || Dungeon.hero.resting)) {
 			

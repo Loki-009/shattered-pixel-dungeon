@@ -95,11 +95,37 @@ public class RenderedText extends Image {
 
 	private static final ArrayList<Character> alreadyReported = new ArrayList<>();
 	
-	private synchronized void measure(){
-		
+	//multiplayer: game code runs on the game thread, and some of it builds windows; their text is then
+	//measured on the screen thread while the game thread waits
+	public static volatile boolean measureFromOtherThreads = false;
+
+	private void measure(){
 		if (Thread.currentThread().getName().equals("SHPD Actor Thread")){
-			throw new RuntimeException("Text measured from the actor thread!");
+			if (!measureFromOtherThreads) {
+				throw new RuntimeException("Text measured from the actor thread!");
+			}
+			final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch( 1 );
+			Game.runOnRenderThread( new com.watabou.utils.Callback() {
+				@Override
+				public void call() {
+					try {
+						measureNow();
+					} finally {
+						done.countDown();
+					}
+				}
+			} );
+			try {
+				done.await( 5, java.util.concurrent.TimeUnit.SECONDS );
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			return;
 		}
+		measureNow();
+	}
+
+	private synchronized void measureNow(){
 		
 		if ( text == null || text.equals("") ) {
 			text = "";
