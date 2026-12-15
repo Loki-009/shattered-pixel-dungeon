@@ -460,11 +460,15 @@ public class Session implements NetSocket.Listener {
 			b.put( "kind", "cmd" );
 			b.put( "p", idx );
 			b.put( "q", ++seq );
-			MpLog.add( "decide q" + seq + " hero" + idx + " type" + c.type );
+			if (c.type != Command.CONTINUE) MpLog.add( "decide q" + seq + " hero" + idx + " type" + c.type );
 			c.writeTo( b );
 			send( b );
 			deliverCommand( idx, c );
 		}
+	}
+
+	private static void c_writeIdx( Bundle b, int idx ) {
+		b.put( "pidx", idx );
 	}
 
 	private void decideAnswer( int idx, int value ) {
@@ -513,10 +517,8 @@ public class Session implements NetSocket.Listener {
 			} );
 			return;
 		}
-		com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero target = Dungeon.heroes.get( idx );
-		//a fallen hero takes no turns, so it would never read this; it simply must not be revived
-		if (c.type == Command.LEAVE && target.mpDead) target.mpLeft = true;
-		target.queuedCommands.add( c );
+		//(the game hands it to the hero at the right moment, see Multiplayer.deliverNext)
+		Multiplayer.post( idx, c );
 	}
 
 	private void deliverAnswer( final int idx, final int value ) {
@@ -551,6 +553,22 @@ public class Session implements NetSocket.Listener {
 		if (idx < 0) return;
 		//nothing moves on once the run is over
 		if (Multiplayer.finished) return;
+		if (MpClocks.on()) {
+			//with separate clocks an idle hero only holds up the teammates in the same fight; they wait for it like
+			//in the normal game, unless its player stays away for a long time
+			if (idx >= MAX_PLAYERS || !MpClocks.sharesClock( idx )) {
+				if (idx < MAX_PLAYERS) waitingForCommandSince[idx] = 0;
+				return;
+			}
+			long now = System.currentTimeMillis();
+			if (waitingForCommandSince[idx] == 0) waitingForCommandSince[idx] = now;
+			if (now - waitingForCommandSince[idx] < 20000) return;
+			waitingForCommandSince[idx] = now;
+			passCount++;
+			MpLog.add( "EVENT hero" + idx + " kept the fight waiting for 20s: it lets a turn pass" );
+			decideCommand( idx, Command.pass() );
+			return;
+		}
 		//a hero in a fight is waited for, like in the normal game: the world must not carry on hitting
 		//them while somebody else walks. (Only if they stay away for a long time do we move on without them.)
 		if (idx < MAX_PLAYERS && h.mpInCombat()) {
@@ -580,6 +598,17 @@ public class Session implements NetSocket.Listener {
 	private static boolean hasRealCommand( Hero o ) {
 		for (Command c : o.queuedCommands) if (c.type != Command.PASS) return true;
 		return false;
+	}
+
+	/** Host only: a walking or resting hero needs the go-ahead for its next step. */
+	public void noteNeedsContinue( Hero h ) {
+		if (!(host || solo) || Multiplayer.finished) return;
+		int idx = Multiplayer.partyIndexOf( h );
+		if (idx < 0) return;
+		//one go-ahead per step
+		if (h.mpContAsked == h.mpConsumed) return;
+		h.mpContAsked = h.mpConsumed;
+		decideCommand( idx, Command.cont() );
 	}
 
 	public void noteCommandConsumed( Hero h ) {
@@ -753,6 +782,15 @@ public class Session implements NetSocket.Listener {
 		//what is still waiting in the queues of every hero
 		synchronized (lock) {
 			env.put( "q", seq );
+			//decided, but not handed to a hero yet
+			ArrayList<String> ib = new ArrayList<>();
+			for (Multiplayer.Pending p : Multiplayer.inbox) {
+				Bundle cb = new Bundle();
+				c_writeIdx( cb, p.idx );
+				p.c.writeTo( cb );
+				ib.add( cb.toString() );
+			}
+			env.put( "ib", ib.toArray( new String[0] ) );
 			for (int i = 0; i < Dungeon.heroes.size(); i++) {
 				Hero h = Dungeon.heroes.get( i );
 				ArrayList<String> cmds = new ArrayList<>();
@@ -928,6 +966,17 @@ public class Session implements NetSocket.Listener {
 				int[] answers = env.getIntArray( "a" + i );
 				if (answers != null) {
 					for (int a : answers) h.promptAnswers.add( a );
+				}
+			}
+			Multiplayer.clearInbox();
+			String[] ib = env.getStringArray( "ib" );
+			if (ib != null) {
+				for (String s : ib) {
+					try {
+						Bundle cb = Bundle.read( new ByteArrayInputStream( s.getBytes( StandardCharsets.UTF_8 ) ) );
+						Multiplayer.post( cb.getInt( "pidx" ), Command.readFrom( cb ) );
+					} catch (Exception ignored) {
+					}
 				}
 			}
 			int q = env.getInt( "q" );

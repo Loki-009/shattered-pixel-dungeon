@@ -227,7 +227,10 @@ public class Hero extends Char {
 	//multiplayer: the screen accepts taps at any time (they are queued), so 'ready' is not a reliable sign of
 	//'my turn' there. These two flags take over its other jobs.
 	private boolean mpObserve = true;
-	private boolean mpLoggedWait = false;
+	public boolean mpLoggedWait = false;
+	//multiplayer: commands taken so far, and at which count the host last gave a go-ahead (see Session.noteNeedsContinue)
+	public int mpConsumed = 0;
+	public int mpContAsked = -1;
 	private boolean mpReadyShown = false;
 	public boolean damageInterrupt = true;
 	public HeroAction curAction = null;
@@ -920,30 +923,60 @@ public class Hero extends Char {
 			return false;
 		}
 		
-		//In multiplayer a hero takes its next command from its queue, but only while it is waiting for input
-		//(never while resting or travelling: when a command happens to arrive must not change the game).
-		boolean pollQueue = curAction == null && !resting && Multiplayer.takesQueuedActions(this);
+		//In multiplayer a hero takes its next command from its queue.
+		//With separate clocks it takes one on every turn: a walk or rest goes on with a go-ahead from the host,
+		//and anything else the player asked for replaces it (like tapping somewhere else mid-walk).
+		//(Without them, only while waiting for input: when a command happens to arrive must not change the game.)
+		boolean clocks = com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.on() && Multiplayer.takesQueuedActions(this);
+		boolean pollQueue = clocks || (curAction == null && !resting && Multiplayer.takesQueuedActions(this));
 		if (pollQueue && (Multiplayer.finished || Multiplayer.frozen)) {
 			return false;
 		}
 		if (pollQueue) {
 			Command command = queuedCommands.poll();
 			Session session = Session.current;
-			if (command != null) {
+			if (command != null && command.type == Command.CONTINUE) {
+				mpConsumed++;
+				if (session != null) session.noteCommandConsumed(this);
+				mpLoggedWait = false;
+				com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "consume#" + Multiplayer.cmdCounter + " hero" + Multiplayer.partyIndexOf( this ) + " go t" + Actor.now() + " @" + pos + " r" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ));
+				Multiplayer.checkHashAtCommand();
+				Multiplayer.afterCommand(this);
+				//(if the walk or rest stopped meanwhile, this go-ahead is simply used up)
+			} else if (command != null) {
+				mpConsumed++;
 				if (session != null) session.noteCommandConsumed(this);
 				mpLoggedWait = false;
 				com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.add( "consume#" + Multiplayer.cmdCounter + " hero" + Multiplayer.partyIndexOf( this ) + " type" + command.type + " t" + Actor.now() + " @" + pos + " r" + Long.toHexString( com.watabou.utils.Random.baseState() & 0xFFFFFFL ));
 				Multiplayer.checkHashAtCommand();
 				if (command.type == Command.EXEC && this == Dungeon.hero) Multiplayer.pendingExec = false;
+				if (clocks && Command.interrupts( command.type ) && (curAction != null || resting)) {
+					//a new order replaces the walk or rest that was going on
+					curAction = null;
+					resting = false;
+				}
+				float before = Actor.mpTimeOf( this );
 				Multiplayer.apply(this, command);
 				Multiplayer.afterCommand(this);
-				if (curAction == null) {
+				if (mpLeft || !isAlive()) {
+					return false;
+				}
+				if (curAction == null && !(clocks && resting && Actor.mpTimeOf( this ) == before)) {
 					//the command already used up this hero's time (rest, item use...), or it did nothing at all
 					//(a tap on a wall, say). Either way the game must look for the next command: if we
 					//stayed "current" here, nothing would ever wake the actor thread again.
 					next();
 					return false;
 				}
+				if (Actor.mpTimeOf( this ) != before) {
+					//it used up this turn (a talent or window press mid-walk does not, the walk then goes on)
+					next();
+					return false;
+				}
+			} else if (clocks && (curAction != null || resting)) {
+				//waiting for the host's go-ahead for the next step
+				next();
+				return false;
 			} else if (session != null) {
 				if (!mpLoggedWait) {
 					mpLoggedWait = true;

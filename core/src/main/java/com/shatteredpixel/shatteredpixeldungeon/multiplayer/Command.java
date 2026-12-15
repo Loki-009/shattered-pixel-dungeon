@@ -25,6 +25,18 @@ public class Command {
 	public static final int TALENT = 10; //spend a talent point (action = talent name, cell = tier)
 	public static final int UI     = 9; //a press on a window/list that game logic opened (cell = its number, itemIndex = button/item/cell, action = btn/back/sel/cell)
 	public static final int REPLY  = 6; //answer an offer (cell = offer id, flag = accepted)
+	public static final int CONTINUE = 12; //go ahead with the next step of a walk or rest (decided by the host)
+
+	/** Commands that replace what the hero is busy doing (like a tap mid-walk in the normal game). */
+	public static boolean interrupts( int type ) {
+		return type != UI && type != TALENT && type != LEAVE && type != CONTINUE;
+	}
+
+	public static Command cont() {
+		Command c = new Command();
+		c.type = CONTINUE;
+		return c;
+	}
 
 	public int type;
 	public int cell = -1;

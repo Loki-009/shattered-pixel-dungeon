@@ -168,6 +168,7 @@ public class Multiplayer {
 	}
 
 	public static void end() {
+		clearInbox();
 		com.watabou.utils.Random.routeRender = false;
 		active = false;
 		finished = false;
@@ -304,6 +305,9 @@ public class Multiplayer {
 							personalEnd( prevMsg );
 						}
 					}
+					break;
+				case Command.CONTINUE:
+					//(handled by the hero itself: carry on with the walk or rest)
 					break;
 				case Command.PASS:
 					hero.spendAndNext( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.TICK );
@@ -1326,6 +1330,7 @@ public class Multiplayer {
 		if (wr != null) sb.append( " WAIT " ).append( (System.currentTimeMillis() - waitSince) / 1000 ).append( "s: " ).append( wr );
 		if (finished) sb.append( " FIN" );
 		if (frozen) sb.append( " FROZEN" );
+		sb.append( ' ' ).append( MpClocks.debugText() ).append( " in" ).append( inbox.size() );
 		for (int i = 0; i < Dungeon.heroes.size(); i++) {
 			Hero h = Dungeon.heroes.get( i );
 			sb.append( "\n" ).append( i ).append( h == Dungeon.hero ? "*" : "" ).append( h.mpDead ? " dead" : "" )
@@ -1341,6 +1346,67 @@ public class Multiplayer {
 	/** Called on the actor thread right after a hero carried out a command. */
 	public static void afterCommand( Hero hero ) {
 		cmdCounter++;
+	}
+
+	// ------------------------------------------------------------------ host decisions waiting to be handed to heroes
+
+	static final class Pending {
+		final int idx;
+		final Command c;
+		Pending( int idx, Command c ) {
+			this.idx = idx;
+			this.c = c;
+		}
+	}
+
+	/**
+	 * Decisions in the host's order. With separate clocks it matters at which moment a hero gets a command, so
+	 * they are not put in the heroes' queues when they arrive, but by the game itself, one at a time, whenever
+	 * no clock can move on without one (MpClocks.next). That moment is the same on every phone.
+	 */
+	static final java.util.concurrent.ConcurrentLinkedQueue<Pending> inbox = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+	static void post( int idx, Command c ) {
+		inbox.add( new Pending( idx, c ) );
+	}
+
+	static void clearInbox() {
+		inbox.clear();
+	}
+
+	/** Hands the oldest decision to its hero. Returns false if there was none. */
+	static boolean deliverNext() {
+		Pending p = inbox.poll();
+		if (p == null) return false;
+		if (p.idx < 0 || p.idx >= Dungeon.heroes.size()) return true;
+		Hero h = Dungeon.heroes.get( p.idx );
+		//a fallen hero takes no turns, so it would never read this; it simply must not be revived
+		if (p.c.type == Command.LEAVE && h.mpDead) h.mpLeft = true;
+		h.queuedCommands.add( p.c );
+		return true;
+	}
+
+	/**
+	 * Called on the actor thread when every clock waits for a command. The host decides what it can (the next
+	 * step of a walk, a pass for a teammate who keeps a fight waiting too long), or sends a repair if one was
+	 * asked for. Returns true if there is now a decision to hand out.
+	 */
+	public static boolean heroesWaiting( ArrayList<Hero> stalled ) {
+		Session s = Session.current;
+		if (s == null || finished || frozen) return !inbox.isEmpty();
+		for (Hero h : stalled) {
+			if (h.curAction != null || h.resting) {
+				s.noteNeedsContinue( h );
+			} else {
+				if (!h.mpLoggedWait) {
+					h.mpLoggedWait = true;
+					MpLog.add( "hero" + partyIndexOf( h ) + " waits for a command (t" + h.cooldown() + ")" );
+				}
+				s.noteWaitingForCommand( h );
+			}
+		}
+		if (inbox.isEmpty()) s.snapshotPoint();
+		return !inbox.isEmpty();
 	}
 
 	/**

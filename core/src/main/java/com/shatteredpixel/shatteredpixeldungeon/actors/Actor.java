@@ -45,6 +45,24 @@ public abstract class Actor implements Bundlable {
 
 	private int id = 0;
 
+	/** multiplayer: which clock this actor runs on (see MpClocks) and which hero's turn created it */
+	public int mpClk = com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.NONE;
+	public int mpHome = -1;
+
+	public static float mpTimeOf( Actor a ){
+		return a.time;
+	}
+
+	public static void mpShift( Actor a, float d ){
+		a.time += d;
+	}
+
+	//(multiplayer: an actor on another hero's clock measures its waits from that clock, not from the one acting)
+	private float frameNow(){
+		return com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.on()
+				? com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.frameNow( this, now ) : now;
+	}
+
 	//default priority values for general actor categories
 	//note that some specific actors pick more specific values
 	//e.g. a buff acting before all normal buffs might have priority BUFF_PRIO + 1
@@ -84,6 +102,7 @@ public abstract class Actor implements Bundlable {
 	}
 	
 	protected void postpone( float time ) {
+		float now = frameNow();
 		if (this.time < now + time) {
 			this.time = now + time;
 			//if time is very close to a whole number, round to a whole number to fix errors
@@ -95,7 +114,7 @@ public abstract class Actor implements Bundlable {
 	}
 	
 	public float cooldown() {
-		return time - now;
+		return time - frameNow();
 	}
 
 	public void clearTime() {
@@ -204,6 +223,7 @@ public abstract class Actor implements Bundlable {
 		}
 		//multiplayer: remember how much was taken off, so that game time stays comparable between phones
 		Multiplayer.timeBase += min;
+		com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.shiftAll( -min );
 		now -= min;
 	}
 	
@@ -225,6 +245,8 @@ public abstract class Actor implements Bundlable {
 		for (Blob blob : Dungeon.level.blobs.values()) {
 			add( blob );
 		}
+
+		com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.levelLoaded( all );
 		
 		current = null;
 	}
@@ -252,17 +274,26 @@ public abstract class Actor implements Bundlable {
 		b.put( "tids", idArr );
 		b.put( "ttimes", timeArr );
 		b.put( "tnow", now );
+		int[] clkArr = new int[list.size()];
+		for (int i = 0; i < list.size(); i++) clkArr[i] = list.get( i ).mpClk;
+		b.put( "tclk", clkArr );
+		com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.store( b );
 	}
 
 	public static synchronized void mpRestoreTimes( com.watabou.utils.Bundle b ){
 		if (!b.contains( "tids" )) return;
 		int[] idArr = b.getIntArray( "tids" );
 		float[] timeArr = b.getFloatArray( "ttimes" );
+		int[] clkArr = b.contains( "tclk" ) ? b.getIntArray( "tclk" ) : null;
 		for (int i = 0; i < idArr.length && i < timeArr.length; i++) {
 			Actor a = ids.get( idArr[i] );
-			if (a != null && all.contains( a )) a.time = timeArr[i];
+			if (a != null && all.contains( a )) {
+				a.time = timeArr[i];
+				if (clkArr != null && i < clkArr.length) a.mpClk = clkArr[i];
+			}
 		}
 		now = b.getFloat( "tnow" );
+		com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.restore( b );
 	}
 
 	/** multiplayer: a hero that died or left during its own turn can no longer end it (Hero.next needs it alive) */
@@ -329,7 +360,19 @@ public abstract class Actor implements Bundlable {
 		do {
 			
 			current = null;
-			if (!interrupted && !Game.switchingScene() && !Multiplayer.frozen) {
+			boolean clocks = com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.on();
+			boolean retry = false;
+			if (clocks && !interrupted && !Game.switchingScene() && !Multiplayer.frozen) {
+				//multiplayer: every hero on its own clock (see MpClocks)
+				java.util.ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero> stalled = new java.util.ArrayList<>();
+				synchronized (Actor.class) {
+					current = com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.next( all, stalled );
+				}
+				if (current == null) {
+					//(outside the lock: the host may decide things for the heroes that wait, which can take a moment)
+					retry = Multiplayer.heroesWaiting( stalled );
+				}
+			} else if (!interrupted && !Game.switchingScene() && !Multiplayer.frozen) {
 				float earliest = Float.MAX_VALUE;
 
 				synchronized (Actor.class) {
@@ -353,6 +396,7 @@ public abstract class Actor implements Bundlable {
 			if  (current != null) {
 
 				now = current.time;
+				if (clocks) com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.acting( current );
 				//multiplayer: the fingerprint of the game is taken here, between two actors, because this is the one
 				//moment that is exactly the same on every phone (no actor of the new time span has acted yet)
 				Multiplayer.checkHashTime();
@@ -400,7 +444,8 @@ public abstract class Actor implements Bundlable {
 					}
 				}
 			} else {
-				doNext = false;
+				//(the host just decided something for a waiting hero: carry on right away)
+				doNext = retry;
 			}
 
 			if (!doNext){
@@ -454,6 +499,9 @@ public abstract class Actor implements Bundlable {
 
 		all.add( actor );
 		actor.time += time;
+		int run = com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.running;
+		actor.mpClk = run;
+		actor.mpHome = run >= 0 ? run : -1;
 		actor.onAdd();
 		
 		if (actor instanceof Char) {
