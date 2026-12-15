@@ -475,6 +475,42 @@ public class Session implements NetSocket.Listener {
 	}
 
 	/** Host: a player who lost the connection gets 15 seconds to come back; after that their hero leaves the game. */
+	//players the host removed (host: their hero leaves at once; everyone: no "lost the connection" message)
+	private final java.util.HashSet<Integer> kickedIds = new java.util.HashSet<>();
+
+	/** Host only: removes a player from the room (and their hero from the game). They cannot come back. */
+	public void kick( int pid ) {
+		if (!host || pid == myId || closed) return;
+		String name;
+		synchronized (this) {
+			Player p = findPlayer( pid );
+			if (p == null) return;
+			name = p.name;
+			kickedIds.add( pid );
+		}
+		MpLog.add( "EVENT host removes " + name );
+		//everyone hears why this player is going, before they go
+		Bundle info = new Bundle();
+		info.put( "t", "kickinfo" );
+		info.put( "id", pid );
+		info.put( "name", name );
+		send( info );
+		Bundle b = new Bundle();
+		b.put( "t", "kick" );
+		b.put( "id", pid );
+		send( b );
+		final String who = name;
+		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				GLog.w( who + " was removed from the room." );
+			}
+		} );
+	}
+
+	/** True once the host removed this phone from the room. */
+	public volatile boolean kickedOut = false;
+
 	private void startLeaveTimer( final int pid ) {
 		Thread leaveTimer = new Thread() {
 			@Override
@@ -1241,6 +1277,8 @@ public class Session implements NetSocket.Listener {
 		closed = true;
 		if (reason.startsWith( "HTTP 404" )) {
 			status = "That room code does not exist.";
+		} else if (reason.startsWith( "HTTP 403" ) && reason.contains( "removed" )) {
+			status = "The host removed you from this room.";
 		} else if (reason.startsWith( "HTTP 403" )) {
 			status = "The room is full or the game already started.";
 		} else if (reason.startsWith( "HTTP 409" )) {
@@ -1314,7 +1352,13 @@ public class Session implements NetSocket.Listener {
 				synchronized (this) {
 					Player p = findPlayer( b.getInt( "id" ) );
 					if (p != null) {
-						if (started) {
+						if (started && kickedIds.contains( p.id )) {
+							//removed by the host: the hero leaves straight away
+							p.connected = false;
+							MpLog.add( "EVENT player removed: " + p.name );
+							int idx = partyIndexOfPlayer( p.id );
+							if (host && idx >= 0 && !closed) decideCommand( idx, Command.leave() );
+						} else if (started) {
 							p.connected = false;
 							final String who = p.name;
 							MpLog.add( "EVENT player left: " + who );
@@ -1376,6 +1420,33 @@ public class Session implements NetSocket.Listener {
 					bump();
 					if (socket != null) socket.close();
 				}
+				break;
+
+			case "kickinfo":
+				if (!host) {
+					synchronized (this) {
+						kickedIds.add( b.getInt( "id" ) );
+					}
+					final String kn = b.getString( "name" );
+					if (b.getInt( "id" ) != myId) {
+						ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+							@Override
+							public void call() {
+								GLog.w( kn + " was removed from the room by the host." );
+							}
+						} );
+					}
+				}
+				break;
+
+			case "kicked":
+				//the host removed this phone: the game ends here (it does not go on alone)
+				closed = true;
+				kickedOut = true;
+				status = "The host removed you from the room.";
+				MpLog.add( "EVENT removed from the room by the host" );
+				bump();
+				if (started) Multiplayer.removedByHost();
 				break;
 
 			case "closed":

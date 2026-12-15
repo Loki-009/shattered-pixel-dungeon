@@ -1828,6 +1828,35 @@ public class Multiplayer {
 		showStairsWindow();
 	}
 
+	/** The host removed this phone from the game: everything stops, and the player goes back to the menu. */
+	public static void removedByHost() {
+		frozen = true;
+		finished = true;
+		postPlain( new Callback() {
+			@Override
+			public void call() {
+				if (!(com.watabou.noosa.Game.scene() instanceof GameScene)) return;
+				GameScene.show( new WndOptions( "Removed", "The host removed you from the game.", "Back to the menu" ) {
+					@Override
+					protected void onSelect( int index ) {
+						leaveToMenu();
+					}
+
+					@Override
+					public void onBackPressed() {
+						super.onBackPressed();
+						leaveToMenu();
+					}
+				} );
+			}
+		} );
+	}
+
+	private static void leaveToMenu() {
+		end();
+		ShatteredPixelDungeon.switchNoFade( com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene.class );
+	}
+
 	/** Dead heroes come back when the party reaches another floor (co-op, "revive" setting). */
 	public static void reviveAll() {
 		if (!active || restoring || pvp() || party == null || (party.deathMode != DEATH_REVIVE && party.deathMode != DEATH_REVIVE_BOSS)) return;

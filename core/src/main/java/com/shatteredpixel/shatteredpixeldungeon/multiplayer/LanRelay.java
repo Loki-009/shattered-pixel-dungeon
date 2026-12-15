@@ -80,6 +80,8 @@ public class LanRelay {
 	private final Client[] clients = new Client[MAX_PLAYERS];
 	//name of whoever had each seat, so they can come back to it once the game started
 	private final String[] known = new String[MAX_PLAYERS];
+	//names the host removed from the room: they cannot come back
+	private final java.util.HashSet<String> banned = new java.util.HashSet<>();
 	private volatile boolean stopped = false;
 	private String roomCode = null;
 	private boolean started = false;
@@ -150,6 +152,24 @@ public class LanRelay {
 			sb.append( "{\"id\":" ).append( c.id ).append( ",\"name\":\"" ).append( c.name ).append( "\"}" );
 		}
 		return sb.append( ']' ).toString();
+	}
+
+	/** The host removes a player: they are told, disconnected, and cannot come back under that name. */
+	private void kick( int id ) {
+		if (id <= 0 || id >= MAX_PLAYERS) return;
+		Client target;
+		synchronized (this) {
+			target = clients[id];
+			String name = target != null ? target.name : known[id];
+			if (name != null) banned.add( name );
+			//in the lobby the seat is free again (during a game it stays with the hero that left)
+			if (!started) known[id] = null;
+		}
+		if (target != null) {
+			target.send( "{\"t\":\"kicked\"}" );
+			target.leave();
+			target.closeQuietly();
+		}
 	}
 
 	private synchronized void sendTo( int id, String text ) {
@@ -280,10 +300,15 @@ public class LanRelay {
 					started = false;
 					wasStarted = false;
 					java.util.Arrays.fill( known, null );
+					banned.clear();
 					known[0] = name;
 				} else {
 					if (clients[0] == null) {
 						refuse( 404, "no such room" );
+						return false;
+					}
+					if (banned.contains( name )) {
+						refuse( 403, "the host removed you from this room" );
 						return false;
 					}
 					if (started) {
@@ -386,6 +411,10 @@ public class LanRelay {
 			if (t == null || t.isEmpty()) return;
 			b.put( "from", id );
 			String out = b.toString();
+			if (id == 0 && t.equals( "kick" )) {
+				kick( b.getInt( "id" ) );
+				return;
+			}
 			if (id == 0) {
 				if (t.equals( "start" )) {
 					synchronized (LanRelay.this) {

@@ -98,6 +98,8 @@ export class Room {
       await this.state.storage.deleteAll();
       await this.state.storage.put({ started: false, known: { 0: name }, hostId: 0 });
     } else {
+      const banned = (await this.state.storage.get("banned")) || [];
+      if (banned.includes(name)) return new Response("the host removed you from this room", { status: 403 });
       started = (await this.state.storage.get("started")) === true;
       hostId = await this.hostId();
       const known = (await this.state.storage.get("known")) || {}; // id -> name
@@ -190,6 +192,10 @@ export class Room {
     msg.from = a.id; // never trust a client-supplied sender
 
     const hostId = await this.hostId();
+    if (a.id === hostId && msg.t === "kick") {
+      await this.kick(msg.id, hostId);
+      return;
+    }
     if (a.id === hostId) {
       if (msg.t === "start") await this.state.storage.put("started", true);
       if (typeof msg.to === "number") {
@@ -199,6 +205,30 @@ export class Room {
       }
     } else {
       this.sendTo(hostId, msg);
+    }
+  }
+
+  // the host removes a player: they are told, disconnected, and cannot come back to this room under that name
+  async kick(id, hostId) {
+    if (typeof id !== "number" || id === hostId || id < 0 || id >= MAX_PLAYERS) return;
+    const known = (await this.state.storage.get("known")) || {};
+    const target = this.socketFor(id);
+    const name = target ? target.deserializeAttachment().name : known[id];
+    if (name) {
+      const banned = (await this.state.storage.get("banned")) || [];
+      if (!banned.includes(name)) banned.push(name);
+      await this.state.storage.put("banned", banned);
+    }
+    const started = (await this.state.storage.get("started")) === true;
+    if (!started && known[id] !== undefined) {
+      // in the lobby the seat is free again (during a game it stays with the hero that left)
+      delete known[id];
+      await this.state.storage.put("known", known);
+    }
+    if (target) {
+      try { target.send(JSON.stringify({ t: "kicked" })); } catch (e) { /* closing */ }
+      await this.handleLeave(target);
+      try { target.close(1000, "removed by the host"); } catch (e) { /* closing */ }
     }
   }
 

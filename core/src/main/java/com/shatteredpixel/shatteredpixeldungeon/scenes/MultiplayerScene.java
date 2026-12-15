@@ -29,6 +29,10 @@ public class MultiplayerScene extends PixelScene {
 	private RenderedTextBlock title;
 	private RenderedTextBlock info;
 	private RenderedTextBlock playerList;
+	//one line per player in the room; the host gets a "Kick" button beside each guest
+	private final ArrayList<RenderedTextBlock> playerRows = new ArrayList<>();
+	private final ArrayList<RedButton> kickButtons = new ArrayList<>();
+	private static final float ROW_H = 13;
 	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait;
 
 	private int shownVersion = -1;
@@ -277,6 +281,8 @@ public class MultiplayerScene extends PixelScene {
 		btnWait.visible = btnWait.active = inRoom && hostSession;
 		btnLeave.visible = btnLeave.active = inRoom;
 		playerList.visible = playerList.active = inRoom;
+		for (RenderedTextBlock r : playerRows) r.visible = inRoom;
+		for (RedButton b : kickButtons) if (b != null) b.visible = b.active = inRoom;
 
 		if (!inRoom) {
 			info.text( "Play with friends over the internet. One player creates a room, the others join with its code. Pick your class below." );
@@ -291,6 +297,16 @@ public class MultiplayerScene extends PixelScene {
 			btnRelay.setRect( x, y, bw, 14 );
 		} else {
 			y = infoY + 28;
+			for (int i = 0; i < playerRows.size(); i++) {
+				RenderedTextBlock row = playerRows.get( i );
+				RedButton kb = kickButtons.get( i );
+				row.maxWidth( (int) (bw - 30) );
+				row.setPos( x, y + (ROW_H - row.height()) / 2f );
+				align( row );
+				if (kb != null) kb.setRect( x + bw - 26, y, 26, ROW_H - 1 );
+				y += ROW_H;
+			}
+			y += 4;
 			playerList.maxWidth( (int) bw );
 			playerList.setPos( x, y );
 			float bottom = Camera.main.height - 8;
@@ -329,20 +345,56 @@ public class MultiplayerScene extends PixelScene {
 			btnDeath.text( "Death: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
 			btnWait.text( "Wait for idle teammates: " + com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.FIGHT_WAIT_NAMES[s.fightWait] );
 			StringBuilder sb = new StringBuilder();
-			ArrayList<Session.Player> ps = s.playersSnapshot();
-			HeroClass[] all = HeroClass.values();
-			for (Session.Player p : ps) {
-				sb.append( p.name );
-				if (p.id == s.myId) sb.append( " (you)" );
-				sb.append( " - " ).append( all[Math.max( 0, Math.min( p.cls, all.length - 1 ) )].title() ).append( "\n" );
-			}
-			sb.append( "\nMode: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
+			rebuildPlayerRows( s );
+			sb.append( "Mode: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.MODE_NAMES[s.gameMode] );
 			sb.append( "\nDeath: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.DEATH_NAMES[s.deathMode] );
 			sb.append( "\nIn a fight, an idle teammate's turn passes after: " ).append( com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.FIGHT_WAIT_NAMES[s.fightWait] );
 			playerList.text( sb.toString() );
 			layoutAll();
 			info.text( lobbyInfo( s ) );
 		}
+	}
+
+	private void rebuildPlayerRows( final Session s ) {
+		for (RenderedTextBlock r : playerRows) r.killAndErase();
+		for (RedButton b : kickButtons) if (b != null) b.killAndErase();
+		playerRows.clear();
+		kickButtons.clear();
+		ArrayList<Session.Player> ps = s.playersSnapshot();
+		HeroClass[] all = HeroClass.values();
+		for (final Session.Player p : ps) {
+			String line = p.name + (p.id == s.myId ? " (you)" : "") + " - "
+					+ all[Math.max( 0, Math.min( p.cls, all.length - 1 ) )].title();
+			RenderedTextBlock row = renderTextBlock( line, 7 );
+			row.visible = inRoom;
+			add( row );
+			playerRows.add( row );
+			RedButton kb = null;
+			if (s.host && p.id != s.myId) {
+				final int pid = p.id;
+				final String pname = p.name;
+				kb = new RedButton( "Kick", 6 ) {
+					@Override
+					protected void onClick() {
+						confirmKick( pid, pname );
+					}
+				};
+				kb.visible = inRoom;
+				add( kb );
+			}
+			kickButtons.add( kb );
+		}
+	}
+
+	private void confirmKick( final int pid, final String name ) {
+		ShatteredPixelDungeon.scene().addToFront( new com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions(
+				"Kick " + name + "?", name + " leaves the room and cannot join it again.", "Kick", "Cancel" ) {
+			@Override
+			protected void onSelect( int index ) {
+				Session cur = Session.current;
+				if (index == 0 && cur != null && cur.host) cur.kick( pid );
+			}
+		} );
 	}
 
 	@Override

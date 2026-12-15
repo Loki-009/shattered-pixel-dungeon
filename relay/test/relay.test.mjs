@@ -137,6 +137,28 @@ try {
   late2.send(JSON.stringify({ t: "hello" }));
   m = await h2.next(); assert.equal(m.t, "hello"); assert.equal(m.from, 2);
 
+  // the host removes a player from the lobby: they are told, everyone hears they left, and they cannot come back
+  const hk = await open("/room/KICK?role=host&name=Kim");
+  await hk.next();
+  const kb = await open("/room/KICK?role=guest&name=Bad");
+  await kb.next(); await hk.next();
+  const kc = await open("/room/KICK?role=guest&name=Cal");
+  await kc.next(); await hk.next(); await kb.next();
+  hk.send(JSON.stringify({ t: "kick", id: 1 }));
+  m = await kb.next(); assert.equal(m.t, "kicked");
+  m = await hk.next(); assert.equal(m.t, "left"); assert.equal(m.id, 1);
+  m = await kc.next(); assert.equal(m.t, "left"); assert.equal(m.id, 1);
+  await new Promise((r) => setTimeout(r, 100));
+  await rejects(open("/room/KICK?role=guest&name=Bad"), 403);
+  // a guest cannot kick anyone
+  kc.send(JSON.stringify({ t: "kick", id: 0 }));
+  m = await hk.next(); assert.equal(m.t, "kick"); assert.equal(m.from, 2); // just passed to the host, who ignores it
+  // the freed seat takes a new player
+  const kd = await open("/room/KICK?role=guest&name=Dee");
+  m = await kd.next(); assert.equal(m.id, 1);
+  hk.close(); kc.close(); kd.close();
+  await new Promise((r) => setTimeout(r, 150));
+
   // the host leaving the lobby still ends the room
   const h3 = await open("/room/LOBY?role=host&name=Ann");
   await h3.next();

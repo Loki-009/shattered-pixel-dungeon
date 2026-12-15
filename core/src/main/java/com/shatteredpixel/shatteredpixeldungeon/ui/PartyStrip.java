@@ -143,6 +143,31 @@ public class PartyStrip extends Component {
 		for (Row r : rows) r.watched = r.hero == followed;
 	}
 
+	/** The room id of the player controlling this hero, if this phone hosts and may remove them; otherwise -1. */
+	private static int kickablePlayerId( Hero h ) {
+		com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session s = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
+		Multiplayer.Party party = Multiplayer.party;
+		if (s == null || !s.host || s.closed || party == null || party.playerIds == null || h == null || h.mpLeft) return -1;
+		int idx = Multiplayer.partyIndexOf( h );
+		if (idx < 0 || idx >= party.playerIds.length) return -1;
+		int pid = party.playerIds[idx];
+		return pid == s.myId ? -1 : pid;
+	}
+
+	private static void confirmKick( final Hero h ) {
+		final int pid = kickablePlayerId( h );
+		if (pid < 0) return;
+		final String name = Multiplayer.nameOf( h );
+		GameScene.show( new WndOptions( "Kick " + name + "?",
+				name + " leaves the game and cannot join it again. Their hero leaves with them.", "Kick", "Cancel" ) {
+			@Override
+			protected void onSelect( int index ) {
+				com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session s = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
+				if (index == 0 && s != null && s.host && kickablePlayerId( h ) == pid) s.kick( pid );
+			}
+		} );
+	}
+
 	private static class Row extends Button {
 
 		private final Hero hero;
@@ -154,6 +179,7 @@ public class PartyStrip extends Component {
 		private ColorBlock hpBar;
 		private RenderedTextBlock name;
 		private RenderedTextBlock info;
+		private RedButton kick;
 		private String shown = "";
 		boolean watched = false;
 
@@ -177,6 +203,15 @@ public class PartyStrip extends Component {
 			add( name );
 			info = PixelScene.renderTextBlock( 5 );
 			add( info );
+			//host only: remove this player from the game
+			kick = new RedButton( "Kick", 5 ) {
+				@Override
+				protected void onClick() {
+					confirmKick( hero );
+				}
+			};
+			kick.visible = kick.active = false;
+			add( kick );
 		}
 
 		@Override
@@ -200,7 +235,8 @@ public class PartyStrip extends Component {
 			boolean shared = status == null && Dungeon.hero != null && com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.on()
 					&& com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.sameClock(
 							Multiplayer.partyIndexOf( Dungeon.hero ), Multiplayer.partyIndexOf( hero ) );
-			String key = status + "|" + hp + "|" + hero.HT + "|" + hero.lvl + "|" + watched + "|" + hero.tier() + "|" + shared;
+			boolean canKick = status == null && kickablePlayerId( hero ) >= 0;
+			String key = status + "|" + hp + "|" + hero.HT + "|" + hero.lvl + "|" + watched + "|" + hero.tier() + "|" + shared + "|" + canKick;
 			if (key.equals( shown )) return;
 			shown = key;
 
@@ -241,6 +277,9 @@ public class PartyStrip extends Component {
 			//green when healthy, yellow when hurt, red when in danger
 			hpBar.color( frac > 0.6f ? 0xFF44BB44 : frac > 0.3f ? 0xFFDDBB22 : 0xFFCC2222 );
 			edge.color( watched ? 0xFFFFFF44 : shared ? 0xFFFFAA33 : status == null ? 0xFF44BB44 : 0xFF5A5A5A );
+
+			kick.visible = kick.active = canKick;
+			kick.setRect( x + width + 2, y, 20, height );
 		}
 
 		@Override
