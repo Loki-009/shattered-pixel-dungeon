@@ -462,17 +462,6 @@ public class SPDSettings extends GameSettings {
 		put( KEY_MP_NAME, n.isEmpty() ? "Hero" : n );
 	}
 
-	//single player: the event log says your name ("Loki hits the rat.") instead of "You hit the rat."
-	public static final String KEY_LOG_NAME = "log_name";
-
-	public static boolean logName() {
-		return getBoolean( KEY_LOG_NAME, true );
-	}
-
-	public static void logName( boolean value ) {
-		put( KEY_LOG_NAME, value );
-	}
-
 	public static final String KEY_MP_LAN_IP = "mp_lan_ip";
 
 	public static String mpLanIp() {

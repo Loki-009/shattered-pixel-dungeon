@@ -45,8 +45,22 @@ public class HeroText {
 
 	private static final HashMap<String, String> cache = new HashMap<>();
 
+	private static final Pattern THE_HERO = Pattern.compile( "\\b[Tt]he hero\\b(?! (?:class|classes|level|levels))" );
+	private static final Pattern CALLED_HERO = Pattern.compile( "(^|[.!?,]\\s+|\\bpsst,? |\\bhey,? |\\bhello,? )hero\\b(?=\\s*[!,.?])", Pattern.CASE_INSENSITIVE );
+
+	/** Texts that say "the hero", or call out to "hero", say the character's name instead (English only). */
+	private static String named( String s ) {
+		if (s.length() < 4 || (s.indexOf( "hero" ) < 0 && s.indexOf( "Hero" ) < 0 && s.indexOf( "HERO" ) < 0)) return s;
+		if (Messages.lang() != Languages.ENGLISH) return s;
+		String name = com.shatteredpixel.shatteredpixeldungeon.SPDSettings.mpName();
+		String r = THE_HERO.matcher( s ).replaceAll( Matcher.quoteReplacement( name ) );
+		r = CALLED_HERO.matcher( r ).replaceAll( "$1" + Matcher.quoteReplacement( name ) );
+		return r;
+	}
+
 	public static String adapt( String s ) {
 		if (s == null || s.length() < 4) return s;
+		s = named( s );
 		//(whole words only: "damage" is not the Mage)
 		if (!CLASS_WORD.matcher( s ).find()) return s;
 		if (Messages.lang() != Languages.ENGLISH) return s;

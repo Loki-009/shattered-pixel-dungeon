@@ -993,7 +993,7 @@ public class Multiplayer {
 
 	/** A message written to "you" about another player's hero is rewritten with that hero's name. */
 	public static String personalizeMessage( String text ) {
-		if (!active) return soloMessage( text );
+		if (!active) return text;
 		if (text == null || Dungeon.heroes.size() < 2) return text;
 		try {
 			Hero h = messageHero();
@@ -1001,27 +1001,6 @@ public class Multiplayer {
 			com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook look =
 					com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.decode( h.mpLook );
 			return MpText.thirdPerson( text, nameOf( h ), look == null ? 0 : Math.max( 0, look.gender ) );
-		} catch (RuntimeException e) {
-			return text;
-		}
-	}
-
-	/**
-	 * Single player: the event log speaks of you by your character's name ("Loki hits the rat.") if that is on in the
-	 * Character window. English only. Only while a run is going.
-	 */
-	private static String soloMessage( String text ) {
-		if (text == null || !com.shatteredpixel.shatteredpixeldungeon.SPDSettings.logName()) return text;
-		if (Dungeon.hero == null || Dungeon.level == null) return text;
-		if (com.shatteredpixel.shatteredpixeldungeon.messages.Messages.lang()
-				!= com.shatteredpixel.shatteredpixeldungeon.messages.Languages.ENGLISH) return text;
-		try {
-			com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook look =
-					com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.decode( Dungeon.hero.mpLook );
-			int g = look == null || look.gender < 0
-					? com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.defaultGender( Dungeon.hero.heroClass )
-					: look.gender;
-			return MpText.thirdPerson( text, com.shatteredpixel.shatteredpixeldungeon.SPDSettings.mpName(), g );
 		} catch (RuntimeException e) {
 			return text;
 		}

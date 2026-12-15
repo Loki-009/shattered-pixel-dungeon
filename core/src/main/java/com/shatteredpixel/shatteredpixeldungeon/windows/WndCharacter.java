@@ -41,8 +41,7 @@ public class WndCharacter extends Window {
 
 	private int skin, style, hair, gender;
 	private String name;
-	private boolean logName;
-	private RedButton nameBtn, genderBtn, logBtn;
+	private RedButton nameBtn, genderBtn;
 	private int armour = 1;
 	private int previewClass;
 
@@ -61,7 +60,6 @@ public class WndCharacter extends Window {
 		hair = look.hair;
 		gender = look.gender >= 0 ? look.gender : HeroLook.defaultGender( selected );
 		name = SPDSettings.mpName();
-		logName = SPDSettings.logName();
 
 		RenderedTextBlock title = PixelScene.renderTextBlock( "Your character", 9 );
 		title.hardlight( TITLE_COLOR );
@@ -117,16 +115,6 @@ public class WndCharacter extends Window {
 		};
 		genderBtn.setRect( 0, y, WIDTH, ROW - 2 );
 		add( genderBtn );
-		y += ROW;
-		logBtn = new RedButton( "", 6 ) {
-			@Override
-			protected void onClick() {
-				logName = !logName;
-				refresh();
-			}
-		};
-		logBtn.setRect( 0, y, WIDTH, ROW - 2 );
-		add( logBtn );
 		y += ROW + 4;
 
 		RenderedTextBlock seeing = PixelScene.renderTextBlock( "Try it on:", 6 );
@@ -146,7 +134,6 @@ public class WndCharacter extends Window {
 			protected void onClick() {
 				SPDSettings.heroLook( new HeroLook( skin, style, hair, gender ).encode() );
 				SPDSettings.mpName( name );
-				SPDSettings.logName( logName );
 				hide();
 			}
 		};
@@ -221,7 +208,6 @@ public class WndCharacter extends Window {
 		nameBtn.text( "Name: " + name );
 		genderBtn.text( "Pronoun: " + HeroLook.GENDER_NAMES[gender] );
 		genderBtn.icon( HeroLook.genderImage( gender ) );
-		logBtn.text( logName ? "Single player log: uses your name" : "Single player log: says \"you\"" );
 		setValue( skinText, HeroLook.SKIN_NAMES[skin] );
 		setValue( styleText, HeroLook.STYLE_NAMES[style] );
 		setValue( hairText, HeroLook.HAIR_NAMES[hair] );
