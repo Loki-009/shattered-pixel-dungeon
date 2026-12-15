@@ -417,14 +417,16 @@ public class HeroSelectScene extends PixelScene {
 
 		try {
 			//loading these big jpgs fails sometimes, so we have a catch for it
-			background.texture(cl.splashArt());
+			//(the old hero portraits are replaced by a banner in the class's colour, drawn in code: see HeroLook.bannerArt)
+			background.texture("icon:banner:" + cl.ordinal());
+			background.frame(0, 0, 800, 450);
 		} catch (Exception e){
 			Game.reportException(e);
 			background.texture(TextureCache.createSolid(0xFF2d2f31));
 			background.frame(0, 0, 800, 450);
 		}
 		background.visible = true;
-		background.hardlight(1.5f,1.5f,1.5f);
+		background.hardlight(1.1f,1.1f,1.1f);
 
 		float leftPortion = Math.max(100, (Camera.main.width - insets.left - insets.right)/3f);
 

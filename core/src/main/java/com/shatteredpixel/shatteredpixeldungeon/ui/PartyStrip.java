@@ -236,7 +236,11 @@ public class PartyStrip extends Component {
 					&& com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.sameClock(
 							Multiplayer.partyIndexOf( Dungeon.hero ), Multiplayer.partyIndexOf( hero ) );
 			boolean canKick = status == null && kickablePlayerId( hero ) >= 0;
-			String key = status + "|" + hp + "|" + hero.HT + "|" + hero.lvl + "|" + watched + "|" + hero.tier() + "|" + shared + "|" + canKick;
+			//whose turn is next while heroes share a clock
+			int rowIdx = Multiplayer.partyIndexOf( hero );
+			boolean turn = status == null && rowIdx >= 0
+					&& com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.turnOf( rowIdx ) == rowIdx;
+			String key = turn + "|" + status + "|" + hp + "|" + hero.HT + "|" + hero.lvl + "|" + watched + "|" + hero.tier() + "|" + shared + "|" + canKick;
 			if (key.equals( shown )) return;
 			shown = key;
 
@@ -260,8 +264,8 @@ public class PartyStrip extends Component {
 			name.setPos( tx, y + 1 );
 			PixelScene.align( name );
 
-			info.text( status != null ? status : shared ? "with you" : "Lv " + hero.lvl );
-			info.hardlight( shared ? 0xFFAA33 : 0xAAAAAA );
+			info.text( status != null ? status : turn ? (hero.isLocalHero() ? "your turn" : "next") : shared ? "with you" : "Lv " + hero.lvl );
+			info.hardlight( turn ? (hero.isLocalHero() ? 0xFFD860 : 0xDDDDEE) : shared ? 0xFFAA33 : 0xAAAAAA );
 			info.setPos( x + width - info.width() - 2, y + 1.5f );
 			PixelScene.align( info );
 

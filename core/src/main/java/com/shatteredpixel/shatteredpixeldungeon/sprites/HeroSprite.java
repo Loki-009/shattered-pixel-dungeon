@@ -36,6 +36,8 @@ import com.watabou.noosa.TextureFilm;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PointF;
 import com.watabou.utils.RectF;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
+import com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks;
 
 public class HeroSprite extends CharSprite {
 	
@@ -175,6 +177,42 @@ public class HeroSprite extends CharSprite {
 		sleeping = ch.isAlive() && ((Hero)ch).resting;
 		
 		super.update();
+		updateTurnRing();
+	}
+
+	//multiplayer: a ring under the hero whose turn is next while heroes share a clock (bright for your own hero)
+	private Image turnRing;
+
+	private void updateTurnRing() {
+		boolean show = false, mine = false;
+		if (Multiplayer.active && ch instanceof Hero && ch.isAlive() && parent != null && visible) {
+			int me = Multiplayer.partyIndexOf( (Hero) ch );
+			if (me >= 0 && MpClocks.turnOf( me ) == me) {
+				show = true;
+				mine = ((Hero) ch).isLocalHero();
+			}
+		}
+		if (!show) {
+			if (turnRing != null) turnRing.visible = false;
+			return;
+		}
+		if (turnRing == null || turnRing.parent != parent) {
+			if (turnRing != null) turnRing.killAndErase();
+			turnRing = new Image( "icon:ring" );
+			parent.addToBack( turnRing );
+		}
+		turnRing.visible = true;
+		turnRing.x = x + (width - turnRing.width()) / 2f;
+		turnRing.y = y + height - turnRing.height() * 0.8f;
+		float pulse = 0.65f + 0.35f * (float) Math.sin( Game.timeTotal * 5f );
+		turnRing.hardlight( mine ? 0xFFD860 : 0xC8C8D8 );
+		turnRing.alpha( mine ? pulse : 0.55f );
+	}
+
+	@Override
+	public void kill() {
+		if (turnRing != null) turnRing.killAndErase();
+		super.kill();
 	}
 	
 	public void sprint( float speed ) {

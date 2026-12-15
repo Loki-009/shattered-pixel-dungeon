@@ -114,6 +114,26 @@ public class MpClocks {
 		return false;
 	}
 
+	/**
+	 * For display only: of the heroes that share hero idx's clock, the party index of the one whose turn comes next
+	 * (-1 if idx shares its clock with nobody). Does not change anything in the game.
+	 */
+	public static int turnOf( int idx ) {
+		if (!on() || !sharesClock( idx )) return -1;
+		Hero best = null;
+		int bestIdx = -1;
+		for (int j = 0; j < MAX && j < Dungeon.heroes.size(); j++) {
+			if (!playing[j] || group[j] != group[idx]) continue;
+			Hero h = Dungeon.heroes.get( j );
+			if (h == null || !h.isAlive()) continue;
+			if (best == null || before( h, best )) {
+				best = h;
+				bestIdx = j;
+			}
+		}
+		return bestIdx;
+	}
+
 	// ------------------------------------------------------------------ deciding who is on which clock
 
 	private static int idx( Hero h ) {
