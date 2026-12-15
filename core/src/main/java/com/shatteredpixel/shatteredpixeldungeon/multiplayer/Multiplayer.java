@@ -1485,6 +1485,13 @@ public class Multiplayer {
 			if (hero.isLocalHero()) com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Take it off before offering it." );
 			return;
 		}
+		Hero target = Dungeon.heroes.get( c.cell );
+		if (target.mpDead || !target.isAlive()) return;
+		//trading follows the game's usual rules: hand it over in person, and it takes a moment
+		if (!Dungeon.level.adjacent( hero.pos, target.pos )) {
+			if (hero.isLocalHero()) com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Stand next to " + nameOf( target ) + " to hand them something." );
+			return;
+		}
 		//one open offer per hero
 		for (Offer old : offers) {
 			if (old.from == me) offers.remove( old );
@@ -1495,7 +1502,9 @@ public class Multiplayer {
 		o.to = c.cell;
 		o.item = item;
 		offers.add( o );
-		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( hero ) + " offers " + item.name() + " to " + nameOf( Dungeon.heroes.get( c.cell ) ) + "." );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( hero ) + " offers " + item.name() + " to " + nameOf( target ) + "." );
+		//holding it out costs a turn, like dropping it
+		hero.spendAndNext( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.TICK );
 	}
 
 	private static void answerOffer( Hero hero, Command c ) {
@@ -1515,8 +1524,12 @@ public class Multiplayer {
 		for (Item i : giver.belongings) {
 			if (i == found.item) has = true;
 		}
-		if (!has || found.item.isEquipped( giver )) {
+		if (!has || found.item.isEquipped( giver ) || giver.mpDead || !giver.isAlive()) {
 			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "The offer is no longer possible." );
+			return;
+		}
+		if (!Dungeon.level.adjacent( hero.pos, giver.pos )) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( nameOf( hero ) + " is too far from " + nameOf( giver ) + " to take it." );
 			return;
 		}
 		Hero previous = Dungeon.simHero;
@@ -1532,5 +1545,7 @@ public class Multiplayer {
 			Dungeon.level.drop( moved, hero.pos );
 		}
 		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( nameOf( hero ) + " received " + moved.name() + " from " + nameOf( giver ) + "." );
+		//taking it costs a turn, like picking it up
+		hero.spendAndNext( com.shatteredpixel.shatteredpixeldungeon.actors.Actor.TICK );
 	}
 }
