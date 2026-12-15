@@ -211,6 +211,11 @@ public class MenuPane extends Component {
 		danger.setSize( camera.width - danger.width(), danger.height());
 	}
 
+	/** multiplayer: the chat button goes just under the enemy indicator */
+	public float dangerBottom() {
+		return danger.bottom();
+	}
+
 	public void pickup(Item item, int cell) {
 		pickedUp.reset( item,
 				cell,

@@ -240,6 +240,9 @@ public class Hero extends Char {
 	public boolean mpWasBusy = false;
 	//multiplayer: fell down a chasm alone; off this floor, it lands below when the party gets there
 	public boolean mpFell = false;
+	//multiplayer: how this hero was when its player left (to bring it back the same way)
+	public boolean mpLeftAlive = false;
+	public int mpLeftHP = 0;
 	public int mpFallPos = -1;
 	public boolean mpFallPit = false;
 	public int mpFallDepth = -1;
@@ -370,6 +373,8 @@ public class Hero extends Char {
 
 		bundle.put( "mp_dead", mpDead );
 		bundle.put( "mp_fell", mpFell );
+		bundle.put( "mp_leftalive", mpLeftAlive );
+		bundle.put( "mp_lefthp", mpLeftHP );
 		bundle.put( "mp_fallpos", mpFallPos );
 		bundle.put( "mp_fallpit", mpFallPit );
 		bundle.put( "mp_falldepth", mpFallDepth );
@@ -402,6 +407,8 @@ public class Hero extends Char {
 
 		mpDead = bundle.getBoolean( "mp_dead" );
 		mpFell = bundle.getBoolean( "mp_fell" );
+		mpLeftAlive = bundle.getBoolean( "mp_leftalive" );
+		mpLeftHP = bundle.getInt( "mp_lefthp" );
 		mpFallPos = bundle.contains( "mp_fallpos" ) ? bundle.getInt( "mp_fallpos" ) : -1;
 		mpFallPit = bundle.getBoolean( "mp_fallpit" );
 		mpFallDepth = bundle.contains( "mp_falldepth" ) ? bundle.getInt( "mp_falldepth" ) : -1;

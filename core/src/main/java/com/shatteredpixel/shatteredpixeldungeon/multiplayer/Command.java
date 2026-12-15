@@ -25,6 +25,7 @@ public class Command {
 	public static final int TALENT = 10; //spend a talent point (action = talent name, cell = tier)
 	public static final int UI     = 9; //a press on a window/list that game logic opened (cell = its number, itemIndex = button/item/cell, action = btn/back/sel/cell)
 	public static final int REPLY  = 6; //answer an offer (cell = offer id, flag = accepted)
+	public static final int JOIN = 14; //a player joins the game in progress or comes back (cell unused, itemIndex = player id, action = name + "\n" + class)
 	public static final int ALCHEMY = 13; //brew or energize at an alchemy pot (action = what, see Multiplayer.applyAlchemy)
 	public static final int CONTINUE = 12; //go ahead with the next step of a walk or rest (decided by the host)
 
@@ -37,6 +38,14 @@ public class Command {
 		Command c = new Command();
 		c.type = ALCHEMY;
 		c.action = spec;
+		return c;
+	}
+
+	public static Command join( int playerId, String name, int cls ) {
+		Command c = new Command();
+		c.type = JOIN;
+		c.itemIndex = playerId;
+		c.action = (name == null ? "player" : name.replace( '\n', ' ' )) + "\n" + cls;
 		return c;
 	}
 

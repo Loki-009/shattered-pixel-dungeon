@@ -85,6 +85,19 @@ public class PartyStrip extends Component {
 		Hero me = Dungeon.hero;
 		if (me == null) return;
 
+		//someone joined the game in progress: a row for them
+		if (rows.size() != Math.max( 0, Dungeon.heroes.size() - 1 )) {
+			for (Row r : rows) r.killAndErase();
+			rows.clear();
+			for (Hero h : Dungeon.heroes) {
+				if (h == me) continue;
+				Row r = new Row( h );
+				rows.add( r );
+				add( r );
+			}
+			layout();
+		}
+
 		com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session session = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
 		if (session != null) session.watchdog();
 

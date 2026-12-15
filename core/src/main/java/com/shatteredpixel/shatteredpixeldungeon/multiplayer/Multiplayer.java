@@ -261,6 +261,146 @@ public class Multiplayer {
 		} );
 	}
 
+	// ------------------------------------------------------------------ joining a game in progress
+
+	/** A phone that joins a game in progress: the party it plays in. Its game comes as a snapshot after this. */
+	public static void prepareLateJoin( Party p ) {
+		party = p;
+		pendingParty = null;
+		Badges.reset();
+		Dungeon.quickslot.reset();
+		Dungeon.heroes = new ArrayList<>();
+		Dungeon.daily = Dungeon.dailyReplay = false;
+		Dungeon.seed = p.seed;
+		Dungeon.customSeedText = "";
+		Dungeon.challenges = 0;
+		com.shatteredpixel.shatteredpixeldungeon.GamesInProgress.curSlot = 99;
+		com.shatteredpixel.shatteredpixeldungeon.GamesInProgress.selectedClass = p.classes[p.myIndex];
+		com.watabou.utils.Random.seedBase( p.seed + 7919L );
+		com.watabou.utils.Random.routeRender = true;
+		myPlayerId = p.myIndex;
+		timeBase = 0;
+		finished = false;
+		cmdCounter = 0;
+		offers.clear();
+		clearInbox();
+		active = true;
+	}
+
+	private static int freeCellNear( int pos ) {
+		if (pos < 0) return -1;
+		for (int n : com.watabou.utils.PathFinder.NEIGHBOURS8) {
+			int c = pos + n;
+			if (c >= 0 && c < Dungeon.level.length() && Dungeon.level.passable[c] && !Dungeon.level.avoid[c]
+					&& com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( c ) == null) return c;
+		}
+		return -1;
+	}
+
+	/** Somewhere to put a hero that (re)joins: next to a teammate, or at the entrance. */
+	private static int arrivalCell( Hero arriving ) {
+		for (Hero o : Dungeon.heroes) {
+			if (o == arriving || !o.isAlive() || o.mpDead || o.mpFell || o.mpLeft) continue;
+			int c = freeCellNear( o.pos );
+			if (c >= 0) return c;
+		}
+		int e = Dungeon.level.entrance();
+		int c = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( e ) == null ? e : freeCellNear( e );
+		return c >= 0 ? c : e;
+	}
+
+	/** Carried out on every phone, at the same moment: a player joins the game in progress, or comes back. */
+	private static void applyJoin( int idx, Command c ) {
+		Party p = party;
+		if (p == null || Dungeon.level == null) return;
+		String[] parts = c.action == null ? new String[0] : c.action.split( "\n" );
+		String pname = parts.length > 0 ? parts[0] : "player";
+		int cls = 0;
+		try {
+			if (parts.length > 1) cls = Integer.parseInt( parts[1] );
+		} catch (NumberFormatException ignored) {
+		}
+		int pid = c.itemIndex;
+
+		if (idx < Dungeon.heroes.size()) {
+			//someone comes back to their own hero
+			Hero h = Dungeon.heroes.get( idx );
+			int[] ids = p.playerIds.clone();
+			if (idx < ids.length) ids[idx] = pid;
+			p.playerIds = ids;
+			if (!h.mpLeft) {
+				MpLog.add( "EVENT hero" + idx + "'s player reconnected" );
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( h ) + " reconnected." );
+				return;
+			}
+			h.mpLeft = false;
+			if (!h.mpLeftAlive) {
+				MpLog.add( "EVENT hero" + idx + "'s player is back, the hero is still down" );
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( nameOf( h ) + " is back, and watches until their hero is revived." );
+				return;
+			}
+			h.mpDead = false;
+			h.mpFell = false;
+			h.HP = Math.max( 1, Math.min( h.mpLeftHP, h.HT ) );
+			h.curAction = null;
+			h.resting = false;
+			h.pos = arrivalCell( h );
+			com.shatteredpixel.shatteredpixeldungeon.actors.Actor.add( h );
+			h.mpReactivateItems();
+			GameScene.mpAddHeroSprite( h );
+			MpLog.add( "EVENT hero" + idx + " is back @" + h.pos );
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( nameOf( h ) + " is back in the game." );
+			return;
+		}
+		if (idx != Dungeon.heroes.size()) {
+			MpLog.add( "EVENT join for seat " + idx + " skipped: the party has " + Dungeon.heroes.size() );
+			return;
+		}
+
+		//a new player: a new hero, at the level of the weakest teammate, next to the party
+		HeroClass hc = HeroClass.values()[Math.max( 0, Math.min( cls, HeroClass.values().length - 1 ) )];
+		HeroClass[] classes = java.util.Arrays.copyOf( p.classes, idx + 1 );
+		classes[idx] = hc;
+		String[] names = java.util.Arrays.copyOf( p.names, idx + 1 );
+		names[idx] = pname;
+		int[] ids = java.util.Arrays.copyOf( p.playerIds, idx + 1 );
+		ids[idx] = pid;
+		int[] teams = p.teams == null ? new int[idx + 1] : java.util.Arrays.copyOf( p.teams, idx + 1 );
+		p.classes = classes;
+		p.names = names;
+		p.playerIds = ids;
+		p.teams = teams;
+
+		int level = Integer.MAX_VALUE;
+		for (Hero o : Dungeon.heroes) level = Math.min( level, o.lvl );
+		if (level == Integer.MAX_VALUE) level = 1;
+
+		Hero h = new Hero();
+		h.remoteQuickslot = new QuickSlot();
+		h.live();
+		Thread prevThread = Dungeon.simThread;
+		Hero prevHero = Dungeon.simHero;
+		try {
+			Dungeon.simThread = Thread.currentThread();
+			Dungeon.simHero = h;
+			hc.initHero( h );
+		} finally {
+			Dungeon.simHero = prevHero;
+			Dungeon.simThread = prevThread;
+		}
+		h.lvl = Math.max( 1, level );
+		h.updateHT( true );
+		h.HP = h.HT;
+		h.mpTeam = 0;
+		Dungeon.heroes.add( h );
+		h.pos = arrivalCell( h );
+		h.viewDistance = Dungeon.level.viewDistance;
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.add( h );
+		GameScene.mpAddHeroSprite( h );
+		MpLog.add( "EVENT new hero" + idx + " (" + pname + ", " + hc.name() + ", level " + h.lvl + ") @" + h.pos );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( pname + " joined the party!" );
+	}
+
 	/** Carried out on every phone: everything is checked again here, the window only made the request. */
 	private static void applyAlchemy( Hero hero, Command c ) {
 		String full = c.action;
@@ -392,7 +532,9 @@ public class Multiplayer {
 		}
 		pendingExec = true;
 		pendingExecSince = nowMs;
-		boolean asksForTarget = "THROW".equals( a ) || "ZAP".equals( a ) || "CAST".equals( a ) || "SHOOT".equals( a );
+		//(any item that aims at something: wands, bows, thrown weapons and stones, spells, aimed artifacts...)
+		boolean asksForTarget = "THROW".equals( a ) || "ZAP".equals( a ) || "CAST".equals( a ) || "SHOOT".equals( a )
+				|| (item.usesTargeting && a.equals( item.defaultAction() ));
 		execPendingUntil = asksForTarget ? System.currentTimeMillis() + 1500 : 0;
 		earlyCell = -1;
 		submit( Command.exec( index, a ) );
@@ -1580,6 +1722,8 @@ public class Multiplayer {
 	/** a disconnected player's hero leaves the game (same moment on every phone: it is a command) */
 	private static void heroLeaves( final Hero h ) {
 		if (h.mpLeft) return;
+		h.mpLeftAlive = h.isAlive() && !h.mpDead && !h.mpFell;
+		h.mpLeftHP = h.HP;
 		h.mpLeft = true;
 		h.mpDead = true;
 		h.curAction = null;
@@ -1812,7 +1956,11 @@ public class Multiplayer {
 	static boolean deliverNext() {
 		Pending p = inbox.poll();
 		if (p == null) return false;
-		if (p.idx < 0 || p.idx >= Dungeon.heroes.size()) return true;
+		if (p.idx < 0 || (p.idx >= Dungeon.heroes.size() && p.c.type != Command.JOIN)) return true;
+		if (p.c.type == Command.JOIN) {
+			applyJoin( p.idx, p.c );
+			return true;
+		}
 		Hero h = Dungeon.heroes.get( p.idx );
 		//a fallen hero takes no turns, so it would never read this; it simply must not be revived
 		if (p.c.type == Command.LEAVE && h.mpDead) h.mpLeft = true;

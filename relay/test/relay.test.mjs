@@ -89,9 +89,52 @@ try {
   m = await g2.next(); assert.equal(m.t, "left");
   m = await g2.next(); assert.equal(m.t, "joined");
 
-  // host leaves -> everyone is told and the room ends
+  // a stranger cannot take a seat: all four seats belong to known players
+  await rejects(open("/room/K7QX?role=guest&name=Stranger2"), 403);
+
+  // (g3 also heard about Bob leaving and coming back)
+  m = await g3.next(); assert.equal(m.t, "left");
+  m = await g3.next(); assert.equal(m.t, "joined");
+  // the host leaves during the game -> the lowest id still here hosts from now on
   host.close();
-  m = await g2.next(); assert.equal(m.t, "closed");
+  m = await g1b.next(); assert.equal(m.t, "left"); assert.equal(m.id, 0);
+  m = await g1b.next(); assert.equal(m.t, "host"); assert.equal(m.id, 1);
+  m = await g2.next(); assert.equal(m.t, "left");
+  m = await g2.next(); assert.equal(m.t, "host"); assert.equal(m.id, 1);
+  m = await g3.next(); assert.equal(m.t, "left");
+  m = await g3.next(); assert.equal(m.t, "host");
+  await new Promise((r) => setTimeout(r, 100));
+  // guests now talk to the new host, and the new host to everyone
+  g2.send(JSON.stringify({ t: "cmd" }));
+  m = await g1b.next(); assert.equal(m.t, "cmd"); assert.equal(m.from, 2);
+  g1b.send(JSON.stringify({ t: "decide" }));
+  for (const g of [g2, g3]) { m = await g.next(); assert.equal(m.t, "decide"); assert.equal(m.from, 1); }
+  // the old host comes back by name, as a guest
+  const back = await open("/room/K7QX?role=guest&name=Alice");
+  m = await back.next(); assert.equal(m.t, "welcome"); assert.equal(m.id, 0); assert.equal(m.rejoin, true); assert.equal(m.host, 1);
+  m = await g1b.next(); assert.equal(m.t, "joined"); assert.equal(m.id, 0);
+  back.close(); g1b.close(); g2.close(); g3.close();
+  await new Promise((r) => setTimeout(r, 150));
+
+  // joining a game in progress, while a seat is free
+  const h2 = await open("/room/LATE?role=host&name=Hal");
+  await h2.next();
+  const p1 = await open("/room/LATE?role=guest&name=Pip");
+  await p1.next(); await h2.next();
+  h2.send(JSON.stringify({ t: "start" }));
+  await p1.next();
+  await new Promise((r) => setTimeout(r, 100));
+  const late = await open("/room/LATE?role=guest&name=Newcomer");
+  m = await late.next(); assert.equal(m.t, "welcome"); assert.equal(m.id, 2); assert.equal(m.late, true); assert.equal(m.started, true);
+  m = await h2.next(); assert.equal(m.t, "joined"); assert.equal(m.late, true);
+
+  // the host leaving the lobby still ends the room
+  const h3 = await open("/room/LOBY?role=host&name=Ann");
+  await h3.next();
+  const q1 = await open("/room/LOBY?role=guest&name=Ben");
+  await q1.next(); await h3.next();
+  h3.close();
+  m = await q1.next(); assert.equal(m.t, "closed");
   console.log("relay tests passed");
 } finally {
   await mf.dispose();

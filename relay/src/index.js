@@ -1,15 +1,19 @@
 // Relay for Shattered Pixel Dungeon multiplayer.
 // One Durable Object per room code. It holds no game logic: it only passes
-// messages between the host phone and the guests.
+// messages between the host and the guests.
 //
 // Connect: wss://<worker>/room/<CODE>?role=host|guest&name=<name>[&rejoin=<id>]
-// The host is always player id 0. Guests get ids 1..3.
+// The player who opens the room is id 0 and the first host. Guests get ids 1..3.
 //
 // Messages are JSON text. The relay adds "from" (sender id) to every message it forwards.
-//   guest -> relay: forwarded to the host only.
-//   host  -> relay: if it has "to": <id>, goes to that player; otherwise to every guest.
-// The relay itself sends: welcome, joined, left, closed, error.
-// A host message {"t":"start"} locks the room so only players who were already in it can rejoin.
+//   guest -> relay: forwarded to the current host only.
+//   host  -> relay: if it has "to": <id>, goes to that player; otherwise to everyone else.
+// The relay itself sends: welcome, joined, left, host, closed, error.
+// A host message {"t":"start"} starts the game. After that:
+//   - a player who left can come back with the same name (they get their old id back);
+//   - a new player can still join while there is a free seat (the host decides what happens);
+//   - if the host leaves, the connected player with the lowest id becomes the host ("host" message).
+// Before the start, the host leaving still ends the room.
 
 const MAX_PLAYERS = 4;
 const MAX_MESSAGE_BYTES = 900 * 1024; // Workers allow 1 MiB per frame
@@ -59,26 +63,53 @@ export class Room {
     return null;
   }
 
+  async hostId() {
+    const h = await this.state.storage.get("hostId");
+    return typeof h === "number" ? h : 0;
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const role = url.searchParams.get("role") === "host" ? "host" : "guest";
     const name = cleanName(url.searchParams.get("name"));
-    const started = (await this.state.storage.get("started")) === true;
-    const known = (await this.state.storage.get("known")) || {}; // id -> name, for rejoin
 
     let id;
+    let rejoined = false;
+    let late = false;
+    let started;
+    let hostId;
     if (role === "host") {
-      if (this.socketFor(0)) return new Response("room code already in use", { status: 409 });
+      if (this.state.getWebSockets().length > 0) return new Response("room code already in use", { status: 409 });
       id = 0;
-      await this.state.storage.put("started", false);
-      await this.state.storage.put("known", { 0: name });
+      started = false;
+      hostId = 0;
+      await this.state.storage.deleteAll();
+      await this.state.storage.put({ started: false, known: { 0: name }, hostId: 0 });
     } else {
-      if (!this.socketFor(0)) return new Response("no such room", { status: 404 });
+      started = (await this.state.storage.get("started")) === true;
+      hostId = await this.hostId();
+      const known = (await this.state.storage.get("known")) || {}; // id -> name
+      if (!this.socketFor(hostId)) return new Response("no such room", { status: 404 });
       const rejoin = parseInt(url.searchParams.get("rejoin"), 10);
-      if (!Number.isNaN(rejoin) && rejoin > 0 && rejoin < MAX_PLAYERS && known[rejoin] === name && !this.socketFor(rejoin)) {
+      if (!Number.isNaN(rejoin) && rejoin >= 0 && rejoin < MAX_PLAYERS && known[rejoin] === name && !this.socketFor(rejoin)) {
         id = rejoin;
+        rejoined = true;
       } else if (started) {
-        return new Response("game already started", { status: 403 });
+        // the same name comes back to its old seat
+        for (let i = 0; i < MAX_PLAYERS; i++) {
+          if (known[i] === name && !this.socketFor(i)) { id = i; rejoined = true; break; }
+        }
+        // otherwise a free seat, if there is one
+        if (id === undefined) {
+          for (let i = 1; i < MAX_PLAYERS; i++) {
+            if (known[i] === undefined && !this.socketFor(i)) { id = i; late = true; break; }
+          }
+        }
+        if (id === undefined) return new Response("room is full", { status: 403 });
+        if (late) {
+          known[id] = name;
+          await this.state.storage.put("known", known);
+        }
       } else {
         for (let i = 1; i < MAX_PLAYERS; i++) {
           if (!this.socketFor(i)) { id = i; break; }
@@ -94,10 +125,9 @@ export class Room {
     this.state.acceptWebSocket(server);
     server.serializeAttachment({ id, name });
 
-    server.send(JSON.stringify({ t: "welcome", id, name, started, players: this.players() }));
+    server.send(JSON.stringify({ t: "welcome", id, name, started, host: hostId, rejoin: rejoined, late, players: this.players() }));
     if (role === "guest") {
-      this.sendTo(0, { t: "joined", id, name, players: this.players() });
-      this.broadcastGuests({ t: "joined", id, name, players: this.players() }, id);
+      this.broadcast({ t: "joined", id, name, rejoin: rejoined, late, players: this.players() }, id);
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -109,11 +139,12 @@ export class Room {
     }
   }
 
-  broadcastGuests(obj, exceptId) {
+  // to everyone connected except one id
+  broadcast(obj, exceptId) {
     const text = typeof obj === "string" ? obj : JSON.stringify(obj);
     for (const ws of this.state.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a && a.id !== 0 && a.id !== exceptId) {
+      if (a && a.id !== exceptId) {
         try { ws.send(text); } catch (e) { /* socket is closing */ }
       }
     }
@@ -132,15 +163,16 @@ export class Room {
     if (!msg || typeof msg !== "object" || typeof msg.t !== "string") return;
     msg.from = a.id; // never trust a client-supplied sender
 
-    if (a.id === 0) {
+    const hostId = await this.hostId();
+    if (a.id === hostId) {
       if (msg.t === "start") await this.state.storage.put("started", true);
       if (typeof msg.to === "number") {
         this.sendTo(msg.to, msg);
       } else {
-        this.broadcastGuests(msg, -1);
+        this.broadcast(msg, a.id);
       }
     } else {
-      this.sendTo(0, msg);
+      this.sendTo(hostId, msg);
     }
   }
 
@@ -156,21 +188,37 @@ export class Room {
   async handleLeave(ws) {
     const a = ws.deserializeAttachment();
     if (!a) return;
-    if (a.id === 0) {
-      // Host left: the room ends for everyone.
-      for (const other of this.state.getWebSockets()) {
-        if (other !== ws) {
-          try {
-            other.send(JSON.stringify({ t: "closed", reason: "host left" }));
-            other.close(1000, "host left");
-          } catch (e) { /* socket is closing */ }
-        }
+    ws.serializeAttachment(null); // (close and error can both arrive: only handle it once)
+    const others = [];
+    for (const o of this.state.getWebSockets()) {
+      if (o === ws) continue;
+      const oa = o.deserializeAttachment();
+      if (oa) others.push({ ws: o, id: oa.id, name: oa.name });
+    }
+    if (others.length === 0) {
+      await this.state.storage.deleteAll();
+      return;
+    }
+    const hostId = await this.hostId();
+    const started = (await this.state.storage.get("started")) === true;
+    if (a.id === hostId && !started) {
+      // the host left the lobby: the room ends for everyone
+      for (const o of others) {
+        try {
+          o.ws.send(JSON.stringify({ t: "closed", reason: "host left" }));
+          o.ws.close(1000, "host left");
+        } catch (e) { /* socket is closing */ }
       }
       await this.state.storage.deleteAll();
-    } else {
-      const left = { t: "left", id: a.id, name: a.name };
-      this.sendTo(0, left);
-      this.broadcastGuests(left, a.id);
+      return;
+    }
+    this.broadcast({ t: "left", id: a.id, name: a.name }, a.id);
+    if (a.id === hostId) {
+      // the game goes on: the connected player with the lowest id hosts from now on
+      others.sort((x, y) => x.id - y.id);
+      const next = others[0];
+      await this.state.storage.put("hostId", next.id);
+      this.broadcast({ t: "host", id: next.id, name: next.name, prev: a.id }, a.id);
     }
   }
 }

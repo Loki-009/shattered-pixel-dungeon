@@ -466,7 +466,7 @@ public class GameScene extends PixelScene {
 		if (Multiplayer.active && Dungeon.heroes.size() > 1) {
 			com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton chatBtn = new com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton();
 			chatBtn.camera = uiCamera;
-			chatBtn.place( menuBarMaxLeft + MenuPane.WIDTH - 1, screentop + 29 );
+			chatBtn.place( menuBarMaxLeft + MenuPane.WIDTH - 1, menu.dangerBottom() + 2 );
 			add( chatBtn );
 		}
 
@@ -1702,6 +1702,19 @@ public class GameScene extends PixelScene {
 		}
 	}
 	
+	/** multiplayer: a hero that joined or came back during the floor gets its sprite */
+	public static void mpAddHeroSprite( final Hero h ) {
+		Multiplayer.postPlain( new Callback() {
+			@Override
+			public void call() {
+				if (scene == null || h.sprite != null && h.sprite.parent != null) return;
+				HeroSprite s = new HeroSprite( h );
+				s.place( h.pos );
+				scene.mobs.add( s );
+			}
+		} );
+	}
+
 	public static void handleCell( int cell ) {
 		cellSelector.select( cell, PointerEvent.LEFT );
 	}

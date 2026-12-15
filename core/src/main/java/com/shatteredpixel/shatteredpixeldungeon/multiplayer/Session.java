@@ -64,7 +64,12 @@ public class Session implements NetSocket.Listener {
 		public int team = 0;
 	}
 
-	public final boolean host;
+	//(can change during a game: if the host leaves, the room server picks a new one)
+	public volatile boolean host;
+	//player id of whoever hosts right now
+	public volatile int hostPlayerId = 0;
+	//this phone joined a game that was already going (or came back to it), and waits for the whole game
+	public volatile boolean joiningLate = false;
 	public final String code;
 	public final String name;
 	private final String relayUrl;
@@ -457,6 +462,151 @@ public class Session implements NetSocket.Listener {
 		}
 	}
 
+	/** Host: a player who lost the connection gets 15 seconds to come back; after that their hero leaves the game. */
+	private void startLeaveTimer( final int pid ) {
+		Thread leaveTimer = new Thread() {
+			@Override
+			public void run() {
+				try {
+					Thread.sleep( 15000 );
+				} catch (InterruptedException e) {
+					return;
+				}
+				synchronized (Session.this) {
+					Player q = findPlayer( pid );
+					if (q != null && q.connected) return;
+				}
+				int idx = partyIndexOfPlayer( pid );
+				if (idx >= 0 && !closed && host) decideCommand( idx, Command.leave() );
+			}
+		};
+		leaveTimer.setDaemon( true );
+		leaveTimer.start();
+	}
+
+	/** The host left during the game and the room server picked this phone: from now on it decides. */
+	private void becomeHost( int prevHost ) {
+		int q;
+		synchronized (lock) {
+			host = true;
+			seq = Math.max( seq, lastApplied );
+			q = seq;
+		}
+		MpLog.add( "EVENT now hosting the room, carrying on from decision q" + q );
+		//everybody checks they got every decision up to here; a phone that did not asks for the whole game
+		Bundle r = new Bundle();
+		r.put( "t", "resume" );
+		r.put( "q", q );
+		send( r );
+		//the old host, and anybody else missing right now, get the usual 15 seconds to come back
+		startLeaveTimer( prevHost );
+		for (Player p : playersSnapshot()) {
+			if (!p.connected && p.id != prevHost) startLeaveTimer( p.id );
+		}
+		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				GLog.p( "You are now hosting the room." );
+			}
+		} );
+		bump();
+	}
+
+	/**
+	 * Host: a player connected to a game in progress (coming back, or new). Their hero comes back or is made,
+	 * as a decision on every phone, and then their phone gets the whole game.
+	 */
+	private final HashMap<Integer, Long> lateJoinAt = new HashMap<>();
+
+	private void handleLateJoin( int pid, int cls ) {
+		Multiplayer.Party party = Multiplayer.party;
+		if (party == null || !Multiplayer.active || Multiplayer.finished) return;
+		//(once per connection: a second hello, e.g. a class change, must not make a second hero)
+		synchronized (lateJoinAt) {
+			Long at = lateJoinAt.get( pid );
+			if (at != null && System.currentTimeMillis() - at < 60000) return;
+			lateJoinAt.put( pid, System.currentTimeMillis() );
+		}
+		String pname;
+		synchronized (this) {
+			Player p = findPlayer( pid );
+			pname = p == null ? "player" : p.name;
+			if (p != null) p.cls = cls;
+		}
+		int idx = partyIndexOfPlayer( pid );
+		if (idx < 0) {
+			//a new player: only in co-op, and only while the party has room
+			if (party.mode != Multiplayer.MODE_COOP || party.playerIds.length >= MAX_PLAYERS) {
+				Bundle no = new Bundle();
+				no.put( "t", "refused" );
+				no.put( "to", pid );
+				no.put( "reason", party.mode != Multiplayer.MODE_COOP
+						? "This game is PvP: nobody can join once it started." : "The party is full." );
+				send( no );
+				return;
+			}
+			idx = party.playerIds.length;
+		}
+		MpLog.add( "EVENT player " + pid + " (" + pname + ") joins the game in progress as hero" + idx );
+		decideCommand( idx, Command.join( pid, pname, cls ) );
+
+		//the party as it will be once that decision is carried out
+		int n = Math.max( party.playerIds.length, idx + 1 );
+		int[] ids = new int[n];
+		int[] clsArr = new int[n];
+		String[] names = new String[n];
+		int[] teams = new int[n];
+		for (int i = 0; i < n; i++) {
+			boolean known = i < party.playerIds.length;
+			ids[i] = known ? party.playerIds[i] : pid;
+			if (i == idx) ids[i] = pid;
+			clsArr[i] = known ? party.classes[i].ordinal() : cls;
+			names[i] = known && i != idx ? party.names[i] : pname;
+			teams[i] = known && party.teams != null && i < party.teams.length ? party.teams[i] : 0;
+		}
+		Bundle b = new Bundle();
+		b.put( "t", "late" );
+		b.put( "to", pid );
+		b.put( "seed", party.seed );
+		b.put( "mode", party.mode );
+		b.put( "dm", party.deathMode );
+		b.put( "teams", teams );
+		b.put( "ids", ids );
+		b.put( "cls", clsArr );
+		b.put( "names", names );
+		send( b );
+
+		//and then the whole game, as soon as the game is at a quiet moment (after the decision above)
+		synchronized (lock) {
+			if (!snapshotTargets.contains( pid )) snapshotTargets.add( pid );
+		}
+		snapshotPending = true;
+	}
+
+	/** A phone that joins a game in progress: the party it is part of. The game itself comes as a snapshot. */
+	private void handleLate( Bundle b ) {
+		int[] ids = b.getIntArray( "ids" );
+		int[] cls = b.getIntArray( "cls" );
+		String[] names = b.getStringArray( "names" );
+		Multiplayer.Party party = new Multiplayer.Party();
+		party.seed = b.getLong( "seed" );
+		party.mode = b.getInt( "mode" );
+		party.deathMode = b.getInt( "dm" );
+		party.teams = b.getIntArray( "teams" );
+		party.playerIds = ids;
+		party.names = names;
+		party.classes = new HeroClass[ids.length];
+		party.myIndex = 0;
+		for (int i = 0; i < ids.length; i++) {
+			party.classes[i] = HeroClass.values()[Math.max( 0, Math.min( cls[i], HeroClass.values().length - 1 ) )];
+			if (ids[i] == myId) party.myIndex = i;
+		}
+		started = true;
+		status = "Loading the game in progress...";
+		Multiplayer.prepareLateJoin( party );
+		bump();
+	}
+
 	private int partyIndexOfPlayer( int playerId ) {
 		Multiplayer.Party party = Multiplayer.party;
 		if (party == null) party = Multiplayer.pendingParty;
@@ -524,6 +674,11 @@ public class Session implements NetSocket.Listener {
 	}
 
 	private void deliverCommand( final int idx, final Command c ) {
+		//(a hero joining the game does not exist yet: the game makes it when it hands this out)
+		if (Multiplayer.active && c.type == Command.JOIN) {
+			Multiplayer.post( idx, c );
+			return;
+		}
 		if (!Multiplayer.active || idx >= Dungeon.heroes.size()) {
 			deferred.add( new Runnable() {
 				@Override
@@ -1004,10 +1159,12 @@ public class Session implements NetSocket.Listener {
 			}
 			syncing = false;
 		}
+		final boolean wasLate = joiningLate;
+		joiningLate = false;
 		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 			@Override
 			public void call() {
-				GLog.p( "Back in step with the host." );
+				GLog.p( wasLate ? "You joined the game." : "Back in step with the host." );
 			}
 		} );
 	}
@@ -1061,12 +1218,23 @@ public class Session implements NetSocket.Listener {
 		switch (t) {
 			case "welcome":
 				myId = b.getInt( "id" );
+				if (b.contains( "host" )) hostPlayerId = b.getInt( "host" );
+				if (!host && b.getBoolean( "started" )) {
+					//a game is going on: wait for the host to send it (decisions arriving meanwhile are kept for later)
+					joiningLate = true;
+					synchronized (lock) {
+						syncing = true;
+					}
+					MpLog.add( "EVENT joining a game in progress as player " + myId );
+				}
 				updatePlayersFromRelay( b.getBundleArray( "players" ) );
 				synchronized (this) {
 					Player me = findPlayer( myId );
 					if (me != null) me.cls = myClass;
 				}
-				status = host ? "Room " + code + " is open. Waiting for players." : "Joined room " + code + ". Waiting for the host to start.";
+				status = host ? "Room " + code + " is open. Waiting for players."
+						: joiningLate ? "Joining the game in progress in room " + code + "..."
+						: "Joined room " + code + ". Waiting for the host to start.";
 				if (host) {
 					broadcastLobby();
 				} else {
@@ -1080,7 +1248,7 @@ public class Session implements NetSocket.Listener {
 
 			case "joined":
 				updatePlayersFromRelay( b.getBundleArray( "players" ) );
-				if (host) broadcastLobby();
+				if (host && !started) broadcastLobby();
 				bump();
 				break;
 
@@ -1092,28 +1260,7 @@ public class Session implements NetSocket.Listener {
 							p.connected = false;
 							final String who = p.name;
 							MpLog.add( "EVENT player left: " + who );
-							if (host) {
-								//give them a moment to come back; after that their hero leaves the game
-								final int pid = p.id;
-								Thread leaveTimer = new Thread() {
-									@Override
-									public void run() {
-										try {
-											Thread.sleep( 15000 );
-										} catch (InterruptedException e) {
-											return;
-										}
-										synchronized (Session.this) {
-											Player q = findPlayer( pid );
-											if (q != null && q.connected) return;
-										}
-										int idx = partyIndexOfPlayer( pid );
-										if (idx >= 0 && !closed) decideCommand( idx, Command.leave() );
-									}
-								};
-								leaveTimer.setDaemon( true );
-								leaveTimer.start();
-							}
+							if (host) startLeaveTimer( p.id );
 							ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 								@Override
 								public void call() {
@@ -1127,6 +1274,50 @@ public class Session implements NetSocket.Listener {
 				}
 				if (host) broadcastLobby();
 				bump();
+				break;
+
+			case "host":
+				hostPlayerId = b.getInt( "id" );
+				if (hostPlayerId == myId && !host && started) {
+					becomeHost( b.getInt( "prev" ) );
+				} else if (started) {
+					final String hn = b.getString( "name" );
+					ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+						@Override
+						public void call() {
+							GLog.i( hn + " is now hosting the room." );
+						}
+					} );
+				}
+				break;
+
+			case "resume":
+				if (!host && started && !joiningLate) {
+					int q = b.getInt( "q" );
+					boolean behind;
+					synchronized (lock) {
+						behind = lastApplied != q && !syncing;
+					}
+					if (behind) {
+						MpLog.add( "EVENT new host is at q" + q + ", this phone at q" + lastApplied + ": asking for the whole game" );
+						Bundle d = new Bundle();
+						d.put( "t", "desync" );
+						send( d );
+					}
+				}
+				break;
+
+			case "late":
+				if (!host && joiningLate) handleLate( b );
+				break;
+
+			case "refused":
+				if (!host) {
+					status = b.getString( "reason" );
+					closed = true;
+					bump();
+					if (socket != null) socket.close();
+				}
 				break;
 
 			case "closed":
@@ -1162,6 +1353,10 @@ public class Session implements NetSocket.Listener {
 				break;
 
 			case "hello":
+				if (host && started) {
+					handleLateJoin( from, b.getInt( "cls" ) );
+					break;
+				}
 				if (host) {
 					synchronized (this) {
 						Player p = findPlayer( from );
