@@ -34,7 +34,7 @@ import java.util.ArrayList;
  */
 public class WndMpAlchemy extends Window {
 
-	private static final int WIDTH = 120;
+	private final int WIDTH = Math.max( 108, Math.min( 120, (int) PixelScene.uiCamera.width - 8 ) );
 	private static final int SLOT = 30;
 	private static final int BTN_H = 18;
 	private static final int GAP = 2;

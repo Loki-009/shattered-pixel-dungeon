@@ -26,8 +26,7 @@ import java.util.regex.Pattern;
  */
 public class HeroText {
 
-	private static final String[] CLASSES = { "warrior", "mage", "rogue", "huntress", "duelist", "cleric" };
-
+	private static final Pattern CLASS_WORD = Pattern.compile( "\\b(?i:warrior|mage|rogue|huntress|duelist|cleric)\\b" );
 	private static final Pattern THE_CLASS = Pattern.compile(
 			"\\b([Tt]he) (Warrior|Mage|Rogue|Huntress|Duelist|Cleric)\\b(?!'s)(?! class)" );
 	private static final Pattern HUNTRESS = Pattern.compile( "\\b([Hh])untress\\b" );
@@ -39,16 +38,17 @@ public class HeroText {
 			"into", "while", "up", "down", "back", "out", "or", "but", "if", "so", "then", "than", "over",
 			"through", "against", "toward", "towards", "off", "around", "instead" ) );
 
+	private static final HashSet<String> GIVING_VERBS = new HashSet<>( Arrays.asList(
+			"help", "helps", "helping", "aid", "aids", "aiding", "let", "lets", "letting", "allow", "allows", "allowing",
+			"give", "gives", "giving", "grant", "grants", "granting", "protect", "protects", "protecting", "follow",
+			"follows", "reveal", "reveals", "show", "shows", "save", "saves", "tell", "tells", "warn", "warns" ) );
+
 	private static final HashMap<String, String> cache = new HashMap<>();
 
 	public static String adapt( String s ) {
 		if (s == null || s.length() < 4) return s;
-		String low = s.toLowerCase();
-		boolean has = false;
-		for (String c : CLASSES) {
-			if (low.contains( c )) { has = true; break; }
-		}
-		if (!has) return s;
+		//(whole words only: "damage" is not the Mage)
+		if (!CLASS_WORD.matcher( s ).find()) return s;
 		if (Messages.lang() != Languages.ENGLISH) return s;
 
 		int g = HeroLook.mineGender();
@@ -90,7 +90,7 @@ public class HeroText {
 					case "she": to = "he"; break;
 					case "hers": to = "his"; break;
 					case "herself": to = "himself"; break;
-					case "her": to = objectPosition( r, m.end() ) ? "him" : "his"; break;
+					case "her": to = objectPosition( r, m.start(), m.end() ) ? "him" : "his"; break;
 					default: to = l;
 				}
 			} else {
@@ -110,7 +110,13 @@ public class HeroText {
 	}
 
 	/** "her" is "him" when nothing it owns follows ("to aid her in combat"), "his" when a noun follows ("her bow"). */
-	private static boolean objectPosition( String text, int end ) {
+	private static boolean objectPosition( String text, int start, int end ) {
+		//after a verb that takes someone ("help her scout", "grants her a burst") it is the object
+		int k = start;
+		while (k > 0 && text.charAt( k - 1 ) == ' ') k--;
+		int b = k;
+		while (b > 0 && Character.isLetter( text.charAt( b - 1 ) )) b--;
+		if (b < k && GIVING_VERBS.contains( text.substring( b, k ).toLowerCase() )) return true;
 		int i = end;
 		while (i < text.length() && text.charAt( i ) == ' ') i++;
 		if (i >= text.length() || !Character.isLetter( text.charAt( i ) )) return true;

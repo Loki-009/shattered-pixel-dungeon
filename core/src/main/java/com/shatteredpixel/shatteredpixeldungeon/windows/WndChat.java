@@ -24,8 +24,9 @@ import java.util.ArrayList;
 /** Party chat: every message (scroll up for older ones), and a button to write one. New messages also show up in the game log. */
 public class WndChat extends Window {
 
-	private static final int WIDTH = 140;
-	private static final int PANE_H = 110;
+	//(sized to the screen: never wider than it, and the message list gets shorter on short screens)
+	private final int WIDTH = Math.max( 112, Math.min( 140, (int) PixelScene.uiCamera.width - 8 ) );
+	private final int PANE_H = Math.max( 40, Math.min( 110, (int) PixelScene.uiCamera.height - 80 ) );
 	private static final int BTN_H = 18;
 
 	private final RenderedTextBlock title;

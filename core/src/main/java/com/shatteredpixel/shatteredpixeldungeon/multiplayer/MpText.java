@@ -28,11 +28,11 @@ public class MpText {
 			//past tense without -ed
 			"found", "felt", "fell", "took", "got", "saw", "heard", "made", "ate", "drank", "broke", "threw",
 			"caught", "lost", "left", "gave", "knew", "became", "began", "came", "slept", "woke", "won", "wore",
-			"struck", "stole", "spent", "sent", "kept", "held", "hit", "cut", "put", "let", "set", "read", "was",
+			"struck", "stole", "spent", "sent", "kept", "held", "was",
 			"said", "ran", "sank", "swam", "drew", "grew", "flew", "forgot", "hid", "bit", "fought", "bought",
 			"brought", "thought", "taught", "sought", "built", "dealt", "dug", "fled", "led", "met", "paid", "rode",
 			"rose", "shook", "shot", "slid", "spoke", "stood", "stuck", "swung", "tore", "understood", "wept",
-			"wrote", "hung", "lit", "sat", "spun", "split", "burst", "cast", "cost", "quit", "shut", "spread"
+			"wrote", "hung", "lit", "sat", "spun", "burst", "cost", "quit"
 	) );
 
 	private static final HashSet<String> ADVERBS = new HashSet<>( Arrays.asList(
@@ -49,6 +49,9 @@ public class MpText {
 	public static String thirdPerson( String text, String name ) {
 		return thirdPerson( text, name, 0 );
 	}
+
+	private static final java.util.regex.Pattern SENTENCE_PRONOUN = java.util.regex.Pattern.compile(
+			"(^|[.!?]\\s+)(they|he|she|them|him|her|their|his)\\b" );
 
 	private static final String[] SUBJECT = { "they", "he", "she" };
 	private static final String[] OBJECT = { "them", "him", "her" };
@@ -151,8 +154,15 @@ public class MpText {
 			}
 		}
 		String r = out.toString();
-		//a "they" / "he" / "she" that starts the sentence gets a capital letter
-		if (pronounStart && !r.isEmpty()) r = Character.toUpperCase( r.charAt( 0 ) ) + r.substring( 1 );
+		//a "they" / "he" / "she" that starts a sentence gets a capital letter
+		java.util.regex.Matcher m = SENTENCE_PRONOUN.matcher( r );
+		StringBuffer sb = new StringBuffer();
+		while (m.find()) {
+			String w = m.group( 2 );
+			m.appendReplacement( sb, m.group( 1 ) + Character.toUpperCase( w.charAt( 0 ) ) + w.substring( 1 ) );
+		}
+		m.appendTail( sb );
+		r = sb.toString();
 		return r;
 	}
 
