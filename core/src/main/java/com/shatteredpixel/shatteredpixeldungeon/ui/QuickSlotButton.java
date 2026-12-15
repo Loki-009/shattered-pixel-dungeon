@@ -362,9 +362,10 @@ public class QuickSlotButton extends Button {
 		}
 
 		//Otherwise pick nearby tiles to try and 'angle' the shot, auto-aim basically.
-		PathFinder.buildDistanceMap( target.pos, BArray.not( new boolean[Dungeon.level.length()], null ), 2 );
-		for (int i = 0; i < PathFinder.distance.length; i++) {
-			if (PathFinder.distance[i] < Integer.MAX_VALUE
+		//(cells within 2 steps of the target; worked out here instead of with PathFinder, whose shared memory the
+		// game thread may be using at this very moment in multiplayer)
+		for (int i = 0; i < Dungeon.level.length(); i++) {
+			if (Dungeon.level.distance( target.pos, i ) <= 2
 					&& item.targetingPos(Dungeon.hero, i) == target.pos)
 				return i;
 		}

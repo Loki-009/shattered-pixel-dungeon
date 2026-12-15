@@ -265,6 +265,11 @@ public abstract class Actor implements Bundlable {
 		now = b.getFloat( "tnow" );
 	}
 
+	/** multiplayer: a hero that died or left during its own turn can no longer end it (Hero.next needs it alive) */
+	public static void mpRelease( Actor a ){
+		if (current == a) current = null;
+	}
+
 	public static int peekNextID(){
 		return nextID;
 	}

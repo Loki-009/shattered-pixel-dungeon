@@ -979,6 +979,8 @@ public class Multiplayer {
 	public static void onHeroDied( Hero h, Object cause ) {
 		h.mpDead = true;
 		h.curAction = null;
+		//(dying on its own turn: a dead hero cannot end that turn itself)
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpRelease( h );
 		StringBuilder how = new StringBuilder();
 		StackTraceElement[] st = new Throwable().getStackTrace();
 		for (int i = 2; i < st.length && i < 9; i++) {
@@ -1155,12 +1157,23 @@ public class Multiplayer {
 			}
 		} );
 		h.destroy();
+		com.shatteredpixel.shatteredpixeldungeon.actors.Actor.mpRelease( h );
 		if (finished) return;
 		if (pvp()) {
 			checkPvpEnd();
 			return;
 		}
-		if (!Dungeon.anyHeroAlive()) finish( "Your party has fallen." );
+		if (!Dungeon.anyHeroAlive()) {
+			finish( "Your party has fallen." );
+			return;
+		}
+		boolean othersLeft = true;
+		for (Hero o : Dungeon.heroes) {
+			if (!o.isLocalHero() && !o.mpLeft) othersLeft = false;
+		}
+		if (othersLeft) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( "Everyone else has left. The game carries on with just you." );
+		}
 	}
 
 	/** Ends the run for everybody and shows who won. */

@@ -225,7 +225,29 @@ public class Session implements NetSocket.Listener {
 	}
 
 	private void send( Bundle b ) {
-		if (socket != null) socket.send( b.toString() );
+		if (solo) return;
+		try {
+			if (socket != null) socket.send( b.toString() );
+		} catch (RuntimeException e) {
+			//(connection gone)
+		}
+	}
+
+	/** nobody else can reach this phone any more: it decides everything itself and plays on alone */
+	public volatile boolean solo = false;
+
+	private void goSolo( String why ) {
+		if (solo || !started) return;
+		MpLog.add( "EVENT playing on alone: " + why );
+		Multiplayer.Party party = Multiplayer.party;
+		int me = party == null ? -1 : party.myIndex;
+		solo = true;
+		//every other hero leaves, in order, like any decision
+		if (party != null) {
+			for (int i = 0; i < party.playerIds.length; i++) {
+				if (i != me) decideCommand( i, Command.leave() );
+			}
+		}
 	}
 
 	private synchronized void updatePlayersFromRelay( Bundle[] list ) {
@@ -392,7 +414,7 @@ public class Session implements NetSocket.Listener {
 	// ------------------------------------------------------------------ commands and answers
 
 	public void sendCommand( Command c ) {
-		if (host) {
+		if (host || solo) {
 			Multiplayer.Party party = Multiplayer.party;
 			int idx = party == null ? -1 : party.myIndex;
 			decideCommand( idx, c );
@@ -407,7 +429,7 @@ public class Session implements NetSocket.Listener {
 	}
 
 	public void sendAnswer( int value ) {
-		if (host) {
+		if (host || solo) {
 			Multiplayer.Party party = Multiplayer.party;
 			int idx = party == null ? -1 : party.myIndex;
 			decideAnswer( idx, value );
@@ -491,7 +513,10 @@ public class Session implements NetSocket.Listener {
 			} );
 			return;
 		}
-		Dungeon.heroes.get( idx ).queuedCommands.add( c );
+		com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero target = Dungeon.heroes.get( idx );
+		//a fallen hero takes no turns, so it would never read this; it simply must not be revived
+		if (c.type == Command.LEAVE && target.mpDead) target.mpLeft = true;
+		target.queuedCommands.add( c );
 	}
 
 	private void deliverAnswer( final int idx, final int value ) {
@@ -944,6 +969,8 @@ public class Session implements NetSocket.Listener {
 			status = "Disconnected: " + reason;
 		}
 		bump();
+		//nobody can be reached any more (and there is no rejoining yet): play on alone
+		if (started) goSolo( "connection lost" );
 		if (started) {
 			final String msg = status;
 			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
@@ -1041,6 +1068,7 @@ public class Session implements NetSocket.Listener {
 				closed = true;
 				status = "The host left the room.";
 				bump();
+				if (started) goSolo( "the host left" );
 				if (started) {
 					ShatteredPixelDungeon.runOnRenderThread( new Callback() {
 						@Override
