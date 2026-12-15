@@ -308,11 +308,30 @@ public class Game implements ApplicationListener {
 		Gdx.app.error("GAME", sw.toString());
 	}
 	
+	/** lets a game remember who posted a task (multiplayer: whose game logic) and restore it when the task runs */
+	public interface PostContext {
+		Object capture();
+		Object enter( Object ctx );
+		void exit( Object prev );
+	}
+	public static volatile PostContext postContext = null;
+
 	public static void runOnRenderThread(Callback c){
+		final PostContext pc = postContext;
+		final Object ctx = pc == null ? null : pc.capture();
 		Gdx.app.postRunnable(new Runnable() {
 			@Override
 			public void run() {
-				c.call();
+				if (ctx == null) {
+					c.call();
+					return;
+				}
+				Object prev = pc.enter( ctx );
+				try {
+					c.call();
+				} finally {
+					pc.exit( prev );
+				}
 			}
 		});
 	}

@@ -308,6 +308,9 @@ public class Multiplayer {
 				case Command.REPLY:
 					answerOffer( hero, c );
 					break;
+				case Command.UI:
+					applyUi( hero, c );
+					break;
 			}
 		} catch (RuntimeException e) {
 			//a window built from game code (not yet adapted to multiplayer) cannot be made off the screen thread;
@@ -426,7 +429,7 @@ public class Multiplayer {
 
 		if (h.isLocalHero()) {
 			notePrompt( seq );
-			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			postPlain( new Callback() {
 				@Override
 				public void call() {
 					CellSelector.Listener prompt = new CellSelector.Listener() {
@@ -469,7 +472,7 @@ public class Multiplayer {
 
 		if (h.isLocalHero()) {
 			notePrompt( seq );
-			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			postPlain( new Callback() {
 				@Override
 				public void call() {
 					WndBag.ItemSelector prompt = new WndBag.ItemSelector() {
@@ -512,17 +515,19 @@ public class Multiplayer {
 
 	/** Called by GameScene.show. Returns true if the window must not be shown the normal way. */
 	public static boolean interceptWindow( Window wnd ) {
+		if (!active) return false;
+		//already numbered on the game thread, now being put on screen by the screen thread
+		if (wnd.mpOwner != null) return false;
 		final Hero h = promptingHero();
-		if (h == null) return false;
 
-		if (wnd instanceof WndOptions) {
+		if (h != null && wnd instanceof WndOptions) {
 			final WndOptions options = (WndOptions) wnd;
 			options.mpSeq = ++h.mpPromptSeq;
 			if (h.isLocalHero()) {
 				options.mpPending = true;
 				final int seq = options.mpSeq;
 				notePrompt( seq );
-				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+				postPlain( new Callback() {
 					@Override
 					public void call() {
 						GameScene.show( options );
@@ -534,7 +539,7 @@ public class Multiplayer {
 			if (answer == NO_ANSWER) {
 				if (h.isLocalHero()) {
 					options.mpPending = false;
-					ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+					postPlain( new Callback() {
 						@Override
 						public void call() {
 							options.hide();
@@ -547,8 +552,278 @@ public class Multiplayer {
 			return true;
 		}
 
-		//windows that only inform are shown to the player they belong to
-		return !h.isLocalHero();
+		//item lists are handled through their selector (interceptItem / interceptItemAsync)
+		if (wnd instanceof WndBag) return false;
+		Hero owner = h != null ? h : uiOwner();
+		//opened by this player's own screen (inventory, item info, menus): nothing to share
+		if (owner == null) return false;
+		//opened by game logic: every phone numbers it the same way; only its player sees it, and that
+		//player's presses travel to every phone as commands (see routeClick / routeBack)
+		registerUi( owner, wnd );
+		return !owner.isLocalHero();
+	}
+
+	// ------------------------------------------------------------------ windows and lists opened by game logic
+
+	/** screen tasks posted by multiplayer itself: they never count as game logic opening a window */
+	private static final ThreadLocal<Boolean> plainPost = new ThreadLocal<>();
+
+	public static void postPlain( Callback c ) {
+		Boolean before = plainPost.get();
+		plainPost.set( Boolean.TRUE );
+		try {
+			ShatteredPixelDungeon.runOnRenderThread( c );
+		} finally {
+			plainPost.set( before );
+		}
+	}
+
+	/** screen thread only: the hero whose game logic posted the screen task that is running now */
+	private static volatile Hero uiCtxHero = null;
+	/** game thread: who a window opened right now belongs to, when the acting character is not that hero */
+	private static final ThreadLocal<Hero> uiOwnerOverride = new ThreadLocal<>();
+
+	public static void setUiOwner( Hero h ) {
+		uiOwnerOverride.set( h );
+	}
+
+	/** the hero a window/list opened right now belongs to, or null if this player's own screen opened it */
+	static Hero uiOwner() {
+		if (!active) return null;
+		if (Boolean.TRUE.equals( plainPost.get() )) return null;
+		Thread t = Thread.currentThread();
+		if (t == com.watabou.utils.Random.renderThread) return uiCtxHero;
+		if (!"SHPD Actor Thread".equals( t.getName() )) return null;
+		Hero o = uiOwnerOverride.get();
+		return o != null ? o : Dungeon.hero();
+	}
+
+	public static final com.watabou.noosa.Game.PostContext POST_CONTEXT = new com.watabou.noosa.Game.PostContext() {
+		@Override
+		public Object capture() {
+			return uiOwner();
+		}
+
+		@Override
+		public Object enter( Object ctx ) {
+			Object[] prev = new Object[]{ uiCtxHero, Dungeon.renderSimHero, Dungeon.renderSimThread };
+			uiCtxHero = (Hero) ctx;
+			//game logic run from here (a window being built) sees the hero it belongs to, on every phone
+			Dungeon.renderSimHero = (Hero) ctx;
+			Dungeon.renderSimThread = Thread.currentThread();
+			return prev;
+		}
+
+		@Override
+		public void exit( Object prev ) {
+			Object[] p = (Object[]) prev;
+			uiCtxHero = (Hero) p[0];
+			Dungeon.renderSimHero = (Hero) p[1];
+			Dungeon.renderSimThread = (Thread) p[2];
+		}
+	};
+
+	private static final java.util.LinkedHashMap<Integer, Object> uiReg = new java.util.LinkedHashMap<>();
+
+	private static int uiKey( Hero h, int seq ) {
+		return partyIndexOf( h ) * 1000000 + seq;
+	}
+
+	private static synchronized int registerUi( Hero owner, Object ui ) {
+		int seq = owner.mpUiSeq++;
+		uiReg.put( uiKey( owner, seq ), ui );
+		if (ui instanceof Window) {
+			((Window) ui).mpOwner = owner;
+			((Window) ui).mpUiSeq = seq;
+		}
+		while (uiReg.size() > 64) {
+			uiReg.remove( uiReg.keySet().iterator().next() );
+		}
+		return seq;
+	}
+
+	private static synchronized Object findUi( Hero h, int seq ) {
+		return uiReg.get( uiKey( h, seq ) );
+	}
+
+	private static synchronized void forgetUi( Hero h, int seq ) {
+		uiReg.remove( uiKey( h, seq ) );
+	}
+
+	public static void forgetUi( Window w ) {
+		if (w.mpOwner instanceof Hero) forgetUi( (Hero) w.mpOwner, w.mpUiSeq );
+	}
+
+	/** an item list opened by game logic outside a command (an NPC, a shop...): the pick travels as a command */
+	public static boolean interceptItemAsync( final WndBag.ItemSelector sel ) {
+		if (!active || sel == null) return false;
+		final Hero owner = uiOwner();
+		if (owner == null) return false;
+		final int seq = registerUi( owner, sel );
+		if (owner.isLocalHero()) {
+			final WndBag.ItemSelector wrap = new WndBag.ItemSelector() {
+				private boolean sent = false;
+
+				@Override
+				public String textPrompt() {
+					return sel.textPrompt();
+				}
+
+				@Override
+				public Class<? extends com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag> preferredBag() {
+					return sel.preferredBag();
+				}
+
+				@Override
+				public boolean hideAfterSelecting() {
+					return sel.hideAfterSelecting();
+				}
+
+				@Override
+				public boolean itemSelectable( Item item ) {
+					return sel.itemSelectable( item );
+				}
+
+				@Override
+				public void onSelect( Item item ) {
+					if (sent) return;
+					sent = true;
+					submit( Command.ui( seq, item == null ? -1 : itemIndex( owner, item ), "sel" ) );
+				}
+			};
+			postPlain( new Callback() {
+				@Override
+				public void call() {
+					GameScene.selectItem( wrap );
+				}
+			} );
+		}
+		return true;
+	}
+
+	/** a target question opened by game logic outside a command: the tap travels as a command */
+	public static boolean interceptCellAsync( final CellSelector.Listener listener ) {
+		if (!active || listener == null) return false;
+		final Hero owner = uiOwner();
+		if (owner == null) return false;
+		final int seq = registerUi( owner, listener );
+		if (owner.isLocalHero()) {
+			final CellSelector.Listener wrap = new CellSelector.Listener() {
+				private boolean sent = false;
+
+				@Override
+				public void onSelect( Integer cell ) {
+					if (sent) return;
+					sent = true;
+					submit( Command.ui( seq, cell == null ? -1 : cell, "cell" ) );
+				}
+
+				@Override
+				public String prompt() {
+					return listener.prompt();
+				}
+			};
+			postPlain( new Callback() {
+				@Override
+				public void call() {
+					GameScene.selectCell( wrap );
+				}
+			} );
+		}
+		return true;
+	}
+
+	private static Window windowOf( com.watabou.noosa.Gizmo g ) {
+		while (g != null && !(g instanceof Window)) g = g.parent;
+		return (Window) g;
+	}
+
+	private static void collectButtons( com.watabou.noosa.Group g, ArrayList<com.shatteredpixel.shatteredpixeldungeon.ui.Button> out ) {
+		Object[] ms = g.members.toArray();
+		for (Object m : ms) {
+			if (m instanceof com.shatteredpixel.shatteredpixeldungeon.ui.Button) out.add( (com.shatteredpixel.shatteredpixeldungeon.ui.Button) m );
+			if (m instanceof com.watabou.noosa.Group) collectButtons( (com.watabou.noosa.Group) m, out );
+		}
+	}
+
+	private static ArrayList<com.shatteredpixel.shatteredpixeldungeon.ui.Button> buttonsOf( Window w ) {
+		ArrayList<com.shatteredpixel.shatteredpixeldungeon.ui.Button> out = new ArrayList<>();
+		collectButtons( w, out );
+		return out;
+	}
+
+	/** Screen thread: a press on a button. Returns true if it travels as a command instead of acting here. */
+	public static boolean routeClick( com.shatteredpixel.shatteredpixeldungeon.ui.Button b ) {
+		if (!active) return false;
+		Window w = windowOf( b );
+		if (w == null || !(w.mpOwner instanceof Hero)) return false;
+		if (!((Hero) w.mpOwner).isLocalHero()) return true;
+		long now = System.currentTimeMillis();
+		if (now < w.mpBusyUntil) return true;
+		int idx = buttonsOf( w ).indexOf( b );
+		if (idx < 0) return false;
+		w.mpBusyUntil = now + 3000;
+		submit( Command.ui( w.mpUiSeq, idx, "btn" ) );
+		return true;
+	}
+
+	/** Screen thread: back button / tap outside on a window. Returns true if it travels as a command. */
+	public static boolean routeBack( Window w ) {
+		if (!active || !(w.mpOwner instanceof Hero)) return false;
+		if (!((Hero) w.mpOwner).isLocalHero()) return true;
+		long now = System.currentTimeMillis();
+		if (now < w.mpBusyUntil) return true;
+		w.mpBusyUntil = now + 3000;
+		submit( Command.ui( w.mpUiSeq, -1, "back" ) );
+		return true;
+	}
+
+	/** Game thread: lets the screen thread finish what it was asked to do (e.g. building a window) */
+	private static void drainScreenTasks() {
+		final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch( 1 );
+		postPlain( new Callback() {
+			@Override
+			public void call() {
+				done.countDown();
+			}
+		} );
+		try {
+			done.await( 1, TimeUnit.SECONDS );
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private static void applyUi( Hero hero, Command c ) {
+		Object ui = findUi( hero, c.cell );
+		if (ui == null) {
+			drainScreenTasks();
+			ui = findUi( hero, c.cell );
+		}
+		if (ui == null) {
+			MpLog.add( "EVENT hero" + partyIndexOf( hero ) + " pressed '" + c.action + "' on window #" + c.cell + ", which this phone does not have" );
+			return;
+		}
+		if ("sel".equals( c.action ) && ui instanceof WndBag.ItemSelector) {
+			forgetUi( hero, c.cell );
+			((WndBag.ItemSelector) ui).onSelect( c.itemIndex < 0 ? null : itemAt( hero, c.itemIndex ) );
+		} else if ("cell".equals( c.action ) && ui instanceof CellSelector.Listener) {
+			forgetUi( hero, c.cell );
+			((CellSelector.Listener) ui).onSelect( c.itemIndex < 0 ? null : c.itemIndex );
+		} else if (ui instanceof Window) {
+			Window w = (Window) ui;
+			w.mpBusyUntil = 0;
+			if ("back".equals( c.action )) {
+				w.onBackPressed();
+			} else {
+				ArrayList<com.shatteredpixel.shatteredpixeldungeon.ui.Button> bs = buttonsOf( w );
+				if (c.itemIndex >= 0 && c.itemIndex < bs.size()) {
+					bs.get( c.itemIndex ).mpClick();
+				} else {
+					MpLog.add( "EVENT window #" + c.cell + " has no button " + c.itemIndex + " here (" + bs.size() + " buttons)" );
+				}
+			}
+		}
 	}
 
 	/** Called by a window button. Returns true if the choice was sent over the network instead. */
@@ -560,7 +835,7 @@ public class Multiplayer {
 	}
 
 	private static void closePromptsOnScreen() {
-		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+		postPlain( new Callback() {
 			@Override
 			public void call() {
 				GameScene.cancel();
@@ -722,7 +997,7 @@ public class Multiplayer {
 			//windows hold text, which can only be measured on the render thread
 			final WndOptions[] made = new WndOptions[1];
 			final java.util.concurrent.CountDownLatch built = new java.util.concurrent.CountDownLatch( 1 );
-			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			postPlain( new Callback() {
 				@Override
 				public void call() {
 					try {
@@ -782,7 +1057,7 @@ public class Multiplayer {
 	public static void finish( final String message ) {
 		if (finished) return;
 		finished = true;
-		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+		postPlain( new Callback() {
 			@Override
 			public void call() {
 				if (!(com.watabou.noosa.Game.scene() instanceof GameScene)) return;

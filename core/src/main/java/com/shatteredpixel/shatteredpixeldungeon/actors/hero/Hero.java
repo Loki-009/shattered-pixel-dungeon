@@ -1055,7 +1055,11 @@ public class Hero extends Char {
 
 	//like ready(), but for a hero controlled by another player: nothing on our screen changes
 	/** multiplayer repair: what this hero is in the middle of, which a save file does not keep */
+	/** multiplayer: how many windows/lists game logic has opened for this hero (they are numbered the same everywhere) */
+	public int mpUiSeq = 0;
+
 	public void mpSaveState( com.watabou.utils.Bundle b, String k ) {
+		b.put( k + "uis", mpUiSeq );
 		if (curAction != null) {
 			b.put( k + "act", curAction.getClass().getSimpleName() );
 			b.put( k + "dst", curAction.dst );
@@ -1105,6 +1109,7 @@ public class Hero extends Char {
 			}
 		}
 		visibleEnemies = ve;
+		if (b.contains( k + "uis" )) mpUiSeq = b.getInt( k + "uis" );
 	}
 
 	private void readyRemote() {
@@ -2434,12 +2439,15 @@ public class Hero extends Char {
 				//this is needed because the actual creation of the window is delayed here
 				WndResurrect.instance = new Object();
 				Ankh finalAnkh = ankh;
+				//(the window belongs to this hero's player, whoever's turn it is)
+				Multiplayer.setUiOwner( this );
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
 						GameScene.show( new WndResurrect(finalAnkh) );
 					}
 				});
+				Multiplayer.setUiOwner( null );
 
 				if (cause instanceof Hero.Doom) {
 					((Hero.Doom)cause).onDeath();

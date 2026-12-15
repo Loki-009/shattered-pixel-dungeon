@@ -895,6 +895,7 @@ public class GameScene extends PixelScene {
 
 		com.watabou.utils.Random.routeRender = Multiplayer.active || Multiplayer.pendingParty != null;
 		com.watabou.noosa.RenderedText.measureFromOtherThreads = Multiplayer.active;
+		if (com.watabou.noosa.Game.postContext == null) com.watabou.noosa.Game.postContext = Multiplayer.POST_CONTEXT;
 		if (Multiplayer.active) Multiplayer.checkPromptOnScreen();
 		if (com.watabou.noosa.MovieClip.completeGuard == null) {
 			com.watabou.noosa.MovieClip.completeGuard = new com.watabou.noosa.MovieClip.CompleteGuard() {
@@ -1464,7 +1465,7 @@ public class GameScene extends PixelScene {
 	public static void show( final Window wnd ) {
 		if (Multiplayer.interceptWindow( wnd )) return;
 		if (Multiplayer.active && Thread.currentThread() != com.watabou.utils.Random.renderThread) {
-			ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			Multiplayer.postPlain( new Callback() {
 				@Override
 				public void call() {
 					show( wnd );
@@ -1688,7 +1689,7 @@ public class GameScene extends PixelScene {
 		if (Multiplayer.active && listener == defaultCellListener) {
 			//putting the normal tap handler back is a screen matter, never a question for the game
 			if (Thread.currentThread() != com.watabou.utils.Random.renderThread) {
-				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+				Multiplayer.postPlain( new Callback() {
 					@Override
 					public void call() {
 						selectCell( listener );
@@ -1696,7 +1697,7 @@ public class GameScene extends PixelScene {
 				} );
 				return;
 			}
-		} else if (Multiplayer.interceptCell( listener )) return;
+		} else if (Multiplayer.interceptCell( listener ) || Multiplayer.interceptCellAsync( listener )) return;
 		if (cellSelector.listener != null && cellSelector.listener != defaultCellListener){
 			cellSelector.listener.onSelect(null);
 		}
@@ -1718,7 +1719,7 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static WndBag selectItem( WndBag.ItemSelector listener ) {
-		if (Multiplayer.interceptItem( listener )) return null;
+		if (Multiplayer.interceptItem( listener ) || Multiplayer.interceptItemAsync( listener )) return null;
 		cancel();
 
 		if (scene != null) {
@@ -1777,7 +1778,7 @@ public class GameScene extends PixelScene {
 		if (Multiplayer.active) {
 			//only the screen: what a hero is doing is game state, and changes only through commands
 			if (Thread.currentThread() != com.watabou.utils.Random.renderThread) {
-				ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+				Multiplayer.postPlain( new Callback() {
 					@Override
 					public void call() {
 						cancel();

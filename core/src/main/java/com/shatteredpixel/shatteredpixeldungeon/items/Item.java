@@ -160,7 +160,7 @@ public class Item implements Bundlable {
 			//the hero using the item is idle already (commands are only taken then); only the screen of
 			//its own player needs its targeting cursor reset, and that happens on the render thread
 			if (hero.isLocalHero()) {
-				com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.runOnRenderThread( new com.watabou.utils.Callback() {
+				com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.postPlain( new com.watabou.utils.Callback() {
 					@Override
 					public void call() {
 						GameScene.cancelCellSelector();

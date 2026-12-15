@@ -62,6 +62,11 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		this( width, height, Chrome.get( Chrome.Type.WINDOW ) );
 	}
 
+	//multiplayer: set when game logic opened this window for a hero (see Multiplayer.interceptWindow)
+	public Object mpOwner = null;
+	public int mpUiSeq = -1;
+	public long mpBusyUntil = 0;
+
 	public Window( int width, int height, NinePatch chrome ) {
 		super();
 		
@@ -72,7 +77,7 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 					(int) event.current.x,
 					(int) event.current.y )) {
 					
-					onBackPressed();
+					if (!com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.routeBack( Window.this )) onBackPressed();
 				}
 			}
 		};
@@ -194,6 +199,18 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 	}
 	
 	public void hide() {
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active
+				&& Thread.currentThread() != com.watabou.utils.Random.renderThread) {
+			//(game logic closing a window: the screen does it)
+			com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.postPlain( new com.watabou.utils.Callback() {
+				@Override
+				public void call() {
+					hide();
+				}
+			} );
+			return;
+		}
+		com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.forgetUi( this );
 		if (parent != null) {
 			parent.erase(this);
 		}
@@ -210,10 +227,12 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 
 	@Override
 	public boolean onSignal( KeyEvent event ) {
+		//(a window kept only for a teammate's choices is not on this screen: let keys through)
+		if (mpOwner != null && parent == null) return false;
 		if (event.pressed) {
 			if (KeyBindings.getActionForKey( event ) == SPDAction.BACK
 				|| KeyBindings.getActionForKey( event ) == SPDAction.WAIT){
-				onBackPressed();
+				if (!com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.routeBack( this )) onBackPressed();
 			}
 		}
 		

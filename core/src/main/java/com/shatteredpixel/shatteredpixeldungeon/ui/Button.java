@@ -72,7 +72,7 @@ public class Button extends Component {
 					killTooltip();
 					switch (event.button){
 						case PointerEvent.LEFT: default:
-							Button.this.onClick();
+							if (!com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.routeClick( Button.this )) Button.this.onClick();
 							break;
 						case PointerEvent.RIGHT:
 							Button.this.onRightClick();
@@ -132,7 +132,7 @@ public class Button extends Component {
 						Button.this.onPointerUp();
 						if (pressedButton == Button.this) {
 							pressedButton = null;
-							if (clickReady) onClick();
+							if (clickReady && !com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.routeClick( Button.this )) onClick();
 						}
 					}
 					return true;
@@ -177,6 +177,11 @@ public class Button extends Component {
 	protected void onPointerDown() {}
 	protected void onPointerUp() {}
 	protected void onClick() {} //left click, default key type
+
+	/** multiplayer: a teammate's press on this button, carried out here too */
+	public void mpClick() {
+		onClick();
+	}
 	protected void onRightClick() {}
 	protected void onMiddleClick() {}
 	protected boolean onLongClick() {
