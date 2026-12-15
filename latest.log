@@ -1,7 +1,7 @@
-commit: 50795386ba553e1ba92800539da9e77033b48f69
+commit: 088b3681e92038c257491cf03733f1b58dbb198a
 branch: multiplayer-alpha
 gradle exit status: 0
-run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49673766114
+run: https://github.com/Loki-009/shattered-pixel-dungeon/actions/runs/49674174079
 ---- errors ----
 ---- last 250 lines ----
 Fetching distribution.
@@ -23,8 +23,8 @@ Daemon will be stopped at the end of the build
 > Task :services:updates:debugUpdates:processResources NO-SOURCE
 > Task :services:compileJava
 > Task :services:news:debugNews:processResources NO-SOURCE
-> Task :core:processResources NO-SOURCE
 > Task :services:processResources NO-SOURCE
+> Task :core:processResources NO-SOURCE
 > Task :services:classes
 > Task :services:jar
 
@@ -34,19 +34,19 @@ Note: Recompile with -Xlint:deprecation for details.
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
 
-> Task :services:updates:debugUpdates:compileJava
-> Task :services:updates:debugUpdates:classes
-> Task :services:updates:debugUpdates:jar
-> Task :SPD-classes:processResources NO-SOURCE
-> Task :SPD-classes:classes
-> Task :SPD-classes:jar
-> Task :services:news:debugNews:compileJava
-> Task :services:news:debugNews:classes
-> Task :services:news:debugNews:jar
 > Task :android:preBuild UP-TO-DATE
 > Task :android:preDebugBuild UP-TO-DATE
 > Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :android:generateDebugResources
+> Task :services:updates:debugUpdates:compileJava
+> Task :services:updates:debugUpdates:classes
+> Task :services:news:debugNews:compileJava
+> Task :services:news:debugNews:classes
+> Task :services:updates:debugUpdates:jar
+> Task :services:news:debugNews:jar
+> Task :SPD-classes:processResources NO-SOURCE
+> Task :SPD-classes:classes
+> Task :SPD-classes:jar
 > Task :android:packageDebugResources
 > Task :android:processDebugNavigationResources
 > Task :android:javaPreCompileDebug
@@ -79,9 +79,9 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :android:checkDebugAarMetadata
 > Task :android:compileDebugNavigationResources
 > Task :android:mergeDebugJavaResource
+> Task :android:mergeLibDexDebug
 > Task :android:createDebugCompatibleScreenManifests
 > Task :android:extractDeepLinksDebug
-> Task :android:mergeLibDexDebug
 > Task :android:processDebugMainManifest
 > Task :android:mergeDebugResources
 > Task :android:processDebugManifest
@@ -111,6 +111,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 17s
+BUILD SUCCESSFUL in 1m 16s
 46 actionable tasks: 46 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.1/userguide/configuration_cache_enabling.html
