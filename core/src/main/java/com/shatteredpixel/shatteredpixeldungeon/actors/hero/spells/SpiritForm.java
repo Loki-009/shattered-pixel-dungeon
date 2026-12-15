@@ -194,6 +194,10 @@ public class SpiritForm extends ClericSpell {
 	public static void applyActiveArtifactEffect(ClassArmor armor, Artifact effect){
 		if (effect instanceof AlchemistsToolkit){
 			Talent.onArtifactUsed(Dungeon.hero());
+			if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Alchemy is not available in multiplayer yet." );
+				return;
+			}
 			AlchemyScene.assignToolkit((AlchemistsToolkit) effect);
 			Game.switchScene(AlchemyScene.class);
 

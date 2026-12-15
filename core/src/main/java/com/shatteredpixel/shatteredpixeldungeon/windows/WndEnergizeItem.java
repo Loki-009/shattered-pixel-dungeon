@@ -133,10 +133,10 @@ public class WndEnergizeItem extends WndInfoItem {
 
 	public static void energizeAll(Item item ) {
 
-		if (item.isEquipped( Dungeon.hero ) && !((EquipableItem)item).doUnequip( Dungeon.hero, false )) {
+		if (item.isEquipped( Dungeon.hero() ) && !((EquipableItem)item).doUnequip( Dungeon.hero(), false )) {
 			return;
 		}
-		item.detachAll( Dungeon.hero.belongings.backpack );
+		item.detachAll( Dungeon.hero().belongings.backpack );
 		energize(item);
 	}
 
@@ -145,12 +145,12 @@ public class WndEnergizeItem extends WndInfoItem {
 		if (item.quantity() <= 1) {
 			energizeAll( item );
 		} else {
-			energize(item.detach( Dungeon.hero.belongings.backpack ));
+			energize(item.detach( Dungeon.hero().belongings.backpack ));
 		}
 	}
 
 	private static void energize(Item item){
-		Hero hero = Dungeon.hero;
+		Hero hero = Dungeon.hero();
 
 		if (ShatteredPixelDungeon.scene() instanceof AlchemyScene){
 

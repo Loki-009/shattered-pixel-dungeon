@@ -1307,6 +1307,11 @@ public class Hero extends Char {
 				return false;
 			}
 
+			if (Multiplayer.active) {
+				//(a separate screen for one player, while the game goes on for everyone: not supported yet)
+				GLog.w( "Alchemy is not available in multiplayer yet." );
+				return false;
+			}
 			AlchemyScene.clearToolkit();
 			ShatteredPixelDungeon.switchScene(AlchemyScene.class);
 			return false;

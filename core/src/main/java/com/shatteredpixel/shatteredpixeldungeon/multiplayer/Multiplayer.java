@@ -557,6 +557,8 @@ public class Multiplayer {
 		Hero owner = h != null ? h : uiOwner();
 		//opened by this player's own screen (inventory, item info, menus): nothing to share
 		if (owner == null) return false;
+		//a message from a monster or NPC with nothing to press: everybody reads it
+		if (h == null && buttonsOf( wnd ).isEmpty()) return false;
 		//opened by game logic: every phone numbers it the same way; only its player sees it, and that
 		//player's presses travel to every phone as commands (see routeClick / routeBack)
 		registerUi( owner, wnd );

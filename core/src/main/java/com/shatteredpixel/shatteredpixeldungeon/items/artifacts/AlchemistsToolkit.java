@@ -81,7 +81,9 @@ public class AlchemistsToolkit extends Artifact {
 			if (!isEquipped(hero))              GLog.i( Messages.get(this, "need_to_equip") );
 			else if (cursed)                    GLog.w( Messages.get(this, "cursed") );
 			else if (warmUpDelay > 0)           GLog.w( Messages.get(this, "not_ready") );
-			else {
+			else if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+				GLog.w( "Alchemy is not available in multiplayer yet." );
+			} else {
 				AlchemyScene.assignToolkit(this);
 				Game.switchScene(AlchemyScene.class);
 			}
