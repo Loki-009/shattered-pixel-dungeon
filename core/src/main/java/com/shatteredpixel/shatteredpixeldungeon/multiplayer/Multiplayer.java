@@ -1477,6 +1477,22 @@ public class Multiplayer {
 		submit( Command.reply( offerId, accepted ) );
 	}
 
+	/**
+	 * Trading range: the same room (a corridor counts as its own room). Where a floor has no rooms (boss floors,
+	 * special levels) or a hero stands in a doorway, being able to see each other counts instead.
+	 */
+	private static boolean sameRoom( Hero a, Hero b ) {
+		if (Dungeon.level.adjacent( a.pos, b.pos ) || a.pos == b.pos) return true;
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel) {
+			com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room ra =
+					((com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel) Dungeon.level).room( a.pos );
+			com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room rb =
+					((com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel) Dungeon.level).room( b.pos );
+			if (ra != null && rb != null) return ra == rb;
+		}
+		return a.fieldOfView != null && b.pos >= 0 && b.pos < a.fieldOfView.length && a.fieldOfView[b.pos];
+	}
+
 	private static void makeOffer( Hero hero, Command c ) {
 		Item item = itemAt( hero, c.itemIndex );
 		int me = partyIndexOf( hero );
@@ -1488,8 +1504,8 @@ public class Multiplayer {
 		Hero target = Dungeon.heroes.get( c.cell );
 		if (target.mpDead || !target.isAlive()) return;
 		//trading follows the game's usual rules: hand it over in person, and it takes a moment
-		if (!Dungeon.level.adjacent( hero.pos, target.pos )) {
-			if (hero.isLocalHero()) com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Stand next to " + nameOf( target ) + " to hand them something." );
+		if (!sameRoom( hero, target )) {
+			if (hero.isLocalHero()) com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Be in the same room as " + nameOf( target ) + " to hand them something." );
 			return;
 		}
 		//one open offer per hero
@@ -1528,7 +1544,7 @@ public class Multiplayer {
 			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "The offer is no longer possible." );
 			return;
 		}
-		if (!Dungeon.level.adjacent( hero.pos, giver.pos )) {
+		if (!sameRoom( hero, giver )) {
 			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( nameOf( hero ) + " is too far from " + nameOf( giver ) + " to take it." );
 			return;
 		}
