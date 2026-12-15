@@ -309,6 +309,20 @@ public class Multiplayer {
 					answerOffer( hero, c );
 					break;
 			}
+		} catch (RuntimeException e) {
+			//a window built from game code (not yet adapted to multiplayer) cannot be made off the screen thread;
+			//it fails the same way on every phone, so skip it instead of crashing the game
+			if (e.getMessage() == null || !e.getMessage().contains( "actor thread" )) throw e;
+			StackTraceElement[] st = e.getStackTrace();
+			String where = "";
+			for (StackTraceElement el : st) {
+				if (el.getClassName().contains( ".windows." ) || el.getClassName().contains( ".items." )
+						|| el.getClassName().contains( ".actors." )) {
+					where = el.getClassName().substring( el.getClassName().lastIndexOf( '.' ) + 1 ) + "." + el.getMethodName();
+					break;
+				}
+			}
+			MpLog.add( "EVENT skipped a window opened by " + where + " (not adapted to multiplayer yet)" );
 		} finally {
 			replaying.set( null );
 		}

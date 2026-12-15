@@ -61,6 +61,17 @@ public class ScrollOfUpgrade extends InventoryScroll {
 	@Override
 	protected void onItemSelected( Item item ) {
 
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+			//multiplayer: no confirmation window (it would run on the game thread, and its button only on one
+			//phone); picking the item is the confirmation
+			upgrade( curUser );
+			readAnimation();
+			upgradeItem( item );
+			com.watabou.noosa.audio.Sample.INSTANCE.play( com.shatteredpixel.shatteredpixeldungeon.Assets.Sounds.READ );
+			if (!identifiedByUse) detach( curUser.belongings.backpack );
+			return;
+		}
+
 		GameScene.show(new WndUpgrade(this, item, identifiedByUse));
 
 	}

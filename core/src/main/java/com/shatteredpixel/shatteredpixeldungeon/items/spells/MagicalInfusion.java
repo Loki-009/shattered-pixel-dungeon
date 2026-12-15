@@ -60,6 +60,15 @@ public class MagicalInfusion extends InventorySpell {
 	@Override
 	protected void onItemSelected( Item item ) {
 
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+			//multiplayer: no confirmation window; picking the item is the confirmation
+			com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade.upgrade( curUser );
+			useAnimation();
+			upgradeItem( item );
+			detach( curUser.belongings.backpack );
+			return;
+		}
+
 		GameScene.show(new WndUpgrade(this, item, false));
 
 	}
