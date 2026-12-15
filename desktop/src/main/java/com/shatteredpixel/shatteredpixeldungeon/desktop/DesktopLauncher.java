@@ -64,10 +64,11 @@ public class DesktopLauncher {
 		}
 		
 		final String title;
+		//multiplayer fork: its own window title and save folder, so it never touches a normal Shattered Pixel Dungeon install
 		if (DesktopLauncher.class.getPackage().getSpecificationTitle() == null){
-			title = System.getProperty("Specification-Title");
+			title = System.getProperty("Specification-Title") + " Multiplayer";
 		} else {
-			title = DesktopLauncher.class.getPackage().getSpecificationTitle();
+			title = DesktopLauncher.class.getPackage().getSpecificationTitle() + " Multiplayer";
 		}
 		
 		Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {

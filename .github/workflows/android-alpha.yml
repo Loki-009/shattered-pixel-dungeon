@@ -87,3 +87,63 @@ jobs:
       - name: Fail the run if the build failed
         if: steps.build.outputs.status != '0'
         run: exit 1
+
+  windows:
+    needs: build
+    if: github.ref_name == 'multiplayer-alpha'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build Windows app (with its own Java inside)
+        id: win
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :desktop:jpackageImage --stacktrace --no-daemon --console=plain > winbuild.log 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          tail -n 80 winbuild.log
+          ls -la desktop/build/jpackage || true
+          exit 0
+
+      - name: Zip it
+        if: steps.win.outputs.status == '0'
+        shell: pwsh
+        run: Compress-Archive -Path "desktop/build/jpackage/Shattered Pixel Dungeon/*" -DestinationPath spd-multiplayer-windows.zip
+
+      - name: Add it to the release (alpha-latest)
+        if: steps.win.outputs.status == '0'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload alpha-latest spd-multiplayer-windows.zip --clobber
+
+      - name: Push log to ci-logs branch
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "windows gradle exit status: ${{ steps.win.outputs.status }}"
+            echo "---- errors ----"
+            grep -nE "error:|FAILED|What went wrong|Exception" winbuild.log | head -n 100
+            echo "---- last 120 lines ----"
+            tail -n 120 winbuild.log
+          } > ../windows.log
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git fetch origin ci-logs
+          git checkout -f -B ci-logs origin/ci-logs
+          cp ../windows.log windows.log
+          git add windows.log
+          git commit -m "windows build log for $GITHUB_SHA" || true
+          git push origin ci-logs
+
+      - name: Fail the run if the build failed
+        if: steps.win.outputs.status != '0'
+        run: exit 1

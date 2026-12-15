@@ -53,6 +53,7 @@ runtime {
                'java.desktop',
                'jdk.unsupported',
                'jdk.crypto.cryptoki',
+               'jdk.crypto.ec', //TLS to the online room server
                'jdk.management']
     options = ['--strip-debug',
                '--compress', '2',
@@ -124,6 +125,7 @@ dependencies {
     implementation "org.lwjgl:lwjgl-tinyfd:3.3.3:natives-linux"
     implementation "org.lwjgl:lwjgl-tinyfd:3.3.3:natives-linux-arm64"
 
-    implementation project(':services:updates:githubUpdates')
-    implementation project(':services:news:shatteredNews')
+    //multiplayer fork: no update checks or news from the official game
+    implementation project(':services:updates:debugUpdates')
+    implementation project(':services:news:debugNews')
 }
