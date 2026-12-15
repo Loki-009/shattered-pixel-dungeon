@@ -865,6 +865,20 @@ public class GameScene extends PixelScene {
 		Thread t = actorThread;
 		return t == null ? "none" : (t.isAlive() ? t.getState().toString() : "dead");
 	}
+
+	/** Where the game thread is right now (for the log, when a phone seems stuck). */
+	public static String actorThreadStack() {
+		Thread t = actorThread;
+		if (t == null || !t.isAlive()) return "none";
+		StackTraceElement[] st = t.getStackTrace();
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < st.length && i < 12; i++) {
+			String cn = st[i].getClassName();
+			sb.append( "\n          " ).append( cn.substring( cn.lastIndexOf( '.' ) + 1 ) ).append( '.' )
+					.append( st[i].getMethodName() ).append( ':' ).append( st[i].getLineNumber() );
+		}
+		return sb.toString();
+	}
 	
 	//sometimes UI changes can be prompted by the actor thread.
 	// We queue any removed element destruction, rather than destroying them in the actor thread.
@@ -1963,6 +1977,8 @@ public class GameScene extends PixelScene {
 		public void onSelect( Integer cell ) {
 			if (cell == null) return;
 			if (Multiplayer.holdTapForQuestion( cell )) return;
+			//a stairs vote this player has not answered yet: a tap on the stairs brings the question back
+			if (Multiplayer.reopenStairsVote( cell )) return;
 			//online, the hero only moves once the host has heard about the tap: mark the tile straight away,
 			//so the tap visibly landed
 			if (Multiplayer.active && com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current != null && !com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current.host

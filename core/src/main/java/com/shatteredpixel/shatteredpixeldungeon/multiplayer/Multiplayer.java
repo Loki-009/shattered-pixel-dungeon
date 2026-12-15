@@ -1676,10 +1676,20 @@ public class Multiplayer {
 						}
 					};
 				} else {
-					w = new WndOptions( "Stairs", text, "Yes, go", "Wait" ) {
+					w = new WndOptions( "Stairs", text, "Yes, go", "Not yet" ) {
 						@Override
 						protected void onSelect( int index ) {
 							submit( Command.vote( id, index == 0 ) );
+						}
+
+						@Override
+						public void onBackPressed() {
+							super.onBackPressed();
+							//closed without an answer: say how to get the question back
+							if (stairsVote != null && stairsVote.id == id) {
+								com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( "Tap the stairs (or "
+										+ nameOf( v.taker ) + ") to answer " + nameOf( v.taker ) + "." );
+							}
 						}
 					};
 				}
@@ -1687,6 +1697,24 @@ public class Multiplayer {
 				GameScene.show( w );
 			}
 		} );
+	}
+
+	/**
+	 * Screen only: a tap on the stairs of the vote going on (or on the hero waiting there) brings the question
+	 * back, for a player who closed it without answering. Returns true if the tap was used for that.
+	 */
+	public static boolean reopenStairsVote( int cell ) {
+		StairsVote v = stairsVote;
+		Hero me = Dungeon.hero;
+		if (!active || v == null || me == null || cell < 0) return false;
+		boolean onIt = cell == v.taker.pos || (v.transition != null && v.transition.inside( cell ));
+		if (!onIt) return false;
+		Window w = stairsWindow;
+		if (w != null && w.parent != null) return true;
+		boolean waitsForMe = v.taker == me || (v.votes.containsKey( me ) && v.votes.get( me ) == null && votes( me ));
+		if (!waitsForMe) return false;
+		showStairsWindow();
+		return true;
 	}
 
 	private static void hideStairsWindow() {

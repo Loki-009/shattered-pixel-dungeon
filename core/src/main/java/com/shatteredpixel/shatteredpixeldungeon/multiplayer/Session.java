@@ -894,7 +894,8 @@ public class Session implements NetSocket.Listener {
 		//stuck = decisions came in, and then nothing at all was carried out for 7 seconds
 		//(a long quiet wait before that is normal, so the age of the last carried-out command does not matter)
 		if (wdAppliedAt > wdCounterAt && now - wdAppliedAt > 7000 && now - lastDesyncReport > 15000) {
-			MpLog.add( "WATCHDOG: stuck, asking for a snapshot" );
+			MpLog.add( "WATCHDOG: stuck, asking for a snapshot\n        state: " + Multiplayer.debugText()
+					+ "\n        game thread at:" + com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.actorThreadStack() );
 			lastDesyncReport = now;
 			Bundle b = new Bundle();
 			b.put( "t", "desync" );
