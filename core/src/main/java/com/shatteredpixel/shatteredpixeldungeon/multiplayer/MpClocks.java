@@ -165,6 +165,16 @@ public class MpClocks {
 		return home >= 0 && home < MAX && playing[home] ? home : FLOOR;
 	}
 
+	/** How close a monster must be to count as in this hero's fight: 2 tiles, or the reach of its melee weapon. */
+	private static int fightRange( Hero h ) {
+		int reach = 1;
+		try {
+			if (h.belongings != null && h.belongings.weapon() != null) reach = h.belongings.weapon().reachFactor( h );
+		} catch (RuntimeException ignored) {
+		}
+		return Math.max( 2, reach );
+	}
+
 	private static int find( int[] p, int i ) {
 		while (p[i] != i) i = p[i];
 		return i;
@@ -228,6 +238,9 @@ public class MpClocks {
 				if (!playing[j] || find( p, i ) == find( p, j )) continue;
 				Hero a = hs.get( i ), b = hs.get( j );
 				boolean link = false;
+				//an invisible hero plays on alone until it shows itself
+				if (a.invisible > 0 || b.invisible > 0) continue;
+				int ra = fightRange( a ), rb = fightRange( b );
 				if (Multiplayer.hostile( a, b )) {
 					link = Dungeon.level.distance( a.pos, b.pos ) <= 2
 							|| (a.fieldOfView != null && b.pos < a.fieldOfView.length && a.fieldOfView[b.pos])
@@ -237,13 +250,15 @@ public class MpClocks {
 					if (hostiles == null) {
 						hostiles = new ArrayList<>();
 						for (Actor x : all) {
-							if (x instanceof Mob && ((Mob) x).isAlive() && ((Mob) x).alignment == Char.Alignment.ENEMY) {
+							//(a sleeping monster brings nobody together until it wakes up)
+							if (x instanceof Mob && ((Mob) x).isAlive() && ((Mob) x).alignment == Char.Alignment.ENEMY
+									&& ((Mob) x).state != ((Mob) x).SLEEPING) {
 								hostiles.add( (Mob) x );
 							}
 						}
 					}
 					for (Mob m : hostiles) {
-						if (Dungeon.level.distance( m.pos, a.pos ) <= 2 && Dungeon.level.distance( m.pos, b.pos ) <= 2) {
+						if (Dungeon.level.distance( m.pos, a.pos ) <= ra && Dungeon.level.distance( m.pos, b.pos ) <= rb) {
 							link = true;
 							break;
 						}
