@@ -81,6 +81,8 @@ public class WndOptions extends Window {
 
 	public void mpSelect( int index ) {
 		onSelect( index );
+		//(another player's question was never on this screen: free it)
+		if (!visible) hide();
 	}
 
 	@Override

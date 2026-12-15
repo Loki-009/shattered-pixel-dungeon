@@ -546,18 +546,20 @@ public class Multiplayer {
 						if (localPromptSeq == seq) localPromptUi = options;
 					}
 				} );
+			} else {
+				//another player's question: never on this screen, and it must not catch taps here
+				options.active = false;
+				options.visible = false;
 			}
 			int answer = awaitAnswer( h );
 			if (answer == NO_ANSWER) {
-				if (h.isLocalHero()) {
-					options.mpPending = false;
-					postPlain( new Callback() {
-						@Override
-						public void call() {
-							options.hide();
-						}
-					} );
-				}
+				options.mpPending = false;
+				postPlain( new Callback() {
+					@Override
+					public void call() {
+						options.hide();
+					}
+				} );
 			} else {
 				options.mpSelect( answer );
 			}
@@ -574,7 +576,13 @@ public class Multiplayer {
 		//opened by game logic: every phone numbers it the same way; only its player sees it, and that
 		//player's presses travel to every phone as commands (see routeClick / routeBack)
 		registerUi( owner, wnd );
-		return !owner.isLocalHero();
+		if (!owner.isLocalHero()) {
+			//kept here only to carry out its player's presses: it must not catch taps on this screen
+			wnd.active = false;
+			wnd.visible = false;
+			return true;
+		}
+		return false;
 	}
 
 	// ------------------------------------------------------------------ windows and lists opened by game logic
