@@ -412,6 +412,8 @@ public class Dungeon {
 		} else {
 			hero = new Hero();
 			hero.live();
+			//the player's own character, whatever class they play
+			hero.mpLook = com.shatteredpixel.shatteredpixeldungeon.SPDSettings.heroLook();
 
 			Badges.reset();
 

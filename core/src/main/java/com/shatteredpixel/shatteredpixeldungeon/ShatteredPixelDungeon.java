@@ -61,6 +61,8 @@ public class ShatteredPixelDungeon extends Game {
 
 		updateSystemUI();
 		SPDAction.loadBindings();
+		//player characters are drawn from recoloured hero sheets, made when first needed
+		com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.init();
 		
 		Music.INSTANCE.enable( SPDSettings.music() );
 		Music.INSTANCE.volume( SPDSettings.musicVol()*SPDSettings.musicVol()/100f );

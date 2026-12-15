@@ -42,11 +42,12 @@ public class Command {
 		return c;
 	}
 
-	public static Command join( int playerId, String name, int cls ) {
+	public static Command join( int playerId, String name, int cls, String look ) {
 		Command c = new Command();
 		c.type = JOIN;
 		c.itemIndex = playerId;
-		c.action = (name == null ? "player" : name.replace( '\n', ' ' )) + "\n" + cls;
+		c.action = (name == null ? "player" : name.replace( '\n', ' ' )) + "\n" + cls
+				+ "\n" + (look == null ? "" : look.replace( '\n', ' ' ));
 		return c;
 	}
 

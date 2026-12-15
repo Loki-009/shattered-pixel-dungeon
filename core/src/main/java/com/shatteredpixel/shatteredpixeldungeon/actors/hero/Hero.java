@@ -252,6 +252,14 @@ public class Hero extends Char {
 	//multiplayer: a toolkit lent by the Cleric's Trinity, for alchemy until this hero does something else
 	public com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit mpTrinityKit = null;
 
+	/** The player's own character (skin, hair), see HeroLook. Empty: the class's own sprite. */
+	public String mpLook = "";
+
+	/** The sprite sheet this hero is drawn with: its class, in the player's own look. */
+	public String spritesheet() {
+		return HeroLook.sheet( mpLook, heroClass );
+	}
+
 	/** Multiplayer: the hero's walk or rest was stopped outside its own turn (a monster showed up): it now waits for its player. */
 	public void mpBecomeIdle() {
 		if (Multiplayer.active && isLocalHero()) {
@@ -373,6 +381,7 @@ public class Hero extends Char {
 		
 		bundle.put( HTBOOST, HTBoost );
 
+		bundle.put( "mp_look", mpLook );
 		bundle.put( "mp_dead", mpDead );
 		bundle.put( "mp_fell", mpFell );
 		bundle.put( "mp_leftalive", mpLeftAlive );
@@ -410,6 +419,7 @@ public class Hero extends Char {
 		
 		STR = bundle.getInt( STRENGTH );
 
+		mpLook = bundle.contains( "mp_look" ) ? bundle.getString( "mp_look" ) : "";
 		mpDead = bundle.getBoolean( "mp_dead" );
 		mpFell = bundle.getBoolean( "mp_fell" );
 		mpLeftAlive = bundle.getBoolean( "mp_leftalive" );

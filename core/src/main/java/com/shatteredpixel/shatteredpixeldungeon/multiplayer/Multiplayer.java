@@ -57,6 +57,8 @@ public class Multiplayer {
 		public int mode;
 		public int deathMode;
 		public int[] teams;
+		/** each player's own character (HeroLook codes; empty: the class's own sprite) */
+		public String[] looks;
 		/** how long a fight waits for an idle teammate (index into FIGHT_WAIT_SECONDS) */
 		public int fightWait = FIGHT_WAIT_DEFAULT;
 	}
@@ -165,6 +167,7 @@ public class Multiplayer {
 					h.remoteQuickslot = new QuickSlot();
 				}
 				h.live();
+				if (p.looks != null && i < p.looks.length && p.looks[i] != null) h.mpLook = p.looks[i];
 				//run the setup as if it were this hero's turn, so starting items go into its pack
 				Dungeon.simThread = Thread.currentThread();
 				Dungeon.simHero = h;
@@ -347,6 +350,7 @@ public class Multiplayer {
 			if (parts.length > 1) cls = Integer.parseInt( parts[1] );
 		} catch (NumberFormatException ignored) {
 		}
+		String look = parts.length > 2 ? parts[2] : "";
 		int pid = c.itemIndex;
 
 		if (idx < Dungeon.heroes.size()) {
@@ -405,6 +409,7 @@ public class Multiplayer {
 		Hero h = new Hero();
 		h.remoteQuickslot = new QuickSlot();
 		h.live();
+		h.mpLook = look;
 		Thread prevThread = Dungeon.simThread;
 		Hero prevHero = Dungeon.simHero;
 		try {

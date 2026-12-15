@@ -60,6 +60,7 @@ public class Session implements NetSocket.Listener {
 		public int id;
 		public String name = "";
 		public int cls = 0;
+		public String look = "";
 		public boolean connected = true;
 		public int team = 0;
 	}
@@ -348,6 +349,7 @@ public class Session implements NetSocket.Listener {
 			c.id = p.id;
 			c.name = p.name;
 			c.cls = p.cls;
+			c.look = p.look;
 			c.connected = p.connected;
 			copy.add( c );
 		}
@@ -373,6 +375,7 @@ public class Session implements NetSocket.Listener {
 			Bundle b = new Bundle();
 			b.put( "t", "hello" );
 			b.put( "cls", cls );
+			b.put( "look", com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.mine() );
 			send( b );
 		}
 		bump();
@@ -413,9 +416,11 @@ public class Session implements NetSocket.Listener {
 			Player old = findPlayer( p.id );
 			if (old != null) {
 				p.cls = old.cls;
+				p.look = old.look;
 			} else if (p.id == myId) {
 				p.cls = myClass;
 			}
+			if (p.id == myId) p.look = com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.mine();
 			updated.add( p );
 		}
 		players.clear();
@@ -492,6 +497,7 @@ public class Session implements NetSocket.Listener {
 		int n = snap.size();
 		party.classes = new HeroClass[n];
 		party.names = new String[n];
+		party.looks = new String[n];
 		party.playerIds = new int[n];
 		int[] ids = new int[n];
 		int[] cls = new int[n];
@@ -501,6 +507,8 @@ public class Session implements NetSocket.Listener {
 			party.playerIds[i] = ids[i];
 			party.classes[i] = HeroClass.values()[Math.max( 0, Math.min( cls[i], HeroClass.values().length - 1 ) )];
 			party.names[i] = snap.get( i ).name;
+			party.looks[i] = snap.get( i ).id == myId ? com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.mine()
+					: (snap.get( i ).look == null ? "" : snap.get( i ).look);
 			if (ids[i] == myId) party.myIndex = i;
 		}
 		party.seed = DungeonSeed.randomSeed();
@@ -521,6 +529,7 @@ public class Session implements NetSocket.Listener {
 		b.put( "ids", ids );
 		b.put( "cls", cls );
 		b.put( "names", party.names );
+		b.put( "looks", party.looks );
 		send( b );
 
 		beginGame( party );
@@ -531,6 +540,7 @@ public class Session implements NetSocket.Listener {
 		int[] cls = b.getIntArray( "cls" );
 		String[] names = b.getStringArray( "names" );
 		Multiplayer.Party party = new Multiplayer.Party();
+		if (b.contains( "looks" )) party.looks = b.getStringArray( "looks" );
 		party.seed = b.getLong( "seed" );
 		party.mode = b.getInt( "mode" );
 		party.deathMode = b.getInt( "dm" );
@@ -730,7 +740,7 @@ public class Session implements NetSocket.Listener {
 	 */
 	private final HashMap<Integer, Long> lateJoinAt = new HashMap<>();
 
-	private void handleLateJoin( int pid, int cls ) {
+	private void handleLateJoin( int pid, int cls, String look ) {
 		Multiplayer.Party party = Multiplayer.party;
 		if (party == null || !Multiplayer.active || Multiplayer.finished) return;
 		//(once per connection: a second hello, e.g. a class change, must not make a second hero)
@@ -760,7 +770,7 @@ public class Session implements NetSocket.Listener {
 			idx = party.playerIds.length;
 		}
 		MpLog.add( "EVENT player " + pid + " (" + pname + ") joins the game in progress as hero" + idx );
-		decideCommand( idx, Command.join( pid, pname, cls ) );
+		decideCommand( idx, Command.join( pid, pname, cls, look ) );
 
 		//the party as it will be once that decision is carried out
 		int n = Math.max( party.playerIds.length, idx + 1 );
@@ -1522,6 +1532,7 @@ public class Session implements NetSocket.Listener {
 					Bundle hello = new Bundle();
 					hello.put( "t", "hello" );
 					hello.put( "cls", myClass );
+					hello.put( "look", com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroLook.mine() );
 					send( hello );
 				}
 				bump();
@@ -1677,13 +1688,16 @@ public class Session implements NetSocket.Listener {
 
 			case "hello":
 				if (host && started) {
-					handleLateJoin( from, b.getInt( "cls" ) );
+					handleLateJoin( from, b.getInt( "cls" ), b.contains( "look" ) ? b.getString( "look" ) : "" );
 					break;
 				}
 				if (host) {
 					synchronized (this) {
 						Player p = findPlayer( from );
-						if (p != null) p.cls = b.getInt( "cls" );
+						if (p != null) {
+							p.cls = b.getInt( "cls" );
+							if (b.contains( "look" )) p.look = b.getString( "look" );
+						}
 					}
 					broadcastLobby();
 					bump();

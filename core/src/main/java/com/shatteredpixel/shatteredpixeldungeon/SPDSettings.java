@@ -430,6 +430,16 @@ public class SPDSettings extends GameSettings {
 
 	public static final String KEY_MP_RELAY = "mp_relay";
 	public static final String KEY_MP_NAME  = "mp_name";
+	//the player's own character (see HeroLook); empty until they make one
+	public static final String KEY_HERO_LOOK = "hero_look";
+
+	public static String heroLook() {
+		return getString( KEY_HERO_LOOK, "", 16 );
+	}
+
+	public static void heroLook( String value ) {
+		put( KEY_HERO_LOOK, value );
+	}
 	public static final String DEFAULT_RELAY = "wss://spd-relay.230405006.workers.dev";
 
 	public static String mpRelay() {

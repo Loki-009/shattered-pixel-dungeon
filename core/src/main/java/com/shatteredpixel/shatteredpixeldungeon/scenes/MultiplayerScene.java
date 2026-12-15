@@ -34,7 +34,7 @@ public class MultiplayerScene extends PixelScene {
 	private final ArrayList<RedButton> kickButtons = new ArrayList<>();
 	private com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton chatButton;
 	private static final float ROW_H = 13;
-	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait;
+	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait, btnLook;
 
 	private int shownVersion = -1;
 	private boolean inRoom = false;
@@ -157,6 +157,15 @@ public class MultiplayerScene extends PixelScene {
 			}
 		};
 		add( btnRelay );
+
+		//the player's own character (sent to the room when joining)
+		btnLook = new RedButton( "Character", 7 ) {
+			@Override
+			protected void onClick() {
+				ShatteredPixelDungeon.scene().addToFront( new com.shatteredpixel.shatteredpixeldungeon.windows.WndCharacter() );
+			}
+		};
+		add( btnLook );
 
 		btnClass = new RedButton( "Class", 7 ) {
 			@Override
@@ -281,6 +290,7 @@ public class MultiplayerScene extends PixelScene {
 		btnName.visible = btnName.active = !inRoom;
 		btnRelay.visible = btnRelay.active = !inRoom;
 		btnClass.visible = btnClass.active = true;
+		btnLook.visible = btnLook.active = !inRoom;
 		btnStart.visible = btnStart.active = inRoom && hostSession;
 		btnMode.visible = btnMode.active = inRoom && hostSession;
 		btnDeath.visible = btnDeath.active = inRoom && hostSession;
@@ -299,7 +309,8 @@ public class MultiplayerScene extends PixelScene {
 			btnJoin.setRect( x, y, bw, 18 );  y += 20;
 			btnLanHost.setRect( x, y, bw, 14 );  y += 16;
 			btnLanJoin.setRect( x, y, bw, 14 );  y += 16;
-			btnClass.setRect( x, y, bw, 16 ); y += 18;
+			btnClass.setRect( x, y, bw / 2f - 1, 16 );
+			btnLook.setRect( x + bw / 2f + 1, y, bw / 2f - 1, 16 ); y += 18;
 			btnName.setRect( x, y, bw, 14 );  y += 16;
 			btnRelay.setRect( x, y, bw, 14 );
 		} else {

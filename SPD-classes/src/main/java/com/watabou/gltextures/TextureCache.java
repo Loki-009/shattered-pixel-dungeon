@@ -142,9 +142,21 @@ public class TextureCache {
 		}
 	}
 	
+	/** Makes textures that are not files (keys the game understands, such as recoloured hero sheets). */
+	public interface Generator {
+		Pixmap make( String key );
+	}
+
+	public static volatile Generator generator = null;
+
 	public static Pixmap getBitmap( Object src ) {
 		
 		try {
+			//(keys of made textures have a "name:" prefix, which no file in the game has)
+			if (src instanceof String && generator != null && ((String)src).startsWith( "look:" )) {
+				Pixmap made = generator.make( (String)src );
+				if (made != null) return made;
+			}
 			if (src instanceof Integer){
 				
 				//libGDX does not support android resource integer handles, and they were

@@ -60,7 +60,7 @@ public class HeroSprite extends CharSprite {
 		super();
 		owner = hero;
 		
-		texture( owner.heroClass.spritesheet() );
+		texture( owner.spritesheet() );
 		updateArmor();
 		
 		link( owner );
@@ -194,14 +194,19 @@ public class HeroSprite extends CharSprite {
 		if (hero.buff(HeroDisguise.class) != null){
 			return avatar(hero.buff(HeroDisguise.class).getDisguise(), hero.tier());
 		} else {
-			return avatar(hero.heroClass, hero.tier());
+			return avatar(hero.spritesheet(), hero.tier());
 		}
 	}
 	
 	public static Image avatar( HeroClass cl, int armorTier ) {
+		return avatar( cl.spritesheet(), armorTier );
+	}
+
+	/** A portrait from any hero sheet (a class's own, or one recoloured for a player's character). */
+	public static Image avatar( String sheet, int armorTier ) {
 		
 		RectF patch = tiers().get( armorTier );
-		Image avatar = new Image( cl.spritesheet() );
+		Image avatar = new Image( sheet );
 		RectF frame = avatar.texture.uvRect( 1, 0, FRAME_WIDTH, FRAME_HEIGHT );
 		frame.shift( patch.left, patch.top );
 		avatar.frame( frame );
