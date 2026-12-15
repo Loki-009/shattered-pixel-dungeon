@@ -790,6 +790,82 @@ public class Multiplayer {
 		msgHero.set( prev );
 	}
 
+	/** The hero a message being written right now is about, if that is clear (null: about the world, or unclear). */
+	private static Hero messageHero() {
+		Hero h = msgHero.get();
+		if (h != null) return h;
+		Thread t = Thread.currentThread();
+		if (t == Dungeon.simThread) {
+			com.shatteredpixel.shatteredpixeldungeon.actors.Actor cur = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.currentActor();
+			if (cur instanceof Hero) return (Hero) cur;
+			if (cur instanceof com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff
+					&& ((com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff) cur).target instanceof Hero) {
+				return (Hero) ((com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff) cur).target;
+			}
+			if (cur instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob
+					&& ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) cur).mpEnemy() instanceof Hero) {
+				return (Hero) ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) cur).mpEnemy();
+			}
+			//(a hero's turn that already handed back control, e.g. a command it is carrying out)
+			Hero r = replaying.get();
+			return r;
+		}
+		if (t == Dungeon.renderSimThread && Dungeon.renderSimHero != null) return Dungeon.renderSimHero;
+		return null;
+	}
+
+	/** A message written to "you" about another player's hero is rewritten with that hero's name. */
+	public static String personalizeMessage( String text ) {
+		if (!active || text == null || Dungeon.heroes.size() < 2) return text;
+		try {
+			Hero h = messageHero();
+			if (h == null || h.isLocalHero()) return text;
+			return MpText.thirdPerson( text, nameOf( h ) );
+		} catch (RuntimeException e) {
+			return text;
+		}
+	}
+
+	// ------------------------------------------------------------------ party chat
+
+	private static final ArrayList<String> chat = new ArrayList<>();
+	public static volatile int chatUnread = 0;
+	public static volatile int chatCount = 0;
+
+	public static ArrayList<String> chatHistory() {
+		synchronized (chat) {
+			return new ArrayList<>( chat );
+		}
+	}
+
+	/** A chat line from the player at this party index (also our own). Not part of the game: no command, no sync. */
+	public static void chatShow( int idx, String text, boolean mine ) {
+		if (text == null) return;
+		text = text.replace( '\n', ' ' ).trim();
+		if (text.isEmpty()) return;
+		if (text.length() > 160) text = text.substring( 0, 160 );
+		String name = idx >= 0 && idx < Dungeon.heroes.size() ? nameOf( Dungeon.heroes.get( idx ) ) : "Someone";
+		final String line = name + ": " + text;
+		synchronized (chat) {
+			chat.add( line );
+			while (chat.size() > 100) chat.remove( 0 );
+		}
+		chatCount++;
+		if (!mine) chatUnread++;
+		ShatteredPixelDungeon.runOnRenderThread( new Callback() {
+			@Override
+			public void call() {
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.h( line );
+			}
+		} );
+	}
+
+	public static void sendChat( String text ) {
+		Session s = Session.current;
+		if (s == null || text == null || text.trim().isEmpty()) return;
+		s.sendChat( text.trim() );
+	}
+
 	public static boolean hideMessage() {
 		if (!active) return false;
 		Hero h = msgHero.get();

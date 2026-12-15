@@ -428,6 +428,22 @@ public class Session implements NetSocket.Listener {
 		}
 	}
 
+	/** Party chat: not part of the game, so it goes straight to everyone (through the host). */
+	public void sendChat( String text ) {
+		Multiplayer.Party party = Multiplayer.party;
+		int me = party == null ? -1 : party.myIndex;
+		Multiplayer.chatShow( me, text, true );
+		Bundle b = new Bundle();
+		if (host || solo) {
+			b.put( "t", "chatb" );
+			b.put( "p", me );
+		} else {
+			b.put( "t", "chat" );
+		}
+		b.put( "text", text );
+		send( b );
+	}
+
 	public void sendAnswer( int value ) {
 		if (host || solo) {
 			Multiplayer.Party party = Multiplayer.party;
@@ -1192,6 +1208,27 @@ public class Session implements NetSocket.Listener {
 
 			case "ans":
 				if (host) decideAnswer( partyIndexOfPlayer( from ), b.getInt( "v" ) );
+				break;
+
+			case "chat":
+				if (host) {
+					int who = partyIndexOfPlayer( from );
+					String tx = b.getString( "text" );
+					Multiplayer.chatShow( who, tx, false );
+					Bundle o = new Bundle();
+					o.put( "t", "chatb" );
+					o.put( "p", who );
+					o.put( "text", tx );
+					send( o );
+				}
+				break;
+
+			case "chatb":
+				if (!host) {
+					int who = b.getInt( "p" );
+					Multiplayer.Party pt = Multiplayer.party;
+					if (pt == null || who != pt.myIndex) Multiplayer.chatShow( who, b.getString( "text" ), false );
+				}
 				break;
 
 			case "decide":

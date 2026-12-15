@@ -50,6 +50,8 @@ public class GLog {
 		if (args.length > 0) {
 			text = Messages.format( text, args );
 		}
+		//(multiplayer: "You feel hungry." about a teammate reads "Cloud feels hungry." here)
+		text = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.personalizeMessage( text );
 		
 		DeviceCompat.log( TAG, text );
 		update.dispatch( text );

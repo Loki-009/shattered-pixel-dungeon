@@ -790,6 +790,7 @@ public class WndSettings extends WndTabbed {
 		CheckBox chkWifi;
 		ColorBlock sep2;
 		RedButton btnBackupRestore;
+		RedButton btnCopyMpLog;
 
 		@Override
 		protected void createChildren() {
@@ -867,6 +868,17 @@ public class WndSettings extends WndTabbed {
 				};
 				add(btnBackupRestore);
 			}
+
+			//multiplayer: the debug log keeps being written in the background; this copies it to send it on
+			btnCopyMpLog = new RedButton( "Copy multiplayer debug log" ){
+				@Override
+				protected void onClick() {
+					com.badlogic.gdx.Gdx.app.getClipboard().setContents( com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.dump() );
+					com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "Multiplayer debug log copied." );
+					ShatteredPixelDungeon.scene().addToFront( new WndMessage( "The multiplayer debug log is now in your clipboard. Paste it into the chat with Claude." ) );
+				}
+			};
+			add(btnCopyMpLog);
 		}
 
 		@Override
@@ -909,6 +921,9 @@ public class WndSettings extends WndTabbed {
 				btnBackupRestore.setRect(0, pos + GAP, width, BTN_HEIGHT);
 				pos = btnBackupRestore.bottom();
 			}
+
+			btnCopyMpLog.setRect(0, pos + GAP, width, BTN_HEIGHT);
+			pos = btnCopyMpLog.bottom();
 
 			height = pos;
 

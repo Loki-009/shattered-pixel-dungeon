@@ -17,65 +17,77 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndChat;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 
 /**
- * Small list of the other heroes in the party with their health. Tap one to offer them an item.
- * Also shows offers made to us, and moves the camera to a teammate when our own hero is down.
+ * The other heroes of the party: portrait, name, level and health. Tap one to offer them an item, or, while
+ * spectating, to watch them. Below it, the party chat button. Also shows offers made to us.
  */
 public class PartyStrip extends Component {
 
-	private static final float WIDTH = 64;
-	private static final float ROW = 11;
+	private static final float WIDTH = 74;
+	private static final float ROW = 17;
 
 	private ArrayList<Row> rows;
 	private HashSet<Integer> shownOffers;
 	private Hero followed;
-	private RenderedTextBlock debug;
-	private RedButton copyLog;
-	private float debugTimer = 0;
+	private static Hero wanted;
+	private RedButton chat;
+	private int shownUnread = -1;
 
 	@Override
 	protected void createChildren() {
 		rows = new ArrayList<>();
 		shownOffers = new HashSet<>();
-		debug = PixelScene.renderTextBlock( 5 );
-		add( debug );
-		copyLog = new RedButton( "Copy log", 5 ) {
-			@Override
-			protected void onClick() {
-				com.badlogic.gdx.Gdx.app.getClipboard().setContents( com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpLog.dump() );
-				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "Debug log copied. Paste it into the chat." );
-			}
-		};
-		add( copyLog );
 		for (Hero h : Dungeon.heroes) {
 			if (h == Dungeon.hero) continue;
 			Row r = new Row( h );
 			rows.add( r );
 			add( r );
 		}
+		chat = new RedButton( "Chat", 6 ) {
+			@Override
+			protected void onClick() {
+				GameScene.show( new WndChat() );
+			}
+		};
+		add( chat );
 	}
 
 	@Override
 	protected void layout() {
 		float y = this.y;
 		for (Row r : rows) {
-			r.setRect( x, y, WIDTH, ROW - 1 );
+			r.setRect( x, y, WIDTH, ROW - 2 );
 			y += ROW;
 		}
-		debug.maxWidth( 120 );
-		debug.setPos( x, y + 2 );
-		copyLog.setRect( x, y + 2 + 34, 40, 10 );
-		height = y - this.y;
+		chat.setRect( x, y, 34, 12 );
+		height = y + 12 - this.y;
 		width = WIDTH;
+	}
+
+	/** While spectating: watch this teammate. */
+	static void watch( Hero h ) {
+		wanted = h;
+	}
+
+	private static boolean watchable( Hero h ) {
+		return h != null && h != Dungeon.hero && h.isAlive() && !h.mpDead && !h.mpFell && !h.mpLeft && h.sprite != null;
+	}
+
+	static boolean spectating() {
+		Hero me = Dungeon.hero;
+		return me != null && (me.mpDead || me.mpFell);
 	}
 
 	@Override
@@ -86,10 +98,13 @@ public class PartyStrip extends Component {
 
 		com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session session = com.shatteredpixel.shatteredpixeldungeon.multiplayer.Session.current;
 		if (session != null) session.watchdog();
-		debugTimer -= com.watabou.noosa.Game.elapsed;
-		if (debugTimer <= 0) {
-			debugTimer = 0.5f;
-			debug.text( Multiplayer.debugText() );
+
+		int unread = Multiplayer.chatUnread;
+		if (unread != shownUnread) {
+			shownUnread = unread;
+			chat.text( unread > 0 ? "Chat (" + unread + ")" : "Chat" );
+			chat.textColor( unread > 0 ? 0xFFFF44 : 0xFFFFFF );
+			chat.setRect( chat.left(), chat.top(), unread > 0 ? 44 : 34, 12 );
 		}
 
 		int mine = Multiplayer.partyIndexOf( me );
@@ -109,44 +124,64 @@ public class PartyStrip extends Component {
 			}
 		}
 
-		if ((me.mpDead || me.mpFell) && Camera.main != null) {
-			if (followed == null || !followed.isAlive() || followed.mpFell) {
-				followed = null;
+		if (spectating() && Camera.main != null) {
+			Hero target = followed;
+			if (watchable( wanted ) && wanted != followed) target = wanted;
+			if (!watchable( target )) {
+				target = null;
 				for (Hero h : Dungeon.heroes) {
-					if (h != me && h.isAlive() && !h.mpDead && !h.mpFell && h.sprite != null) {
-						followed = h;
+					if (watchable( h )) {
+						target = h;
 						break;
 					}
 				}
+			}
+			if (target != followed) {
+				followed = target;
+				wanted = target;
 				if (followed != null) Camera.main.panFollow( followed.sprite, 5f );
 			}
+		} else {
+			followed = null;
+			wanted = null;
 		}
+		for (Row r : rows) r.watched = r.hero == followed;
 	}
 
 	private static class Row extends Button {
 
 		private final Hero hero;
 		private ColorBlock back;
-		private ColorBlock bar;
-		private RenderedTextBlock label;
-		private int shownHP = -1;
-		private boolean shownDead;
+		private ColorBlock edge;
+		private Image avatar;
+		private int avatarTier = -1;
+		private ColorBlock hpBack;
+		private ColorBlock hpBar;
+		private RenderedTextBlock name;
+		private RenderedTextBlock info;
+		private String shown = "";
+		boolean watched = false;
 
 		Row( Hero hero ) {
 			super();
 			this.hero = hero;
-			refresh();
 		}
 
 		@Override
 		protected void createChildren() {
 			super.createChildren();
-			back = new ColorBlock( 1, 1, 0x88000000 );
+			back = new ColorBlock( 1, 1, 0xB0101418 );
 			add( back );
-			bar = new ColorBlock( 1, 1, 0xFFCC0000 );
-			add( bar );
-			label = PixelScene.renderTextBlock( 5 );
-			add( label );
+			edge = new ColorBlock( 1, 1, 0xFF5A5A5A );
+			add( edge );
+			hpBack = new ColorBlock( 1, 1, 0xFF3A0A0A );
+			add( hpBack );
+			hpBar = new ColorBlock( 1, 1, 0xFFCC2222 );
+			add( hpBar );
+			name = PixelScene.renderTextBlock( 6 );
+			add( name );
+			info = PixelScene.renderTextBlock( 5 );
+			add( info );
 		}
 
 		@Override
@@ -155,25 +190,58 @@ public class PartyStrip extends Component {
 			back.x = x;
 			back.y = y;
 			back.size( width, height );
-			bar.x = x;
-			bar.y = y;
-			bar.size( 0, height );
-			label.setPos( x + 2, y + (height - label.height()) / 2f );
-			shownHP = -1;
+			edge.x = x;
+			edge.y = y;
+			edge.size( 1, height );
+			shown = "";
 			refresh();
 		}
 
 		private void refresh() {
-			if (label == null || hero == null) return;
-			boolean dead = hero.mpDead || !hero.isAlive();
+			if (hero == null) return;
+			String status = hero.mpLeft ? "left" : hero.mpFell ? "below" : (hero.mpDead || !hero.isAlive()) ? "down" : null;
 			int hp = Math.max( 0, hero.HP );
-			if (hp == shownHP && dead == shownDead) return;
-			shownHP = hp;
-			shownDead = dead;
-			label.text( Multiplayer.nameOf( hero ) + (dead ? " (down)" : " " + hp + "/" + hero.HT) );
-			float frac = hero.HT <= 0 ? 0 : Math.min( 1f, hp / (float) hero.HT );
-			bar.size( Math.max( 0, width * frac ), height );
-			bar.color( dead ? 0xFF666666 : 0xFFCC0000 );
+			String key = status + "|" + hp + "|" + hero.HT + "|" + hero.lvl + "|" + watched + "|" + hero.tier();
+			if (key.equals( shown )) return;
+			shown = key;
+
+			//portrait, in the hero's current armor
+			if (avatar == null || avatarTier != hero.tier()) {
+				if (avatar != null) avatar.killAndErase();
+				avatar = HeroSprite.avatar( hero );
+				avatarTier = hero.tier();
+				float s = Math.min( 1f, (height - 2) / avatar.height );
+				avatar.scale.set( s );
+				add( avatar );
+			}
+			avatar.x = x + 2;
+			avatar.y = y + (height - avatar.height()) / 2f;
+			PixelScene.align( avatar );
+			avatar.alpha( status == null ? 1f : 0.4f );
+
+			float tx = x + 2 + 12 + 3;
+			name.text( Multiplayer.nameOf( hero ) );
+			name.hardlight( watched ? 0xFFFF44 : status == null ? 0xFFFFFF : 0x999999 );
+			name.setPos( tx, y + 1 );
+			PixelScene.align( name );
+
+			info.text( status != null ? status : "Lv " + hero.lvl );
+			info.hardlight( 0xAAAAAA );
+			info.setPos( x + width - info.width() - 2, y + 1.5f );
+			PixelScene.align( info );
+
+			float barW = x + width - 2 - tx;
+			float barY = y + height - 4;
+			hpBack.x = tx;
+			hpBack.y = barY;
+			hpBack.size( barW, 2 );
+			float frac = hero.HT <= 0 || status != null ? 0 : Math.min( 1f, hp / (float) hero.HT );
+			hpBar.x = tx;
+			hpBar.y = barY;
+			hpBar.size( Math.max( 0, barW * frac ), 2 );
+			//green when healthy, yellow when hurt, red when in danger
+			hpBar.color( frac > 0.6f ? 0xFF44BB44 : frac > 0.3f ? 0xFFDDBB22 : 0xFFCC2222 );
+			edge.color( watched ? 0xFFFFFF44 : status == null ? 0xFF44BB44 : 0xFF5A5A5A );
 		}
 
 		@Override
@@ -184,7 +252,13 @@ public class PartyStrip extends Component {
 
 		@Override
 		protected void onClick() {
-			if (Dungeon.hero == null || Dungeon.hero.mpDead || hero.mpDead) return;
+			if (Dungeon.hero == null) return;
+			//spectating: watch this teammate instead
+			if (spectating()) {
+				if (watchable( hero )) watch( hero );
+				return;
+			}
+			if (Dungeon.hero.mpDead || hero.mpDead || hero.mpFell || hero.mpLeft) return;
 			final int target = Multiplayer.partyIndexOf( hero );
 			GameScene.show( new WndOptions( Multiplayer.nameOf( hero ),
 					"Health: " + Math.max( 0, hero.HP ) + "/" + hero.HT + "\nLevel: " + hero.lvl,
