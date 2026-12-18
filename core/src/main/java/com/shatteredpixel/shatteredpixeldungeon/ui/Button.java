@@ -178,6 +178,9 @@ public class Button extends Component {
 	protected void onPointerUp() {}
 	protected void onClick() {} //left click, default key type
 
+	/** multiplayer: presses on this button only change this phone's window (they need no round trip) */
+	public boolean mpLocal = false;
+
 	/** multiplayer: a teammate's press on this button, carried out here too */
 	public void mpClick() {
 		onClick();

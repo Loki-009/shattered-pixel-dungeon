@@ -433,6 +433,8 @@ public class TimekeepersHourglass extends Artifact {
 		@Override
 		public void fx(boolean on) {
 			if (!(target instanceof Hero)) return;
+			//multiplayer: only the player who froze time sees the world stand still
+			if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active && !((Hero) target).isLocalHero()) return;
 			Emitter.freezeEmitters = on;
 			if (on){
 				for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {

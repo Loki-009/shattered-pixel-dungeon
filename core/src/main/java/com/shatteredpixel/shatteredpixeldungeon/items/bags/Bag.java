@@ -103,6 +103,16 @@ public class Bag extends Item implements Iterable<Item> {
 	}
 
 	@Override
+	public boolean doPickUp( com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero, int pos ) {
+		boolean got = super.doPickUp( hero, pos );
+		//multiplayer: a bag upgrade belongs to the whole party
+		if (got && com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) {
+			com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.shareBag( this, hero );
+		}
+		return got;
+	}
+
+	@Override
 	public void onDetach( ) {
 		this.owner = null;
 		for (Item item : items) {

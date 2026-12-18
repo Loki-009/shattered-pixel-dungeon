@@ -441,7 +441,7 @@ public abstract class Mob extends Char {
 					if (enemies.isEmpty()) {
 						//try to find a hero third
 						for (Hero h : Dungeon.allHeroes()) {
-							if (h.isAlive() && fieldOfView[h.pos] && h.invisible <= 0) {
+							if (h.isAlive() && !h.mpFell && fieldOfView[h.pos] && h.invisible <= 0) {
 								enemies.add(h);
 							}
 						}
@@ -470,7 +470,7 @@ public abstract class Mob extends Char {
 
 				//and look for heroes
 				for (Hero h : Dungeon.allHeroes()) {
-					if (h.isAlive() && fieldOfView[h.pos] && h.invisible <= 0) {
+					if (h.isAlive() && !h.mpFell && fieldOfView[h.pos] && h.invisible <= 0) {
 						enemies.add(h);
 					}
 				}

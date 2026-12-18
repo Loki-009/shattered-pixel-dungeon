@@ -36,7 +36,7 @@ public class MultiplayerScene extends PixelScene {
 	private final ArrayList<RedButton> kickButtons = new ArrayList<>();
 	private com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton chatButton;
 	private static final float ROW_H = 13;
-	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnName, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait, btnLook;
+	private RedButton btnHost, btnLanHost, btnLanJoin, btnJoin, btnRelay, btnClass, btnStart, btnLeave, btnMode, btnDeath, btnWait, btnLook;
 
 	//everything but the title background, the close button and the chat button lives in a scrolling pane, so the
 	//lobby is usable on any screen size (a short landscape phone scrolls instead of overlapping)
@@ -136,22 +136,6 @@ public class MultiplayerScene extends PixelScene {
 			}
 		};
 		content.add( btnJoin );
-
-		btnName = new RedButton( "Name: " + SPDSettings.mpName(), 6 ) {
-			@Override
-			protected void onClick() {
-				ShatteredPixelDungeon.scene().addToFront( new WndTextInput( "Your name", "", SPDSettings.mpName(), 16, false, "OK", "Cancel" ) {
-					@Override
-					public void onSelect( boolean positive, String text ) {
-						if (positive && text.trim().length() > 0) {
-							SPDSettings.mpName( text.trim() );
-							btnName.text( "Name: " + SPDSettings.mpName() );
-						}
-					}
-				} );
-			}
-		};
-		content.add( btnName );
 
 		btnRelay = new RedButton( "Server: " + SPDSettings.mpRelay(), 6 ) {
 			@Override
@@ -256,7 +240,7 @@ public class MultiplayerScene extends PixelScene {
 
 		//party chat, while waiting in the room
 		chatButton = new com.shatteredpixel.shatteredpixeldungeon.ui.ChatButton();
-		chatButton.place( w - 2, exit.bottom() + 2 );
+		chatButton.place( w - 2, exit.bottom() + 12 );
 		add( chatButton );
 
 		Session existing = Session.current;
@@ -303,7 +287,6 @@ public class MultiplayerScene extends PixelScene {
 		btnJoin.visible = btnJoin.active = !inRoom;
 		btnLanHost.visible = btnLanHost.active = !inRoom;
 		btnLanJoin.visible = btnLanJoin.active = !inRoom;
-		btnName.visible = btnName.active = !inRoom;
 		btnRelay.visible = btnRelay.active = !inRoom;
 		btnClass.visible = btnClass.active = true;
 		btnLook.visible = btnLook.active = !inRoom;
@@ -325,9 +308,8 @@ public class MultiplayerScene extends PixelScene {
 			btnJoin.setRect( x, y, bw, 18 );  y += 20;
 			btnLanHost.setRect( x, y, bw, 14 );  y += 16;
 			btnLanJoin.setRect( x, y, bw, 14 );  y += 16;
-			btnClass.setRect( x, y, bw / 2f - 1, 16 );
-			btnLook.setRect( x + bw / 2f + 1, y, bw / 2f - 1, 16 ); y += 18;
-			btnName.setRect( x, y, bw, 14 );  y += 16;
+			btnClass.setRect( x, y, bw, 16 );  y += 18;
+			btnLook.setRect( x, y, bw, 16 );  y += 18;
 			btnRelay.setRect( x, y, bw, 14 );  y += 14;
 		} else {
 			//the room: status, the players, the settings, then the buttons, top to bottom

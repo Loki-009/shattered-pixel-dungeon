@@ -235,7 +235,7 @@ public class PartyStrip extends Component {
 			boolean shared = status == null && Dungeon.hero != null && com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.on()
 					&& com.shatteredpixel.shatteredpixeldungeon.multiplayer.MpClocks.sameClock(
 							Multiplayer.partyIndexOf( Dungeon.hero ), Multiplayer.partyIndexOf( hero ) );
-			boolean canKick = status == null && kickablePlayerId( hero ) >= 0;
+			boolean canKick = false; //kicking is done from the lobby only
 			//whose turn is next while heroes share a clock
 			int rowIdx = Multiplayer.partyIndexOf( hero );
 			boolean turn = status == null && rowIdx >= 0

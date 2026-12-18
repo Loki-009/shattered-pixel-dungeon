@@ -66,6 +66,9 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 	public Object mpOwner = null;
 	public int mpUiSeq = -1;
 	public long mpBusyUntil = 0;
+	/** multiplayer: extra state of this window that a button press must carry (null: none) */
+	public String mpPayload() { return null; }
+	public void mpTakePayload( String p ) {}
 
 	public Window( int width, int height, NinePatch chrome ) {
 		super();

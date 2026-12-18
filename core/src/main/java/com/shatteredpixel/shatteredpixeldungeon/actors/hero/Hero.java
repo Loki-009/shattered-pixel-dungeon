@@ -2061,12 +2061,16 @@ public class Hero extends Char {
 		//if the intensity is very low don't flash at all
 		if (flashIntensity >= 0.05f){
 			flashIntensity = Math.min(1/3f, flashIntensity); //cap intensity at 1/3
-			GameScene.flash( (int)(0xFF*flashIntensity) << 16 );
+			//only the player controlling this hero sees and hears the warning
+			boolean mine = !Multiplayer.active || isLocalHero();
+			if (mine) GameScene.flash( (int)(0xFF*flashIntensity) << 16 );
 			if (isAlive()) {
-				if (flashIntensity >= 1/6f) {
-					Sample.INSTANCE.play(Assets.Sounds.HEALTH_CRITICAL, 1/3f + flashIntensity * 2f);
-				} else {
-					Sample.INSTANCE.play(Assets.Sounds.HEALTH_WARN, 1/3f + flashIntensity * 4f);
+				if (mine) {
+					if (flashIntensity >= 1/6f) {
+						Sample.INSTANCE.play(Assets.Sounds.HEALTH_CRITICAL, 1/3f + flashIntensity * 2f);
+					} else {
+						Sample.INSTANCE.play(Assets.Sounds.HEALTH_WARN, 1/3f + flashIntensity * 4f);
+					}
 				}
 				//hero gets interrupted on taking serious damage, regardless of any other factor
 				interrupt();
@@ -2496,7 +2500,10 @@ public class Hero extends Char {
 	}
 	
 	public static int maxExp( int lvl ){
-		return 5 + lvl * 5;
+		int base = 5 + lvl * 5;
+		//multiplayer floors hold more monsters and everybody shares the experience: levels cost more
+		if (Multiplayer.active) base = Math.round( base * Multiplayer.mobScale() * 1.1f );
+		return base;
 	}
 	
 	public boolean isStarving() {

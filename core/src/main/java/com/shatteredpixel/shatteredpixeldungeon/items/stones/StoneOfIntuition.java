@@ -96,6 +96,24 @@ public class StoneOfIntuition extends InventoryStone {
 		private static final int WIDTH = 120;
 		private static final int BTN_SIZE = 20;
 		
+		private final ArrayList<Class<?extends Item>> guessList = new ArrayList<>();
+
+		//multiplayer: picking a type is only a choice in this window; the confirm press carries which one
+		@Override
+		public String mpPayload() {
+			return curGuess == null ? null : Integer.toString( guessList.indexOf( curGuess ) );
+		}
+
+		@Override
+		public void mpTakePayload( String p ) {
+			try {
+				int i = Integer.parseInt( p );
+				if (i >= 0 && i < guessList.size()) curGuess = guessList.get( i );
+			} catch (NumberFormatException e) {
+				//ignore
+			}
+		}
+
 		public WndGuess(final Item item){
 			
 			IconTitle titlebar = new IconTitle();
@@ -179,6 +197,7 @@ public class StoneOfIntuition extends InventoryStone {
 				return;
 			}
 			
+			guessList.addAll( unIDed );
 			if (unIDed.size() <= 5){
 				rows = 1;
 				top += BTN_SIZE/2f;
@@ -205,6 +224,7 @@ public class StoneOfIntuition extends InventoryStone {
 				im.scale.set(2f);
 				btn.icon(im);
 				btn.setRect(left + placed*BTN_SIZE, top, BTN_SIZE, BTN_SIZE);
+				btn.mpLocal = true;
 				add(btn);
 				
 				placed++;

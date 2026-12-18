@@ -162,6 +162,13 @@ public class ActionIndicator extends Tag {
 	}
 
 	public static void setAction(Action action){
+		//multiplayer: every phone simulates every hero, but the button belongs to the hero this phone controls
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active
+				&& action instanceof com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff) {
+			com.shatteredpixel.shatteredpixeldungeon.actors.Char t = ((com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff) action).target;
+			if (t instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero
+					&& !((com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) t).isLocalHero()) return;
+		}
 		synchronized (ActionIndicator.class) {
 			ActionIndicator.action = action;
 			refresh();

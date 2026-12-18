@@ -395,6 +395,7 @@ public class QuickSlotButton extends Button {
 	}
 	
 	public static void target( Char target ) {
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active && Dungeon.hero() != null && !Dungeon.hero().isLocalHero()) return; //a teammate's target is not ours
 		if (target != null
 				&& target.alignment != Char.Alignment.ALLY
 				&& !Char.hasProp(target, Char.Property.OBJECT)) {

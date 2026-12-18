@@ -128,8 +128,9 @@ public class TrinketCatalyst extends Item {
 
 			ingredients.get(0).quantity(0);
 
-			ShatteredPixelDungeon.scene().addToFront(new WndTrinket(newCata));
-			try {
+			//multiplayer: GameScene.show makes this window belong to the hero who brewed (only their phone shows it)
+			GameScene.show(new WndTrinket(newCata));
+			if (!com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) try {
 				Dungeon.saveAll(); //do a save here as pausing alch scene doesn't otherwise save
 			} catch (IOException e) {
 				throw new RuntimeException(e);
@@ -182,7 +183,7 @@ public class TrinketCatalyst extends Item {
 				ItemButton btnReward = new ItemButton() {
 					@Override
 					protected void onClick() {
-						ShatteredPixelDungeon.scene().addToFront(new RewardWindow(item()));
+						GameScene.show(new RewardWindow(item()));
 					}
 				};
 				btnReward.item(cata.rolledTrinkets.get(i));
@@ -236,7 +237,7 @@ public class TrinketCatalyst extends Item {
 								Statistics.itemsCrafted++;
 								Badges.validateItemsCrafted();
 
-								try {
+								if (!com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active) try {
 									Dungeon.saveAll();
 								} catch (IOException e) {
 									ShatteredPixelDungeon.reportException(e);

@@ -206,6 +206,7 @@ public class AttackIndicator extends Tag {
 
 	public static void target(Char target ) {
 		if (target == null) return;
+		if (com.shatteredpixel.shatteredpixeldungeon.multiplayer.Multiplayer.active && Dungeon.hero() != null && !Dungeon.hero().isLocalHero()) return; //a teammate's target is not ours
 		synchronized (instance) {
 			instance.lastTarget = (Mob) target;
 			instance.updateImage();

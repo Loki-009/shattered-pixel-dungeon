@@ -1312,12 +1312,14 @@ public class Multiplayer {
 		Window w = windowOf( b );
 		if (w == null || !(w.mpOwner instanceof Hero)) return false;
 		if (!((Hero) w.mpOwner).isLocalHero()) return true;
+		if (b.mpLocal) return false;
 		long now = System.currentTimeMillis();
 		if (now < w.mpBusyUntil) return true;
 		int idx = buttonsOf( w ).indexOf( b );
 		if (idx < 0) return false;
 		w.mpBusyUntil = now + 3000;
-		submit( Command.ui( w.mpUiSeq, idx, "btn" ) );
+		String payload = w.mpPayload();
+		submit( Command.ui( w.mpUiSeq, idx, payload == null ? "btn" : "btn:" + payload ) );
 		return true;
 	}
 
@@ -1372,6 +1374,7 @@ public class Multiplayer {
 			if ("back".equals( c.action )) {
 				w.onBackPressed();
 			} else {
+				if (c.action != null && c.action.startsWith( "btn:" )) w.mpTakePayload( c.action.substring( 4 ) );
 				ArrayList<com.shatteredpixel.shatteredpixeldungeon.ui.Button> bs = buttonsOf( w );
 				if (c.itemIndex >= 0 && c.itemIndex < bs.size()) {
 					bs.get( c.itemIndex ).mpClick();
@@ -1900,6 +1903,15 @@ public class Multiplayer {
 				MpLog.add( "EVENT reviving hero " + partyIndexOf( h ) + " on depth " + Dungeon.depth );
 				h.mpDead = false;
 				h.HP = Math.max( 1, h.HT / 2 );
+				//a revived hero starts clean: no fall damage, bleeding or crippling from before
+				for (Class<? extends com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff> bc : new Class[]{
+						com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm.Falling.class,
+						com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding.class,
+						com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple.class }) {
+					com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff b = h.buff( bc );
+					if (b != null) b.detach();
+				}
+				h.mpFell = false;
 				try {
 					h.live();
 					h.mpReactivateItems();
@@ -2119,6 +2131,29 @@ public class Multiplayer {
 	 * (so nobody has to fight over it, and keys stay shared). Runs inside the opener's action, so every phone does it
 	 * at the same point.
 	 */
+	public static void shareBag( com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag bag, Hero finder ) {
+		if (!active || restoring || Dungeon.heroes.size() < 2 || finder == null) return;
+		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
+			if (h == finder || h.mpLeft || h.mpDead || !h.isAlive()) continue;
+			if (h.belongings.getItem( bag.getClass() ) != null) continue;
+			Hero previous = Dungeon.simHero;
+			Hero prevMsg = personalBegin( h );
+			try {
+				Dungeon.simHero = h;
+				com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag copy = bag.getClass().newInstance();
+				copy.identify();
+				if (copy.collect( h.belongings.backpack )) {
+					com.shatteredpixel.shatteredpixeldungeon.utils.GLog.p( nameOf( finder ) + " found " + copy.name() + ", and the party shares it." );
+				}
+			} catch (Exception e) {
+				MpLog.recordCrash( new RuntimeException( e ) );
+			} finally {
+				Dungeon.simHero = previous;
+				personalEnd( prevMsg );
+			}
+		}
+	}
+
 	public static void shareChestReward( Hero opener ) {
 		if (!active || Dungeon.heroes.size() < 2) return;
 		for (Hero h : new ArrayList<>( Dungeon.heroes )) {
