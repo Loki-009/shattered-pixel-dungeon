@@ -180,7 +180,18 @@ public class BannerArt {
 		// ---- the class item, big, with an outline and a soft drop shadow
 		if (item != null) {
 			final int S = 9, SZ = 16 * S;
-			final int ox = (int) (mx - SZ / 2), oy = (int) (my - SZ / 2);
+			//centre the drawn part of the sprite, not its 16x16 frame
+			int minX = 16, maxX = -1, minY = 16, maxY = -1;
+			for (int iy = 0; iy < 16; iy++) {
+				for (int ix = 0; ix < 16; ix++) {
+					if (((item[iy * 16 + ix] >>> 24) & 0xFF) >= 128) {
+						minX = Math.min( minX, ix ); maxX = Math.max( maxX, ix );
+						minY = Math.min( minY, iy ); maxY = Math.max( maxY, iy );
+					}
+				}
+			}
+			float cxs = maxX < 0 ? 8f : (minX + maxX + 1) / 2f, cys = maxY < 0 ? 8f : (minY + maxY + 1) / 2f;
+			final int ox = Math.round( mx - cxs * S ), oy = Math.round( my - cys * S );
 			boolean[] mask = new boolean[SZ * SZ];
 			for (int y = 0; y < SZ; y++) {
 				for (int x = 0; x < SZ; x++) {
