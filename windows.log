@@ -1,4 +1,4 @@
-commit: e068d7a03a19d05665c7eddec352835d32878a1d
+commit: 43a578c95cd562f10dd8fb63a398672d6d741bbf
 windows gradle exit status: 0
 ---- errors ----
 ---- last 120 lines ----
@@ -36,15 +36,15 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :SPD-classes:processResources NO-SOURCE
 > Task :SPD-classes:classes
 > Task :SPD-classes:jar
-> Task :services:news:debugNews:compileJava
-> Task :services:news:debugNews:classes
-> Task :services:news:debugNews:jar
 > Task :services:updates:debugUpdates:compileJava
 > Task :services:updates:debugUpdates:classes
 > Task :services:updates:debugUpdates:jar
+> Task :services:news:debugNews:compileJava
+> Task :services:news:debugNews:classes
+> Task :services:news:debugNews:jar
 
 > Task :core:compileJava
-Note: D:\a\shattered-pixel-dungeon\shattered-pixel-dungeon\core\src\main\java\com\shatteredpixel\shatteredpixeldungeon\messages\Messages.java uses or overrides a deprecated API.
+Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Note: Some input files use unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
@@ -70,5 +70,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 35s
+BUILD SUCCESSFUL in 1m 9s
 18 actionable tasks: 18 executed
