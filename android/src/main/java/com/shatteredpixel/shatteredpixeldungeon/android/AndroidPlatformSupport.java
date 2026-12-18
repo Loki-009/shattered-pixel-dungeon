@@ -57,6 +57,36 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class AndroidPlatformSupport extends PlatformSupport {
+
+	@Override
+	public String savePicture( byte[] png, String name ){
+		//Android 10 and later let an app add to the gallery without any permission
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null;
+		try {
+			android.content.ContentResolver resolver = AndroidLauncher.instance.getContentResolver();
+			android.content.ContentValues values = new android.content.ContentValues();
+			values.put( android.provider.MediaStore.Images.Media.DISPLAY_NAME, name + ".png" );
+			values.put( android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png" );
+			values.put( android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/Shattered Pixel Dungeon" );
+			values.put( android.provider.MediaStore.Images.Media.IS_PENDING, 1 );
+			Uri uri = resolver.insert( android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values );
+			if (uri == null) return null;
+			OutputStream out = resolver.openOutputStream( uri );
+			if (out == null) return null;
+			try {
+				out.write( png );
+			} finally {
+				out.close();
+			}
+			values.clear();
+			values.put( android.provider.MediaStore.Images.Media.IS_PENDING, 0 );
+			resolver.update( uri, values, null, null );
+			return "your gallery (Pictures/Shattered Pixel Dungeon)";
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
 	
 	public void updateDisplaySize(){
 		AndroidLauncher.instance.setRequestedOrientation( SPDSettings.landscape() ?

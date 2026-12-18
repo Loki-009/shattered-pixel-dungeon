@@ -39,6 +39,25 @@ import java.util.regex.Pattern;
 
 public class DesktopPlatformSupport extends PlatformSupport {
 
+	@Override
+	public String savePicture( byte[] png, String name ){
+		try {
+			java.io.File dir = new java.io.File( System.getProperty( "user.home" ), "Pictures" );
+			if (!dir.isDirectory()) dir = new java.io.File( System.getProperty( "user.home" ) );
+			java.io.File f = new java.io.File( dir, name.replaceAll( "[^A-Za-z0-9 ._-]", "" ) + ".png" );
+			java.io.FileOutputStream out = new java.io.FileOutputStream( f );
+			try {
+				out.write( png );
+			} finally {
+				out.close();
+			}
+			return f.getAbsolutePath();
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+
 	//we recall previous window sizes as a workaround to not save maximized size to settings
 	//have to do this as updateDisplaySize is called before maximized is set =S
 	protected static Point[] previousSizes = null;

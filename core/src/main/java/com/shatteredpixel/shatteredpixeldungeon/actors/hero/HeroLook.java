@@ -296,112 +296,32 @@ public class HeroLook {
 	 */
 	private static Pixmap bannerArt( int cls ) {
 		cls = Math.max( 0, Math.min( cls, BANNER_COLOURS.length - 1 ) );
-		final int W = 100, H = 57, UP = 8;
 		int[] c = BANNER_COLOURS[cls];
-		final int cloth = c[0], trim = c[1], shade = c[2], light = c[3];
-		int[] px = new int[W * H];
-
-		//backdrop: dark, with a soft glow in the class colour behind the banner and a pillar at each side
-		for (int y = 0; y < H; y++) {
-			for (int x = 0; x < W; x++) {
-				float dx = (x - 50) / 50f, dy = (y - 26) / 30f;
-				float glow = Math.max( 0f, 1f - (float) Math.sqrt( dx * dx * 0.7f + dy * dy ) );
-				int v = scaleRgb( cloth, (0.07f + 0.16f * glow * glow) * (1f - 0.35f * y / H) );
-				if ((x >= 5 && x < 11) || (x >= 89 && x < 95)) v = scaleRgb( 0x3a3a40, 0.55f + 0.1f * ((x * 7 + y) % 3) / 3f );
-				px[y * W + x] = v;
-			}
-		}
-
-		final int bx0 = 36, bx1 = 63, top = 4, bodyEnd = 44, tail = 10;
-		//shadow
-		for (int y = top; y < bodyEnd + tail + 1; y++) {
-			for (int x = bx0; x <= bx1; x++) {
-				if (!bannerInside( x, y, bx0, bx1, bodyEnd )) continue;
-				int sx = x + 3, sy = y + 2;
-				if (sx < W && sy < H) px[sy * W + sx] = scaleRgb( px[sy * W + sx], 0.45f );
-			}
-		}
-		//cloth
-		for (int y = top; y < bodyEnd + tail + 1; y++) {
-			for (int x = bx0; x <= bx1; x++) {
-				if (!bannerInside( x, y, bx0, bx1, bodyEnd )) continue;
-				int v = cloth;
-				if (x - bx0 < 3) v = mix( cloth, light, 0.5f );
-				else if (bx1 - x < 5) v = mix( cloth, shade, 0.35f + 0.1f * (5 - (bx1 - x)) );
-				if (x == bx0 + 8 || x == bx1 - 8) v = mix( v, shade, 0.22f );
-				if (x == bx0 || x == bx1 || y == top) v = mix( v, shade, 0.65f );
-				px[y * W + x] = v;
-			}
-		}
-		//trim: a band under the rod and a line down each side
-		for (int y = top + 1; y <= top + 2; y++) for (int x = bx0 + 1; x < bx1; x++) px[y * W + x] = trim;
-		for (int y = top + 3; y <= bodyEnd; y++) {
-			px[y * W + bx0 + 3] = trim;
-			px[y * W + bx1 - 3] = trim;
-		}
-		for (int x = bx0 + 3; x <= bx1 - 3; x++) px[bodyEnd * W + x] = trim;
-		//two chevrons below the emblem
-		for (int k = 0; k < 2; k++) {
-			int ay = 30 + k * 5;
-			for (int i = 0; i <= 6; i++) {
-				px[(ay + i) * W + 44 + i] = trim;
-				px[(ay + i) * W + 55 - i] = trim;
-			}
-		}
-		//emblem: the class's signature item on a disc
-		final float ecx = 49.5f, ecy = 20.5f;
-		for (int y = 8; y < 34; y++) {
-			for (int x = 36; x < 64; x++) {
-				float d = (float) Math.sqrt( (x - ecx) * (x - ecx) + (y - ecy) * (y - ecy) );
-				if (d <= 11.5f && d >= 10.2f) px[y * W + x] = trim;
-				else if (d < 10.2f) px[y * W + x] = scaleRgb( shade, 0.8f );
-			}
-		}
+		int[] item = null;
 		try {
 			Pixmap items = new Pixmap( Gdx.files.internal( com.shatteredpixel.shatteredpixeldungeon.Assets.Sprites.ITEMS ) );
 			int id = bannerItem( cls );
 			int sx = (id % 16) * 16, sy = (id / 16) * 16;
+			item = new int[256];
 			for (int iy = 0; iy < 16; iy++) {
 				for (int ix = 0; ix < 16; ix++) {
 					int rgba = items.getPixel( sx + ix, sy + iy );
-					if ((rgba & 0xFF) < 128) continue;
-					px[(13 + iy) * W + 42 + ix] = rgba >>> 8;
+					item[iy * 16 + ix] = ((rgba & 0xFF) << 24) | (rgba >>> 8);
 				}
 			}
 			items.dispose();
 		} catch (RuntimeException e) {
-			//(no item picture: the empty disc stays)
+			item = null; //(no item picture: the empty medallion stays)
 		}
-		//rod with a gold knob at each end
-		for (int x = 31; x <= 68; x++) {
-			px[1 * W + x] = 0x9a7040;
-			px[2 * W + x] = 0x6B4A2A;
-		}
-		for (int y = 0; y <= 3; y++) {
-			for (int x = 29; x <= 30; x++) px[y * W + x] = 0xE0B83A;
-			for (int x = 69; x <= 70; x++) px[y * W + x] = 0xE0B83A;
-		}
-
-		Pixmap out = new Pixmap( 800, 450, Pixmap.Format.RGBA8888 );
+		int[] px = BannerArt.render( c[0], c[1], c[2], c[3], item );
+		Pixmap out = new Pixmap( BannerArt.W, BannerArt.H, Pixmap.Format.RGBA8888 );
 		out.setBlending( Pixmap.Blending.None );
-		for (int oy = 0; oy < 450; oy++) {
-			int ly = Math.min( H - 1, oy / UP );
-			for (int ox = 0; ox < 800; ox++) {
-				int lx = Math.min( W - 1, ox / UP );
-				out.drawPixel( ox, oy, (px[ly * W + lx] << 8) | 0xFF );
+		for (int y = 0; y < BannerArt.H; y++) {
+			for (int x = 0; x < BannerArt.W; x++) {
+				out.drawPixel( x, y, (px[y * BannerArt.W + x] << 8) | 0xFF );
 			}
 		}
 		return out;
-	}
-
-	/** Banner shape: a straight body, ending in a swallow tail. */
-	private static boolean bannerInside( int x, int y, int bx0, int bx1, int bodyEnd ) {
-		if (x < bx0 || x > bx1) return false;
-		if (y <= bodyEnd) return true;
-		int r = y - bodyEnd - 1;
-		if (r >= 10) return false;
-		float gap = r * 1.4f;
-		return Math.abs( x - 49.5f ) > gap;
 	}
 
 	//tier 6 is this many rows below tier 5 in a hero sheet

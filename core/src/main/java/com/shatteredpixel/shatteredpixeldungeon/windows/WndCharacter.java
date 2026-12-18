@@ -129,6 +129,16 @@ public class WndCharacter extends Window {
 				new Runnable() { public void run() { previewClass = step( previewClass, 1, HeroClass.values().length ); } } );
 		y += ROW + 4;
 
+		RedButton lore = new RedButton( "Lore book" ) {
+			@Override
+			protected void onClick() {
+				com.watabou.noosa.Game.scene().addToFront( new WndLore( HeroClass.values()[previewClass] ) );
+			}
+		};
+		lore.setRect( 0, y, WIDTH, ROW + 2 );
+		add( lore );
+		y += ROW + 4;
+
 		RedButton save = new RedButton( "Save" ) {
 			@Override
 			protected void onClick() {

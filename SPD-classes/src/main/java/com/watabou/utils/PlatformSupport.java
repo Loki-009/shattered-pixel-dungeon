@@ -62,6 +62,11 @@ public abstract class PlatformSupport {
 		return new RectF();
 	}
 	
+	/** Saves a PNG where the player can find it (the gallery). Returns where it went, or null if this device cannot. */
+	public String savePicture( byte[] png, String name ){
+		return null;
+	}
+
 	public abstract void updateSystemUI();
 
 	public abstract boolean connectedToUnmeteredNetwork();

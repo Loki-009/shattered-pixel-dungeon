@@ -1269,6 +1269,7 @@ public class Hero extends Char {
 			return;
 		}
 		mpIdleDone = true;
+		com.shatteredpixel.shatteredpixeldungeon.journal.LoreBook.check( this );
 		if (sprite.looping()) sprite.idle();
 		curAction = null;
 		damageInterrupt = true;
